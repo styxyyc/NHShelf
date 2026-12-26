@@ -2,7 +2,9 @@
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
-> **Disclaimer**  NHShelf is an independent, unofficial client, unaffiliated with nHentai. Third parties provide the online content. All rights remain with the respective owners. Follow local laws, site terms and copyright requirements. Handle only content you have permission to use. The software is provided as is. Service availability and data integrity are not guaranteed. Keep backups of important files.
+> **Tool and content sources**  NHShelf is an independent reading and library management tool. The project does not operate nHentai or create, upload, moderate or publish its works. The site provides the online catalog and content. The Windows package contains no site works. The app generates the offline demo illustrations locally.
+>
+> **Disclaimer**  NHShelf is an unofficial client, unaffiliated with nHentai. All rights remain with the respective owners. Follow local laws, site terms and copyright requirements. Handle only content you have permission to use. The software is provided as is. Service availability and data integrity are not guaranteed. Keep backups of important files.
 
 ## 1　Download and launch
 

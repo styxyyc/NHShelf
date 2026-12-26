@@ -8,9 +8,17 @@
 > **18+ · Only adults aged 18 or older may use this software or view its content.**
 > This project can access adult material. Anyone under 18 must leave this page and must not download, install or use the software, view the previews or access related content. If your jurisdiction sets a higher minimum age, that minimum applies.
 
-NHShelf is an unofficial nHentai client written in C# and WPF. Open your own CBZ and image ZIP archives or browse the online catalog. The **interface is in Simplified Chinese**. The English guide includes the Chinese labels you'll see on screen.
+## What the software does and where content comes from
 
-**Disclaimer**  NHShelf is an independent third-party tool. It is unaffiliated with nHentai and has no endorsement from the service or the owners of the works. Online content comes from third-party services. Works and trademarks belong to their respective owners. Previews illustrate software features only. Follow applicable laws, site terms and copyright requirements. Access, save or share only material you have the right to use. The software is provided as is, with no guarantee of service availability or data integrity. Assess the risks and back up important files.
+**NHShelf is an independent reading and library management tool. The project does not operate nHentai, create, upload, moderate or publish its works, or represent the website or its creators.**
+
+- **Local reading**  Open your own CBZ and image ZIP files. The Windows package contains no works from third-party sites. The app generates the offline demo illustrations locally.
+- **Online browsing**  As an unofficial client, NHShelf requests data from nHentai according to user actions and settings. The third-party site provides and manages its catalog, works, covers and comments. This project runs no public comic library or mirror.
+- **LAN access**  When explicitly enabled, the user's own PC serves the library to paired devices.
+
+**Disclaimer**  NHShelf is unaffiliated with nHentai. Works and trademarks belong to their respective owners. Screenshots illustrate software features only. Follow applicable laws, site terms and copyright requirements. Access, save or share only material you have the right to use. The software is provided as is, with no guarantee of service availability or data integrity. Back up important files.
+
+The **interface is in Simplified Chinese**. The English guide includes the Chinese labels you'll see on screen.
 
 <p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>Download for Windows x64</strong></a> · <a href="CHANGELOG.md">Release notes</a> · <a href="docs/BUILD.md">Build from source</a></p>
 
