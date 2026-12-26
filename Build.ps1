@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string] $OutputDirectory = 'dist\NHShelf-5.4.2-LAN',
+    [string] $OutputDirectory = 'dist\NHShelf-5.4.3-LAN',
     [string[]] $PackageSource = @(),
     [string] $ReportDirectory = 'verification\run',
     [switch] $Tests,
@@ -20,7 +20,7 @@ try {
     $outPath = [IO.Path]::GetFullPath($OutputDirectory,$PSScriptRoot)
     $reports = [IO.Path]::GetFullPath($ReportDirectory,$PSScriptRoot)
     $file = Join-Path $outPath 'NHShelf.exe'
-    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.4.2.*') {
+    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.4.3.*') {
         throw 'Choose a separate output directory, away from old NHShelf launchers.'
     }
     if($Tests -or $TrayShell -or $Smoke -or $Compatibility -or $BrowserTests) {
@@ -65,6 +65,10 @@ try {
     if(Get-ChildItem -LiteralPath $outPath -File | Where-Object Name -Match '(WebView|\.pdb$|\.dll$|\.sqlite|\.dpapi|\.json$)') {
         throw 'Use a clean release directory. Unexpected dependencies or private data detected.'
     }
+    $icons=Join-Path $outPath 'icons'
+    New-Item -ItemType Directory -Force -Path $icons | Out-Null
+    Copy-Item -LiteralPath 'App/Native.ico' -Destination (Join-Path $icons 'NHShelf.ico')
+    Copy-Item -LiteralPath 'App/NativeDark.ico' -Destination (Join-Path $icons 'NHShelf-Dark.ico')
     $licenseDir=Join-Path $outPath 'licenses'
     New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
     $assets=Get-Content 'App/obj/project.assets.json' -Raw | ConvertFrom-Json -AsHashtable

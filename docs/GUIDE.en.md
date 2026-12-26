@@ -1,4 +1,4 @@
-# NHShelf 5.4.2 LAN user guide
+# NHShelf 5.4.3 LAN user guide
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
@@ -8,23 +8,31 @@
 
 ## 1　Download and launch
 
-Get `NHShelf-5.4.2-LAN-Windows-x64.zip` and `SHA256SUMS.txt` from the [GitHub release](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.2). The separate Source code archives are for developers. The Windows x64 package includes the .NET desktop runtime. **The interface is in Simplified Chinese.** The labels below match the ones in the app.
+Get `NHShelf-5.4.3-LAN-Windows-x64.zip` and `SHA256SUMS.txt` from the [GitHub release](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.3). The separate Source code archives are for developers. The Windows x64 package includes the .NET desktop runtime. **The interface is in Simplified Chinese.** The labels below match the ones in the app.
 
 In the download folder, run these commands in PowerShell. Compare the hash with the ZIP entry in the checksum file. Stop if they differ. This checks for a matching file. The executable is unsigned.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.4.2-LAN-Windows-x64.zip
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.4.3-LAN-Windows-x64.zip
 Get-Content .\SHA256SUMS.txt
 ```
 
-Extract the entire archive and open the `NHShelf-5.4.2-LAN` folder.
+Extract the entire archive and open the `NHShelf-5.4.3-LAN` folder.
 
 | Launch | What it opens | Profile |
 | --- | --- | --- |
-| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf542Lan.Review` |
+| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf543Lan.Review` |
 | `NHShelf.exe` | Your main library, your files and online services | `%LOCALAPPDATA%\NHShelf` |
 
 Try the first book in the demo. Press `T` for the overview, select a page and use `Esc` to go back. The demo keeps separate progress. Offline mode (离线模式) in the regular app uses your real library and its cache.
+
+### Change the appearance and icons
+
+Go to 设置 → 书库与下载设置 → 管理 → 外观与操作. Choose light (浅色), dark (深色) or follow Windows (跟随系统). New libraries follow the Windows app mode. Upgrades keep your existing choice. The title bar, taskbar and enabled tray icon switch between white books on red and coral books on a dark background.
+
+Keep the `icons` folder next to the executable. On launch and on appearance changes, the regular app updates `NHShelf.lnk` and `NHShelf.exe.lnk` in your Desktop and Start Menu Programs folders if they point to this executable and use a default or bundled icon. It leaves custom icons alone. While the app is closed, shortcuts retain the last appearance until the next launch. The EXE in File Explorer uses the light icon. Demo mode leaves shortcuts untouched.
+
+The mobile site has its own appearance setting under 我的 → 设置 → 外观. If your device caches an old Home Screen icon, add the shortcut again.
 
 ## 2　Find and organize books
 

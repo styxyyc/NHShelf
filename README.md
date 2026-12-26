@@ -1,4 +1,10 @@
-<p align="center"><img src="App/Mobile/Web/mark.svg" width="68" alt="NHShelf"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="App/Branding/mark-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="App/Branding/mark-light.png">
+    <img src="App/Branding/mark-light.png" width="76" height="76" alt="NHShelf">
+  </picture>
+</p>
 
 <h1 align="center">NHShelf</h1>
 <p align="center"><strong>Windows 原生漫画阅读器与本地书架</strong><br>在同一个窗口找书、整理系列、接着上次的页码读。</p>

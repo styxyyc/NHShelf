@@ -35,6 +35,13 @@ ui.applyTheme=()=>{
   const pref=loadPref('theme','auto');
   const dark=pref==='auto'?theme.matches:pref==='dark';
   document.documentElement.dataset.theme=dark?'dark':'light';
+  const mark=dark?'/mark-dark.png':'/mark-light.png';
+  for(const image of document.querySelectorAll('img.brand-icon')){
+    if(image.getAttribute('src')!==mark)image.src=mark;
+  }
+  for(const link of document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]')){
+    if(link.getAttribute('href')!==mark)link.href=mark;
+  }
   $('meta[name="theme-color"]').content=ui.route.view==='read'?'#121215':dark?'#18191d':'#fcfbfa';
 };
 theme.addEventListener('change',ui.applyTheme);

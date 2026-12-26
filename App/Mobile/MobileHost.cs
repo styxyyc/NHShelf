@@ -72,7 +72,7 @@ internal sealed partial class MobileHost(MobileBackend backend) : IAsyncDisposab
             string type=Path.GetExtension(file) switch
             {
                 ".html"=>"text/html; charset=utf-8",".css"=>"text/css; charset=utf-8",
-                ".js"=>"text/javascript; charset=utf-8",".svg"=>"image/svg+xml",
+                ".js"=>"text/javascript; charset=utf-8",".svg"=>"image/svg+xml",".png"=>"image/png",
                 ".webmanifest"=>"application/manifest+json; charset=utf-8",_=>""
             };
             if(type=="")continue;
@@ -82,24 +82,7 @@ internal sealed partial class MobileHost(MobileBackend backend) : IAsyncDisposab
             result["/"+file[prefix.Length..]]=(buffer.ToArray(),type);
         }
         result["/"]=result["/index.html"];
-        // Serve the original 256 px PNG from the app icon for Home Screen links.
-        using var icon=assembly.GetManifestResourceStream("NHShelf.Tray.ico");
-        if(icon!=null)
-        {
-            using var reader=new BinaryReader(icon);
-            reader.ReadUInt32();
-            int count=reader.ReadUInt16();
-            for(int i=0;i<count;i++)
-            {
-                int width=reader.ReadByte();
-                _=reader.ReadBytes(7);
-                int length=reader.ReadInt32(),offset=reader.ReadInt32();
-                if(width!=0||length<=0||offset<0||offset+length>icon.Length)continue;
-                icon.Position=offset;
-                result["/apple-touch-icon.png"]=(reader.ReadBytes(length),"image/png");
-                break;
-            }
-        }
+        result["/apple-touch-icon.png"]=result["/mark-light.png"];
         return result;
     }
     internal async Task Start(LanInterface nic,int port,Pairing.ITrustedDevices? trusted=null)

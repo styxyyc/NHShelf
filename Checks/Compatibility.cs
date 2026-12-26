@@ -191,13 +191,13 @@ internal static partial class Program
         File.Delete(marker);
         if(worker.ExitCode!=0)throw new InvalidOperationException("Compatibility worker: "+worker.StandardError.ReadToEnd());
         Check(worker.StandardOutput.ReadToEnd().Contains("PASS"),
-            version540?(after?"actual 5.4.0 saves the 5.4.2 library with mobile reading progress":"actual 5.4.0 writes the previous mobile fixture"):
-            version530?(after?"actual 5.3.0 saves the 5.4.2 library with mobile reading progress":"actual 5.3.0 writes the LAN fixture"):
+            version540?(after?"actual 5.4.0 saves the 5.4.3 library with mobile reading progress":"actual 5.4.0 writes the previous mobile fixture"):
+            version530?(after?"actual 5.3.0 saves the 5.4.3 library with mobile reading progress":"actual 5.3.0 writes the LAN fixture"):
             version512?(after?"actual 5.1.2 reopens and saves the library":"actual 5.1.2 writes the fixture"):
-            version523?(after?"actual 5.2.3 saves the 5.4.2 library with local files":"actual 5.2.3 writes the browse fixture"):
-            version522?(after?"actual 5.2.2 saves the 5.4.2 library with local files":"actual 5.2.2 writes the tray fixture"):
-            version521?(after?"actual 5.2.1 reopens and saves the 5.4.2 queue and tray preference":"actual 5.2.1 writes the tray fixture"):
-            version52?(after?"actual 5.2 reopens and saves a 5.4.2 queue":"actual 5.2 writes the download fixture"):
+            version523?(after?"actual 5.2.3 saves the 5.4.3 library with local files":"actual 5.2.3 writes the browse fixture"):
+            version522?(after?"actual 5.2.2 saves the 5.4.3 library with local files":"actual 5.2.2 writes the tray fixture"):
+            version521?(after?"actual 5.2.1 reopens and saves the 5.4.3 queue and tray preference":"actual 5.2.1 writes the tray fixture"):
+            version52?(after?"actual 5.2 reopens and saves a 5.4.3 queue":"actual 5.2 writes the download fixture"):
             version511?(after?"actual 5.1.1 saved the 5.2 library":"actual 5.1.1 wrote the fixture"):
             version51?(after?"actual 5.1 saved the 5.2 library":"actual 5.1 wrote the fixture"):
             version50?(after?"actual 5.0 binary reopens and saves 5.2 data":"actual 5.0 fixture writer"):after?"actual 4.5 binary reopens and saves the 5.2 library":"original 4.5 writes the source fixture");

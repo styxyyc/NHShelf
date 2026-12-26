@@ -48,7 +48,7 @@ internal partial class Shelf{
   }catch(Exception ex)when(ex is not OperationCanceledException){cover.ToolTip=ex.Message;}
  }
  void ZoomPage(ImageSource source,string caption){
-  var zoom=new Window{Owner=host,Title=caption,ShowInTaskbar=false,Opacity=testing?0:1,Width=Math.Min(720,SystemParameters.WorkArea.Width),
+  var zoom=new Window{Owner=host,Title=caption,Icon=host?.Icon,ShowInTaskbar=false,Opacity=testing?0:1,Width=Math.Min(720,SystemParameters.WorkArea.Width),
    Height=Math.Min(920,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner,
    Background=ColorOf("#151823"),Content=new Image{Source=source,Stretch=Stretch.Uniform}};
   zoom.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)zoom.Close();};

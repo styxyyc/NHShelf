@@ -49,7 +49,7 @@ public partial class Shell
         var viewer = scroll = Scroll(page);
         var directory=new SettingsIndex(this,viewer,page);
         Dispatcher.InvokeAsync(() => { if (!ct.IsCancellationRequested) viewer.ScrollToVerticalOffset(Here.Offset); }, DispatcherPriority.ContextIdle);
-        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.4.2", 13, Muted).Gap(0, 3, 0, 3));
+        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.4.3", 13, Muted).Gap(0, 3, 0, 3));
 
         StackPanel Section(string title, string icon)
         {
@@ -331,7 +331,7 @@ public partial class Shell
                 {Note("未能更改打开方式。"+UserError.Explain(ex));}
             };
         }
-        Setting(data, "书库与下载设置", "备份与恢复、文件名、下载间隔、托盘及启动选项。").Put(ActionButton("管理", () => LibraryPage(6), "gear", outline: true), 1);
+        Setting(data, "书库与下载设置", "外观与图标、备份与恢复、文件名、下载间隔、托盘及启动选项。").Put(ActionButton("管理", () => LibraryPage(6), "gear", outline: true), 1);
         if (!IsPreview)
         {
             var import = Setting(data, "独立版阅读记录", "导入稍后阅读、书签和较新的阅读进度，保留已选和任务队列。CBZ 仍放在原处，账号密钥不会导入。")

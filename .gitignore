@@ -53,6 +53,10 @@ downloads/
 *.jpeg
 *.webp
 *.png
+!App/Branding/AppIcon.png
+!App/Branding/AppIcon-Dark.png
+!App/Branding/mark-light.png
+!App/Branding/mark-dark.png
 !docs/images/catalog.png
 !docs/images/overview.png
 !docs/images/dark.png

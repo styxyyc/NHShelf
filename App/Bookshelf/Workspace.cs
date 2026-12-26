@@ -10,7 +10,7 @@ partial class Library{
  public Dictionary<string,SelectionRule> Rules{get;set;}=new();
  public HashSet<int> Fresh{get;set;}=[];
  public string FilenamePattern{get;set;}="{id} - {title}";
- public int Theme{get;set;}=1;
+ public int Theme{get;set;}=2;
  public bool Compact{get;set;}
  public int CardWidth{get;set;}=180;
  public int LastView{get;set;}=1;
@@ -37,7 +37,7 @@ internal partial class Shelf{
   "#E9EBF5" or "#F2F4F8"=>"#171922","#F1F2F8"=>"#35394C","#D9DDEA"=>"#43475B","#AD3245" or "#AF3444" or "#AC2C44"=>"#FF9CAB",_=>c
  };
  void ApplyTheme(){
-  dark=db.Theme==0||db.Theme==2&&Convert.ToInt32(Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1))==0;
+  dark=db.Theme==0||db.Theme==2&&AppIcons.SystemDark();
   Resources["Paper"]=ColorOf(dark?"#161922":"#FFFFFF");
   Resources["Tile"]=ColorOf(dark?"#20232F":"#FFFFFF");
   Resources["Text"]=ColorOf(ink);Resources["Secondary"]=ColorOf(muted);
@@ -51,7 +51,8 @@ internal partial class Shelf{
   ApplyTheme();
   if(host==null)return;
   TrayController=new(host,db.Tray,demonstration?"NHShelf · 离线演示":"NHShelf",
-   message=>host.Notice(message),ExitProgram,closeSetting:CloseToTray);
+   message=>host.Notice(message),ExitProgram,closeSetting:CloseToTray,dark:dark);
+  Microsoft.Win32.SystemEvents.UserPreferenceChanged+=OnSystemTheme;
   if(testing)return;
   if(db.W>=900&&db.H>=580&&SystemParameters.VirtualScreenWidth>0){
    var work=SystemParameters.WorkArea;
@@ -60,7 +61,6 @@ internal partial class Shelf{
    host.Left=Math.Clamp(db.X,work.Left,Math.Max(work.Left,work.Right-host.Width));host.Top=Math.Clamp(db.Y,work.Top,Math.Max(work.Top,work.Bottom-host.Height));
    if(db.Maximized)host.WindowState=WindowState.Maximized;
   }
-  Microsoft.Win32.SystemEvents.UserPreferenceChanged+=OnSystemTheme;
   var backups=Path.Combine(home,"backups");
   if(!File.Exists(Path.Combine(home,".backup-"+DateTime.Today.ToString("yyyyMMdd")))){
    db.Snapshot(home,"auto");File.WriteAllText(Path.Combine(home,".backup-"+DateTime.Today.ToString("yyyyMMdd")),"");
@@ -102,7 +102,6 @@ internal partial class Shelf{
    if(choice==MessageBoxResult.Cancel)return false;
    if(choice==MessageBoxResult.Yes){TrayController.ContinueInTray();return false;}
   }
-  Microsoft.Win32.SystemEvents.UserPreferenceChanged-=OnSystemTheme;
   var b=host.RestoreBounds;if(!b.IsEmpty){db.X=b.X;db.Y=b.Y;db.W=b.Width;db.H=b.Height;}
   db.Maximized=host.SavedWindowState==WindowState.Maximized;db.LastView=view;db.LastPage=page;
   return true;
@@ -171,7 +170,7 @@ internal partial class Shelf{
   }
   using var source=File.OpenRead(previous);
   if(Convert.ToHexString(SHA256.HashData(source))!="C6AB824161A9CADA9A53FB4FEE82606039DC77664505BC9B3F459ADE09DEE684")throw new IOException("旧版校验未通过");
-  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.4.2 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.4.3 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
   db.Snapshot(home,"rollback");var file=Path.Combine(home,"library-v2.json");
   if(File.Exists(file))File.Copy(file,file+"."+DateTime.Now.Ticks+".bak");
   File.WriteAllBytes(file+".new",JsonSerializer.SerializeToUtf8Bytes(db));File.Move(file+".new",file,true);

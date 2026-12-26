@@ -25,11 +25,15 @@ go version
 pwsh -File .\Build.ps1
 ```
 
-输出在 `dist\NHShelf-5.4.2-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
+输出在 `dist\NHShelf-5.4.3-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
 
-The output is in `dist\NHShelf-5.4.2-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
+The output is in `dist\NHShelf-5.4.3-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
 
 ## 自检与打包 · Checks and packaging
+
+图标源文件位于 `App/Branding`。如果替换两张 1024 × 1024 的 PNG，请先清理附带的个人元数据，再运行 `pwsh -File .\MakeIcon.ps1` 重新生成两套 ICO 和网页图标。常规构建直接使用仓库内已生成的文件。
+
+The two 1024 × 1024 masters live in `App/Branding`. Strip private metadata from replacement PNGs and run `pwsh -File .\MakeIcon.ps1` to regenerate both ICOs and web images. Normal builds use the committed assets.
 
 ```powershell
 # Quick check of the published executable / 成品快速自检

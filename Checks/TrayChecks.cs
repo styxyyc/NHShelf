@@ -53,6 +53,7 @@ internal static partial class Program
     static nint TrayWindow(Window window)=>new System.Windows.Interop.WindowInteropHelper(window).Handle;
     static async Task TrayChecks()
     {
+        CheckAppIcons();
         var window=new Window {
             WindowStartupLocation=WindowStartupLocation.Manual,Left=-12000,Top=-12000,Width=250,Height=180,
             ShowActivated=false,ShowInTaskbar=false,Opacity=0
@@ -201,6 +202,19 @@ internal static partial class Program
             var icon=(NotificationIcon)tray.Icon!;
             Console.WriteLine($"Shell v4={icon.Version4}");
             Check(ShellKnows(icon,"shown"),"Windows has an entry for this window and icon ID");
+            await OpenRoute(window,Area.Management);
+            foreach(int setting in new[]{1,0,2,1})
+            {
+                var picker=Children<ComboBox>(desk).Single(b=>b.IsVisible && b.Items.Contains("深色"));
+                picker.SelectedIndex=setting;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                bool dark=setting==0||setting==2&&AppIcons.SystemDark();
+                Check(icon.IsDark==dark && window.Icon==AppIcons.WindowFrame(dark) &&
+                    window.BrandMark.Source==window.Icon && tray.Icon==icon && ShellKnows(icon),
+                    $"appearance {setting} keeps the same Explorer slot and updates both WPF icons");
+                CheckNativeIcon(icon.Handle,dark);
+            }
+            await OpenRoute(window,Area.Settings);
             using(var glyph=NotificationIcon.LoadGlyph())
             using(var pixels=glyph.ToBitmap())
             {
@@ -256,6 +270,10 @@ internal static partial class Program
             Click(Find(window.SystemButtons,"最小化"));
             await Until(()=>tray.Hidden);
             Check(!window.IsVisible && ShellKnows(icon,"hidden"),"Windows retains the icon after the actual WPF window is hidden");
+            tray.SetAppearance(true);
+            Check(icon.IsDark && tray.Hidden && !window.IsVisible && ShellKnows(icon),
+                "a hidden window can refresh its registered icon without restoring");
+            tray.SetAppearance(false);
             TrayCallback(icon,0x202,99);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(tray.Hidden,"unrelated icon ID cannot restore window");

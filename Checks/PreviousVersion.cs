@@ -103,8 +103,8 @@ internal static partial class Program
             var db=desk.Books;
             Check(db.Queue.SequenceEqual([502,501])&&db.Pick.SequenceEqual([503])&&db.Favorites.SequenceEqual([301])&&
                 db.Grants.SequenceEqual([stamp])&&db.ResumeMode=="batch"&&desk.Settings.DisabledNetwork==seed.ReaderState.Options.DisabledNetwork,
-                $"5.4.2 reads the {version} queue, pending selection, favorites, limits and networking choices");
-            Check(db.Tray,$"5.4.2 keeps the enabled tray preference from {version}");
+                $"5.4.3 reads the {version} queue, pending selection, favorites, limits and networking choices");
+            Check(db.Tray,$"5.4.3 keeps the enabled tray preference from {version}");
             Check(desk.CloseToTray,"existing tray users retain X-to-tray on upgrade");
             if(tray||browse)
             {
@@ -129,7 +129,7 @@ internal static partial class Program
         Check(current.Books.Queue.SequenceEqual([501,502])&&current.Books.Pick.SequenceEqual([503])&&
             current.Books.Favorites.SequenceEqual([301])&&current.Books.Grants.SequenceEqual([stamp,stamp.AddSeconds(2)])&&
             current.Books.ResumeMode==""&&current.Settings.DisabledNetwork==(seed.ReaderState.Options.DisabledNetwork|Feature.Package),
-            $"returning to 5.4.2 keeps a {version} reorder, confirmed choices and both grant timestamps");
+            $"returning to 5.4.3 keeps a {version} reorder, confirmed choices and both grant timestamps");
         if(tray)Check(current.CloseToTray&&current.Find(localId)?.File?.EndsWith(".zip")==true,"5.2.2 rewrite keeps independent X action and external ZIP reference via compatibility rows");
         if(browse)Check(current.CloseToTray&&current.Find(localId) is {File:not null,Page:1}&&
             current.Settings.Bookmarks.Any(m=>m.Route.Id==localId&&m.Route.LocalCopy&&m.Name=="局域网续读"),
@@ -139,7 +139,7 @@ internal static partial class Program
             current.Books.Tracking.Choices.Corrections.GetValueOrDefault(302)==new SeriesCorrection(301,true),
             "5.2 version preferences and series corrections survive the patch round trip");
         Check(!Directory.EnumerateFiles(root,"*-before-5*.json",SearchOption.AllDirectories).Any(),
-            $"{version} to 5.4.2 needs no data migration or new upgrade snapshots");
+            $"{version} to 5.4.3 needs no data migration or new upgrade snapshots");
     }
     static void Work50(string root,bool after,bool version51=false,bool patch=false,bool version52=false,bool tray=false,bool browse=false,bool lan=false,bool transfer=false,bool mobile=false)
     {

@@ -54,7 +54,7 @@ internal sealed class WebAssets
         Add("/",Encoding.UTF8.GetBytes(html),template.Type);
         files["/index.html"]=files["/"];
         var worker=source["/sw.js"];
-        string[] precache=[..files.Where(x=>x.Value.Immutable||x.Key is "/" or "/apple-touch-icon.png" or "/mark.svg" or "/link.svg" or "/app.webmanifest")
+        string[] precache=[..files.Where(x=>x.Value.Immutable||x.Key is "/" or "/apple-touch-icon.png" or "/mark-light.png" or "/mark-dark.png" or "/link.svg" or "/app.webmanifest")
             .Select(x=>x.Key).Order(StringComparer.Ordinal)];
         string script=Encoding.UTF8.GetString(worker.Bytes).Replace("__BUILD__",Build)
             .Replace("/*precached*/[]",JsonSerializer.Serialize(precache));

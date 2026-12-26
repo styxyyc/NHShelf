@@ -14,7 +14,7 @@ internal sealed class TrayController : IDisposable
     readonly Action exit;
     readonly DispatcherTimer timer;
     INotificationIcon? icon;
-    bool enabled, closeToTray, disposed, restoring, fallback;
+    bool enabled, closeToTray, disposed, restoring, fallback, dark;
     int retries, generation;
     WindowState previous;
     DateTime alertUntil;
@@ -26,8 +26,9 @@ internal sealed class TrayController : IDisposable
     bool AlertActive => DateTime.UtcNow < alertUntil;
     const string Failure = "系统托盘暂时不可用，窗口已保留在任务栏。";
     internal TrayController(Window host, bool setting, string caption, Action<string> notice, Action quit,
-        INotificationIcon? adapter=null, bool closeSetting=false)
+        INotificationIcon? adapter=null, bool closeSetting=false, bool dark=false)
     {
+        this.dark=dark;
         window=host; enabled=setting; closeToTray=closeSetting; title=caption; note=notice; exit=quit; icon=adapter;
         previous=host.WindowState==WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
         timer=new(DispatcherPriority.Background,host.Dispatcher);
@@ -79,8 +80,9 @@ internal sealed class TrayController : IDisposable
             {
                 nint handle=new WindowInteropHelper(window).Handle;
                 if (handle==0) return false;
-                icon=new NotificationIcon(handle,title,Restore,exit,ShellRestarted);
+                icon=new NotificationIcon(handle,title,Restore,exit,ShellRestarted,dark);
             }
+            if (icon is NotificationIcon live) live.SetAppearance(dark);
             Registered=icon.Ensure();
         }
         catch(Exception e) when (e is Win32Exception or InvalidOperationException or ArgumentException or IOException
@@ -102,6 +104,12 @@ internal sealed class TrayController : IDisposable
         Hidden=true;
         try { window.Hide(); }
         finally { Hidden=!window.IsVisible; Schedule(); }
+    }
+    internal void SetAppearance(bool value)
+    {
+        if (disposed || dark==value) return;
+        dark=value;
+        if (Wanted && icon!=null) Reconcile();
     }
     internal bool SetClose(bool value)
     {

@@ -122,6 +122,7 @@ internal partial class Shelf : ILibrary
     {
         if (shutting) return;
         shutting = true;
+        if (host != null) Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemTheme;
         TrayController?.Dispose();
         DetachNativePage();
         StopExplore(); StopOfferCovers(); visitTimer.Stop(); cacheStop?.Cancel();

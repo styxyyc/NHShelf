@@ -103,7 +103,7 @@ internal static class SelfCheck
                 if(shell.Mobile is not {Running:true} server)return;
                 using var client=new HttpClient(new HttpClientHandler{UseProxy=false}){BaseAddress=new Uri(server.Url),Timeout=TimeSpan.FromSeconds(10)};
                 if(typeof(Mobile.MobileHost).Assembly.GetManifestResourceNames().Any(k=>k.StartsWith("NHShelf.Link.",StringComparison.Ordinal)))return;
-                foreach(var asset in new[]{"","link.svg","mark.svg","apple-touch-icon.png","main.css","main.js","app.webmanifest","sw.js"})
+                foreach(var asset in new[]{"","link.svg","mark-light.png","mark-dark.png","apple-touch-icon.png","main.css","main.js","app.webmanifest","sw.js"})
                     if((await client.GetByteArrayAsync(asset)).Length<100)return;
                 code=62;
                 client.DefaultRequestHeaders.Add("X-NHShelf","mobile");

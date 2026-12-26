@@ -265,6 +265,8 @@ internal static partial class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(desk.IsDark && Elements.IsDark && shell.Layout.Background.ToString()=="#FF161922",
                 "theme applies to both native surface and preferences");
+            Check(shell.Icon == AppIcons.WindowFrame(true) && shell.BrandMark.Source == shell.Icon,
+                "dark appearance updates the title bar and window icon together");
             await Load(Area.Collection);
             await Task.Delay(270); await Snapshot(shell,"collection-dark");
             await Load(Area.Latest);
@@ -280,6 +282,8 @@ internal static partial class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Check(!desk.IsDark && !Elements.IsDark && shell.Layout.Background.ToString()=="#FFFFFFFF",
                 "light and dark modes switch without restarting");
+            Check(shell.Icon == AppIcons.WindowFrame(false) && shell.BrandMark.Source == shell.Icon,
+                "switching back to light restores both default icons");
             shell.Width=1336;shell.Height=852;
             shell.Close();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

@@ -2,6 +2,20 @@
 
 **18+**　仅限年满 18 周岁的成年人使用和观看。Only adults aged 18 or older may use this software or view its content.
 
+## [5.4.3 LAN](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.3)
+
+### 简体中文
+
+- 新增两套应用图标，覆盖 16 至 256 像素。窗口左上角、任务栏与托盘跟随软件外观，新书库默认跟随 Windows 应用模式。
+- 保留 `icons` 文件夹即可同步已有的标准桌面和开始菜单快捷方式。演示模式不会更新快捷方式。
+- 局域网网页的标志和标签页图标随手机网页外观切换。GitHub 中英文 README 也提供浅色、深色图标。
+
+### English
+
+- Two icon sets cover 16 to 256 pixels. The title bar, taskbar and tray follow the selected appearance. New libraries follow Windows app mode.
+- Keep the bundled `icons` folder to sync standard desktop and Start menu shortcuts. Demo mode leaves shortcuts untouched.
+- The mobile header and favicon follow the mobile appearance. Both GitHub READMEs include light and dark artwork.
+
 ## [5.4.2 LAN](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.2)
 
 ### 简体中文

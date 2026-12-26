@@ -210,6 +210,10 @@ internal static partial class Program
             }
             var touch=await client.GetByteArrayAsync("apple-touch-icon.png");
             Check(touch.Length>1024&&touch[0]==137&&touch[1]==80,"Home Screen icon uses the embedded original PNG");
+            var day=await client.GetByteArrayAsync("mark-light.png");
+            var night=await client.GetByteArrayAsync("mark-dark.png");
+            Check(touch.SequenceEqual(day)&&night.Length>1024&&night[0]==137&&!night.SequenceEqual(day),
+                "both appearance assets are available before pairing");
             Check((await client.GetAsync("media/820001/cover/1")).StatusCode==HttpStatusCode.Unauthorized,"images require pairing");
             Check((await client.PostAsJsonAsync("api/pair",new {code=host.Pairing.Current.Digits})).StatusCode==HttpStatusCode.Forbidden,
                 "cross-site simple requests blocked");

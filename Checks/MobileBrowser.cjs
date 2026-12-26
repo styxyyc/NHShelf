@@ -439,6 +439,9 @@ async function settingsTests(p,t,engine){
   await nav(p,'我的');await tap(p,'设置');await show(p,'.settings-grid');
   await p.getByLabel('外观',{exact:true}).selectOption('dark');
   await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  check(await p.locator('link[rel="icon"]').getAttribute('href')==='/mark-dark.png' &&
+    await p.locator('link[rel="apple-touch-icon"]').getAttribute('href')==='/mark-dark.png',
+    'manual dark appearance updates the mobile tab and Home Screen artwork');
   await geometry(p,'shared settings');await snap(p,engine+'-settings');
   await tap(p,'联网功能');await show(p,'#drawer input[type=checkbox]');
   check(await p.locator('#drawer input[type=checkbox]').count()>10,'desktop network feature switches');

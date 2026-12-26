@@ -59,6 +59,7 @@ public partial class Shell : Window
     WindowState oldState;
     ScrollViewer? scroll;
     public bool IsPreview => session.Demo;
+    internal event Action<bool>? IconAppearanceChanged;
     internal Task Ready { get; private set; } = Task.CompletedTask;
 
     internal readonly PageSelection Selection;

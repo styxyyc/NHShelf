@@ -82,6 +82,14 @@ public partial class Shell
         if (disposed) return;
         bool dark = Desk.IsDark;
         SetTheme(dark);
+        var artwork = AppIcons.WindowFrame(dark);
+        if (!ReferenceEquals(Icon, artwork))
+        {
+            Icon = artwork;
+            BrandMark.Source = artwork;
+            Desk.TrayController?.SetAppearance(dark);
+            IconAppearanceChanged?.Invoke(dark);
+        }
         // Dynamic resources are also used by template instances and popups.
         void Use(string key, string color) => Resources[key] = Paint(color).Clone();
         Use("Paper", Surface); Use("Ink", Ink); Use("Subtle", Muted); Use("Accent", Primary);

@@ -1,4 +1,4 @@
-# NHShelf 5.4.2 LAN 使用说明
+# NHShelf 5.4.3 LAN 使用说明
 
 > **18+｜仅限年满 18 周岁的成年人使用和观看。** 未满 18 周岁者禁止下载、安装、使用本软件或查看预览和相关内容。若本地最低年龄更高，请遵守当地要求。
 >
@@ -8,23 +8,31 @@
 
 ## 1　下载、校验和启动
 
-在 [GitHub 发布页](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.2) 下载 `NHShelf-5.4.2-LAN-Windows-x64.zip` 和 `SHA256SUMS.txt`。页面底部的 Source code 供开发者使用。程序支持 Windows x64，界面为简体中文，已包含 .NET 桌面运行时。
+在 [GitHub 发布页](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.3) 下载 `NHShelf-5.4.3-LAN-Windows-x64.zip` 和 `SHA256SUMS.txt`。页面底部的 Source code 供开发者使用。程序支持 Windows x64，界面为简体中文，已包含 .NET 桌面运行时。
 
 在下载目录打开 PowerShell，比较命令输出与校验文件中 ZIP 对应的一行。结果不一致时请勿运行。哈希可以检查文件是否与发布版本一致，程序没有代码签名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.4.2-LAN-Windows-x64.zip
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.4.3-LAN-Windows-x64.zip
 Get-Content .\SHA256SUMS.txt
 ```
 
-完整解压，进入 `NHShelf-5.4.2-LAN` 文件夹。选择启动方式。
+完整解压，进入 `NHShelf-5.4.3-LAN` 文件夹。选择启动方式。
 
 | 启动项 | 用途 | 数据位置 |
 | --- | --- | --- |
-| `Demo.cmd` 或 `NHShelf.exe --demo` | 试用样本书库，模拟网站、收藏和下载 | `%LOCALAPPDATA%\NHShelf542Lan.Review` |
+| `Demo.cmd` 或 `NHShelf.exe --demo` | 试用样本书库，模拟网站、收藏和下载 | `%LOCALAPPDATA%\NHShelf543Lan.Review` |
 | `NHShelf.exe` | 正式书库、自己的文件和在线服务 | `%LOCALAPPDATA%\NHShelf` |
 
 第一次可在演示中打开《群山来信》，按 `T` 浏览总览，点一页再按 `Esc` 返回。演示保留独立进度。正式版里的「离线模式」则使用正式书库的文件和缓存。
+
+### 切换外观与图标
+
+进入「设置 → 书库与下载设置 → 管理 → 外观与操作」，选择「浅色」「深色」或「跟随系统」。新书库默认跟随 Windows 应用模式，升级会保留原有选择。浅色使用红底白书，深色使用深底珊瑚红书。窗口标题栏、任务栏和已启用的托盘图标即时切换。
+
+请保留解压目录里的 `icons` 文件夹。正式版启动或切换外观时，会同步当前用户桌面和开始菜单「程序」目录中指向本程序的 `NHShelf.lnk` 或 `NHShelf.exe.lnk`。仅更新使用默认或自带图标的快捷方式，保留自定义图标。程序退出后，快捷方式保留最后一次外观，下次启动再同步。资源管理器中的 EXE 文件固定使用浅色图标。演示模式不会改动快捷方式。
+
+手机网页的「我的 → 设置 → 外观」可单独选择。已添加到主屏幕的图标可能由设备缓存，必要时重新添加。
 
 ## 2　找书与整理
 

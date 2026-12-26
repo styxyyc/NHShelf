@@ -26,11 +26,12 @@ internal sealed class NotificationIcon : INotificationIcon
     readonly HwndSource source;
     readonly Action restore, exit, taskbarCreated;
     readonly string title;
-    readonly Icon glyph;
+    Icon glyph;
+    internal bool IsDark { get; private set; }
     bool added, v4, disposed, menuOpen;
     internal nint Handle {get;}
     internal bool Version4 => v4;
-    internal NotificationIcon(nint handle, string name, Action open, Action quit, Action restart)
+    internal NotificationIcon(nint handle, string name, Action open, Action quit, Action restart, bool dark)
     {
         Handle = handle;
         source = HwndSource.FromHwnd(handle) ?? throw new InvalidOperationException("窗口尚未准备好。");
@@ -38,17 +39,28 @@ internal sealed class NotificationIcon : INotificationIcon
         restore = open;
         exit = quit;
         taskbarCreated = restart;
-        glyph = LoadGlyph();
+        glyph = LoadGlyph(dark);
+        IsDark = dark;
         source.AddHook(Receive);
     }
     // ExtractAssociatedIcon can give the generic host icon in a single-file
     // build. Keep our own multi-size icon alive for the shell's full lifetime.
-    internal static Icon LoadGlyph()
+    internal static Icon LoadGlyph(bool dark=false)
     {
-        using var stream = typeof(NotificationIcon).Assembly.GetManifestResourceStream("NHShelf.Tray.ico");
-        if (stream == null) return (Icon)SystemIcons.Application.Clone();
+        using var stream = AppIcons.Open(dark);
         using var icon = new Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
         return (Icon)icon.Clone();
+    }
+    // The controller calls Ensure immediately afterwards, updating the same
+    // Explorer slot with NIM_MODIFY even when the window is hidden.
+    internal void SetAppearance(bool dark)
+    {
+        if (disposed || (dark==IsDark && glyph.Size==System.Windows.Forms.SystemInformation.SmallIconSize)) return;
+        var replacement = LoadGlyph(dark);
+        var previous = glyph;
+        glyph = replacement;
+        IsDark = dark;
+        previous.Dispose();
     }
     IconData Data() => new()
     {

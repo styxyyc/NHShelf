@@ -1,8 +1,8 @@
 # 第三方组件 · Third-party notices
 
-NHShelf 5.4.2 LAN 使用以下项目。Windows 压缩包的 `licenses/` 文件夹保留运行时与图像库的许可及随附声明。重新分发时请一并保留并核对适用条款。
+NHShelf 5.4.3 LAN 使用以下项目。Windows 压缩包的 `licenses/` 文件夹保留运行时与图像库的许可及随附声明。重新分发时请一并保留并核对适用条款。
 
-NHShelf 5.4.2 LAN uses the following projects. The Windows package contains license and notice files for the runtime and image library in `licenses/`. Preserve these files and review the applicable terms before redistribution.
+NHShelf 5.4.3 LAN uses the following projects. The Windows package contains license and notice files for the runtime and image library in `licenses/`. Preserve these files and review the applicable terms before redistribution.
 
 | 组件 / Component | 用途 / Role | 来源 / Notices |
 | --- | --- | --- |

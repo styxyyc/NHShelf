@@ -38,7 +38,7 @@ public partial class Shell
             .Take(6).Select(v=>MobileItem(catalog,Desk.CardFor(v.Id))).ToArray():[];
         return new
         {
-            version="5.4.2",demo=IsPreview,connected=Api.Authorized,remembered=catalog.TrustedId!=null,catalog.TrustedUntil,catalog.Permanent,
+            version="5.4.3",demo=IsPreview,connected=Api.Authorized,remembered=catalog.TrustedId!=null,catalog.TrustedUntil,catalog.Permanent,
             Pref.Offline,counts=MobileCounts(),resume,showResume=Pref.ResumeShelf,
             recent=Store.Recent().ToArray(),Pref.AutoLoad,Pref.Preload,Pref.PreloadPages,Pref.RightToLeft,Pref.FitWidth,Pref.ListView,
             mode=(int)Pref.Mode,Desk.Syncing,Desk.Paused,Desk.QueueBusy,Desk.PageOnly,Desk.CannotDownload,

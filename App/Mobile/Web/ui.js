@@ -397,5 +397,6 @@ export function listen(target,event,fn,options){
   onExit(()=>target.removeEventListener(event,fn,options));
 }
 export function brand(){
-  return h('div','brand',h('img',{src:'/mark.svg',alt:'',width:33,height:33}),h('b','','NHShelf'));
+  const mark=document.documentElement.dataset.theme==='dark'?'/mark-dark.png':'/mark-light.png';
+  return h('div','brand',h('img',{class:'brand-icon',src:mark,alt:'',width:33,height:33}),h('b','','NHShelf'));
 }
