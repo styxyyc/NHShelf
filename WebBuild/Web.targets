@@ -1,0 +1,17 @@
+<Project>
+  <!-- A changed mobile file must reach the Windows executable, even on incremental builds. -->
+  <PropertyGroup>
+    <PhoneGo>go</PhoneGo>
+    <PhoneGo Condition="Exists('$(MSBuildThisFileDirectory)../.build/toolchain/go/bin/go.exe')">$(MSBuildThisFileDirectory)../.build/toolchain/go/bin/go.exe</PhoneGo>
+    <PhoneEnv Condition="Exists('$(MSBuildThisFileDirectory)../.build/toolchain/go/bin/go.exe')">GOROOT=$(MSBuildThisFileDirectory)../.build/toolchain/go;GOPATH=$(MSBuildThisFileDirectory)../.build/go-work;GOCACHE=$(MSBuildThisFileDirectory)../.build/go-cache;GOTOOLCHAIN=local;CGO_ENABLED=0;GOTELEMETRY=off</PhoneEnv>
+  </PropertyGroup>
+  <ItemGroup>
+    <PhoneSource Include="../App/Mobile/Web/*.js;../App/Mobile/Web/*.css;../WebBuild/*.go;../WebBuild/go.mod;../WebBuild/go.sum;../WebBuild/Web.targets"/>
+    <EmbeddedResource Include="../App/Mobile/Web/*.html;../App/Mobile/Web/*.svg;../App/Mobile/Web/*.webmanifest;../App/Mobile/Web/sw.js;../.build/mobile/main.js;../.build/mobile/main.css"
+                      LogicalName="NHShelf.Web.%(Filename)%(Extension)"/>
+  </ItemGroup>
+  <Target Name="BundlePhone" BeforeTargets="PrepareForBuild" Inputs="@(PhoneSource)"
+          Outputs="../.build/mobile/main.js;../.build/mobile/main.css" Condition="'$(DesignTimeBuild)'!='true'">
+    <Exec Command="&quot;$(PhoneGo)&quot; run -mod=readonly ." WorkingDirectory="../WebBuild" EnvironmentVariables="$(PhoneEnv)"/>
+  </Target>
+</Project>

@@ -1,0 +1,72 @@
+<p align="center"><img src="App/Mobile/Web/mark.svg" width="68" alt="NHShelf"></p>
+
+<h1 align="center">NHShelf</h1>
+<p align="center"><strong>Windows 原生漫画阅读器与本地书架</strong><br>在同一个窗口找书、整理系列、接着上次的页码读。</p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">使用说明</a> · <a href="docs/GUIDE.en.md">User guide</a></p>
+
+> [!WARNING]
+> **18+｜仅限年满 18 周岁的成年人使用和观看。**
+> 本项目可访问成人内容。未满 18 周岁者禁止下载、安装、使用本软件或查看下方预览及相关内容。所在地规定的最低年龄更高时，请遵守当地要求。不符合条件请立即离开。
+
+NHShelf 是用 C# 和 WPF 编写的非官方 nHentai 客户端。可以直接打开自己的 CBZ 和图片 ZIP，也可以浏览在线目录。桌面界面为**简体中文**，文档提供中文和英文两版。
+
+**免责声明**　NHShelf 是独立开发的第三方工具，与 nHentai 及内容权利人无隶属、合作或授权关系。在线内容由第三方服务提供，作品及商标权利归各自权利人所有。界面示例仅用于说明软件功能。使用者须遵守所在地法律、站点条款和版权要求，仅访问、保存或分享有权使用的内容。软件按现状提供，无法保证第三方服务持续可用或数据始终完整。请自行评估使用风险并备份重要文件。
+
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>下载 Windows x64 版</strong></a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/BUILD.md">从源码构建</a></p>
+
+<details>
+<summary>18+ · 查看真实网站封面与搜索结果（访客模式 · 网格与列表）</summary>
+
+下图来自 NHShelf 的独立访客窗口。六张缩略图由 nHentai 公开目录提供，选自标记为 <code>non-h</code> 的作品，已逐图检查。部分作品以首页作为封面。截图仅展示界面排版，相关作品归各自权利人所有。
+
+![访客搜索结果，四列网格展示封面、标题、语言和页数](docs/images/guest-grid.png)
+
+![访客搜索结果，列表展示小封面、作品信息和阅读入口](docs/images/guest-list.png)
+
+</details>
+
+<details>
+<summary>18+ · 查看深色书架和继续阅读（离线演示）</summary>
+
+![离线演示中的深色书架，顶部是继续阅读，下方是作品网格](docs/images/dark.png)
+
+</details>
+
+## 第一次使用
+
+1. 在 [Releases](https://github.com/styxyyc/NHShelf/releases/latest) 下载文件名以 **`Windows-x64.zip`** 结尾的压缩包，完整解压到可写目录。无需另装 .NET 或 WebView2。
+2. 双击 **`Demo.cmd`** 试读内置样本。它使用独立的演示书库，收藏和下载均由本机模拟。
+3. 退出演示，打开 **`NHShelf.exe`**。按 `Ctrl+O` 打开本地文件，或按 `Ctrl+K` 搜索在线目录。已有用户升级前请退出旧版托盘程序并备份书库。
+
+发布包未做代码签名。可按[使用说明](docs/GUIDE.zh-CN.md)核对 SHA-256。
+
+## 适合怎样使用
+
+| 你要做的事 | 在 NHShelf 里怎么做 |
+| --- | --- |
+| 先看看内容 | 悬停在线封面看三张内页，横向移动定位。中键在新标签页打开，保留原列表。 |
+| 专心阅读 | `M` 切换单页、双页、连续阅读，`T` 打开内页总览，`F11` 进入专注模式。 |
+| 管理本地文件 | 按原路径收录 CBZ 和图片 ZIP。可校验文件、在资源管理器中定位、从上次页码续读。 |
+| 整理收藏和系列 | 关注作者，核对同系列与不同译本，先跨页挑选，再确认加入下载队列。 |
+| 在手机上接着读 | 在可信家庭网络开启「手机访问」，用手机浏览器配对。可共用电脑进度，也可将副本保存在手机上。 |
+
+<details>
+<summary>18+ · 查看浅色书架和阅读总览（离线演示）</summary>
+
+![浅色主题的离线示例书架](docs/images/catalog.png)
+
+![阅读器右侧的内页总览](docs/images/overview.png)
+
+</details>
+
+## 数据与联网
+
+- 正式书库在 `%LOCALAPPDATA%\NHShelf`。快照包含历史和路径，漫画原文件要另行备份。请勿将数据目录、快照或密钥上传到 Issues。
+- 浏览公开目录和阅读可用访客模式。官网收藏与官网整包下载需要你自己的 API Key。应用通过 Windows 当前用户的 DPAPI 保护本机保存的密钥。联网时，站点会收到相应的查询、作品或图片请求。
+- 手机访问默认关闭。配对设备可以操作电脑书库。局域网传输使用**未加密 HTTP**，仅限可信家庭网络，切勿把端口转发到公网。
+
+## 开发与反馈
+
+Windows x64 · .NET 10 WPF · Windows SQLite · Go / esbuild。准备好[构建环境](docs/BUILD.md)后，在仓库根目录运行 `pwsh -File .\Build.ps1`。
+
+[报告问题](https://github.com/styxyyc/NHShelf/issues/new/choose)时请优先用演示书库复现。提供版本、操作步骤和预期结果即可。[隐私与安全反馈](SECURITY.md) · [第三方组件](docs/THIRD-PARTY.md)

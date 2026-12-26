@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 隐私与安全问题 / Privacy and security
+    url: https://github.com/styxyyc/NHShelf/security/policy
+    about: 请勿公开敏感信息 / Keep sensitive details out of public issues.

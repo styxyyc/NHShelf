@@ -1,0 +1,72 @@
+<p align="center"><img src="App/Mobile/Web/mark.svg" width="68" alt="NHShelf"></p>
+
+<h1 align="center">NHShelf</h1>
+<p align="center"><strong>A native Windows comic reader and local library</strong><br>Find a title, organize a series and pick up where you left off.</p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">User guide</a> · <a href="docs/GUIDE.zh-CN.md">使用说明</a></p>
+
+> [!WARNING]
+> **18+ · Only adults aged 18 or older may use this software or view its content.**
+> This project can access adult material. Anyone under 18 must leave this page and must not download, install or use the software, view the previews or access related content. If your jurisdiction sets a higher minimum age, that minimum applies.
+
+NHShelf is an unofficial nHentai client written in C# and WPF. Open your own CBZ and image ZIP archives or browse the online catalog. The **interface is in Simplified Chinese**. The English guide includes the Chinese labels you'll see on screen.
+
+**Disclaimer**  NHShelf is an independent third-party tool. It is unaffiliated with nHentai and has no endorsement from the service or the owners of the works. Online content comes from third-party services. Works and trademarks belong to their respective owners. Previews illustrate software features only. Follow applicable laws, site terms and copyright requirements. Access, save or share only material you have the right to use. The software is provided as is, with no guarantee of service availability or data integrity. Assess the risks and back up important files.
+
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>Download for Windows x64</strong></a> · <a href="CHANGELOG.md">Release notes</a> · <a href="docs/BUILD.md">Build from source</a></p>
+
+<details>
+<summary>18+ · Real catalog covers and search results (guest mode, grid and list)</summary>
+
+These screenshots come from an isolated NHShelf guest session. The six thumbnails were individually reviewed and come from public nHentai entries tagged <code>non-h</code>. Some titles use the first page as the thumbnail. The screenshots illustrate the interface. Rights to the works remain with their respective owners.
+
+![Four-column guest search with thumbnails, titles, languages and page counts](docs/images/guest-grid.png)
+
+![Guest list view with smaller covers, title information and reading controls](docs/images/guest-list.png)
+
+</details>
+
+<details>
+<summary>18+ · Dark theme and reading progress (offline demo)</summary>
+
+![Dark library with a reading progress strip and a grid of generated books](docs/images/dark.png)
+
+</details>
+
+## Get started
+
+1. Download the file ending in **`Windows-x64.zip`** from [Releases](https://github.com/styxyyc/NHShelf/releases/latest). Extract the entire archive to a writable folder. The package includes the .NET runtime and needs no WebView2 installation.
+2. Run **`Demo.cmd`** to try the sample library. It has a separate profile and simulates favorites and downloads locally.
+3. Exit the demo and launch **`NHShelf.exe`**. Press `Ctrl+O` to open a file or `Ctrl+K` to search the catalog. If upgrading, exit the old copy from the system tray and back up your library first.
+
+The executable is unsigned. See the [user guide](docs/GUIDE.en.md) for checksum verification.
+
+## What you can do
+
+| Task | How it works |
+| --- | --- |
+| Preview a title | Hover over a cover to sample three pages. Move across it to choose a section. Middle-click to open a background tab. |
+| Read without distractions | Use `M` for single, double or continuous pages, `T` for thumbnails and `F11` for focus mode. |
+| Keep local books in place | Index CBZ and image ZIP files at their current paths. Check archives, locate them in Explorer and resume at the saved page. |
+| Organize a collection | Follow artists, compare editions, review missing volumes and select books across pages before starting a download. |
+| Continue on a phone | Pair a browser on a trusted home network. Share reading progress with the PC or save a separate copy on the device. |
+
+<details>
+<summary>18+ · Light theme and page overview (offline demo)</summary>
+
+![Light theme with a grid of sample covers](docs/images/catalog.png)
+
+![Reader with the page overview open on the right](docs/images/overview.png)
+
+</details>
+
+## Storage and connections
+
+- The main profile lives in `%LOCALAPPDATA%\NHShelf`. Snapshots include history and paths. Back up comic files separately. Keep profiles, snapshots and keys out of public issues.
+- Guests can browse and read public works. Site favorites and official full-archive downloads need your own API key. Windows DPAPI protects the stored key for the current user. When online, searches and requests for titles and images reach the service.
+- Phone access is off by default. Paired devices can interact with the PC library. The connection uses **unencrypted HTTP**. Use a trusted home network only and never forward the port to the internet.
+
+## Development and feedback
+
+Windows x64 · .NET 10 WPF · Windows SQLite · Go / esbuild. Follow the [build guide](docs/BUILD.md), then run `pwsh -File .\Build.ps1` in the repository root.
+
+When [reporting an issue](https://github.com/styxyyc/NHShelf/issues/new/choose), try the demo first. Include the version, steps and expected result. [Privacy and security](SECURITY.md) · [Third-party components](docs/THIRD-PARTY.md)

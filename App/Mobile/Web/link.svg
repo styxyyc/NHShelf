@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 234" fill="none">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#ff9d94"/><stop offset="1" stop-color="#ffe6ba"/>
+  </linearGradient>
+  <g id="scene">
+    <path fill="url(#sky)" d="M0 0h260v154H0z"/>
+    <circle cx="161" cy="65" r="26" fill="#fff3ce"/>
+    <path d="M0 63h47m143-28h53M18 46h40" stroke="#fff" opacity=".55" stroke-linecap="round" stroke-width="4"/>
+    <path fill="#f47779" d="m0 85 44-18 65 36 30-14 29 9 70-38 22 4v90H0z"/>
+    <path fill="#c74664" d="M0 79c58 0 72 44 135 37s87-37 125-38v76H0z"/>
+    <path fill="#703c5c" d="M0 106c66-22 104 51 260-7v55H0z"/>
+    <path fill="#392b47" d="M0 118c137 49 176-9 260 11v25H0z"/>
+    <path d="m79 54 5 2 6-4m-1-11 7 4 8-6m9 13 4 2 5-4" stroke="#66354b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <clipPath id="phone"><rect x="286" y="82" width="70" height="133" rx="10"/></clipPath>
+</defs>
+<ellipse cx="210" cy="216" rx="184" ry="11" fill="#b95568" opacity=".1"/>
+<path d="M75 213h274" stroke="#d09a91" stroke-width="3" stroke-linecap="round"/>
+<path d="M178 170h36l7 37h-50z" fill="#a7a4b3"/><rect x="151" y="206" width="90" height="7" rx="3" fill="#cdcbd5"/>
+<rect x="55" y="15" width="282" height="172" rx="13" fill="#322d44"/>
+<use href="#scene" transform="translate(66 24)"/>
+<rect x="280" y="76" width="82" height="145" rx="15" fill="#322d44"/>
+<g clip-path="url(#phone)"><use href="#scene" transform="translate(181 82) scale(.865)"/></g>
+<rect x="308" y="85" width="26" height="7" rx="4" fill="#322d44"/>
+<path d="M348 44a26 26 0 0 1 18 18m-12-32a42 42 0 0 1 26 26" stroke="#dc365c" stroke-width="5" stroke-linecap="round"/>
+<path fill="#eca443" d="M34 200h80v14H34z"/><path fill="#fffae5" d="M45 202h69v10H45z"/>
+<path fill="#db3d60" d="M45 185h76v15H45z"/><path fill="#fff7db" d="M53 187h68v11H53z"/>
+<path fill="#794565" d="M56 173h56v12H56z"/><path fill="#fff0da" d="M63 175h49v8H63z"/>
+</svg>
