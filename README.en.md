@@ -14,11 +14,11 @@
 
 <p align="center"><strong>Download · <a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">Installer</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">Portable ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>Re-sign the unsigned IPA before sideloading.</p>
 
-[![Windows 5.6.2 showing twelve selected titles at standard cover size](docs/images/guest-selected-grid.png)](docs/images/guest-selected-grid.png)
+[![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
-<p align="center"><a href="docs/images/guest-selected-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">Gallery</a></p>
+<p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">Full gallery</a></p>
 
-These twelve titles use cached thumbnails from nHentai.net. Some show the first page as the cover. [Compare Windows, iPad and iPhone](docs/images/guest-devices.webp).
+Selected covers, titles and progress indicators have been adapted for display. Chart positions are illustrative.
 
 ## Scan the covers, then compare editions
 
@@ -26,17 +26,19 @@ Press `Ctrl+K` on Windows to search, select titles, then open 已选清单 (Sele
 
 ![Windows selection in list view with reading shortcuts](docs/images/guest-selected-list.png)
 
-## One search on two screens
+## Explore on iPad and inspect a title on iPhone
 
-Switch to the online library under 我的 on iPhone or iPad and browse as a guest. Tap a cover for details or hold it for more actions. Each device runs its own search without a PC.
+Switch between daily picks and recommendations based on favorites. In landscape, iPad places the cover beside the tags. Save a title for later or start reading immediately.
 
-<p align="center"><img src="docs/images/guest-ipad.webp" width="54%" alt="Guest results on iPad">　<img src="docs/images/guest-phone.webp" width="35%" alt="Guest results on iPhone"></p>
+<p align="center"><img src="docs/images/showcase-today.jpg" width="68%" alt="iPad · 今日推荐 / Today"> <img src="docs/images/showcase-detail.jpg" width="21.7%" alt="iPhone · 作品详情 / Details"></p>
 
-## Preview before you read
+## Pick up where you left off
 
-Open METAL SHOT TRY 4 to check the language and page count. Tap 展开全部 to browse the thumbnails or 阅读 to open the reader.
+The iPad Discover page puts reading progress above new arrivals. On iPhone, switch between current reads, favorites, the reading queue and local files.
 
-<p align="center"><img src="docs/images/guest-detail.webp" width="290" alt="METAL SHOT TRY 4 with its reading button and preview strip"></p>
+<p align="center"><img src="docs/images/showcase-home.jpg" width="68%" alt="iPad · 发现 / Discover"> <img src="docs/images/showcase-shelf.jpg" width="21.7%" alt="iPhone · 书架 / Shelf"></p>
+
+[Compare charts](docs/Gallery.md) · [Privacy and history settings](docs/images/showcase-privacy.jpg)
 
 ### Pages and bookmarks
 

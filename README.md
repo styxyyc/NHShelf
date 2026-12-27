@@ -14,11 +14,11 @@
 
 <p align="center"><strong>下载　<a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">安装包</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">免安装 ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>IPA 未签名，须自行重签后侧载。</p>
 
-[![Windows 5.6.2 已选清单，标准大小下两排展示十二部作品](docs/images/guest-selected-grid.png)](docs/images/guest-selected-grid.png)
+[![Windows 最新上架、iPad 横屏探索和 iPhone 作品详情](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
-<p align="center"><a href="docs/images/guest-selected-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">界面图册</a></p>
+<p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">完整图册</a></p>
 
-这 12 部作品使用来自 nHentai.net 的缓存缩略图，部分作品以首页作封面。[查看 Windows、iPad 和 iPhone 合影](docs/images/guest-devices.webp)。
+部分封面、书名和阅读进度已为公开展示调整。榜单仅示意布局。
 
 ## 看封面找书，切列表挑版本
 
@@ -26,17 +26,19 @@
 
 ![Windows 已选清单的列表视图和开始阅读按钮](docs/images/guest-selected-list.png)
 
-## 同一组作品，两种屏幕
+## 在 iPad 上挑书，在 iPhone 上看详情
 
-在 iPhone 或 iPad 的「我的」切换到在线书库，使用访客模式。点封面打开详情，长按作品查看可用操作。两台设备分别搜索，手机不需要连接电脑。
+在「探索」里切换「今日推荐」和「根据收藏」。横屏时，封面和标签左右并排。点「待读」留到以后，或点「阅读」直接打开。
 
-<p align="center"><img src="docs/images/guest-ipad.webp" width="54%" alt="iPad 访客搜索结果">　<img src="docs/images/guest-phone.webp" width="35%" alt="iPhone 访客搜索结果"></p>
+<p align="center"><img src="docs/images/showcase-today.jpg" width="68%" alt="iPad · 今日推荐 / Today"> <img src="docs/images/showcase-detail.jpg" width="21.7%" alt="iPhone · 作品详情 / Details"></p>
 
-## 先看预览，再开始读
+## 从上次读到的地方继续
 
-打开《METAL SHOT TRY 4》的详情，先看语言和页数，再点「展开全部」浏览缩略图。点「阅读」进入阅读器。
+iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」可以切换「在读」「收藏」「待读」和「本机」。
 
-<p align="center"><img src="docs/images/guest-detail.webp" width="290" alt="METAL SHOT TRY 4 的日文版封面、阅读按钮与预览"></p>
+<p align="center"><img src="docs/images/showcase-home.jpg" width="68%" alt="iPad · 发现 / Discover"> <img src="docs/images/showcase-shelf.jpg" width="21.7%" alt="iPhone · 书架 / Shelf"></p>
+
+[对比两端排行榜](docs/Gallery.md) · [查看隐私与记录设置](docs/images/showcase-privacy.jpg)
 
 ### 翻页与书签
 

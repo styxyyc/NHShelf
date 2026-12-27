@@ -6,20 +6,46 @@
 
 Adults only. Select a scene below or open `docs/gallery.html` in a local checkout. Use arrow keys to browse, click to zoom and Esc to fit.
 
+[![Windows · iPad · iPhone](images/showcase-devices.png)](images/showcase-devices.png)
+
+Windows 5.6.2 的「最新上架」使用 12 部真实作品的缓存数据。移动端展示图取自 iPhone 和 iPad 截图，部分封面、文字、榜单和进度已调整，仅用于说明界面。作品与商标归各自权利人所有。
+
+Windows 5.6.2 shows twelve cached titles in New Arrivals. Mobile examples use iPhone and iPad screenshots with selected artwork, text, rankings and progress adapted for illustration. Rights remain with their respective owners.
+
+## Windows
+
+- [发现 / Discover](images/showcase-discover.jpg)
+
+## iPhone
+
+- [启动 / Launch](images/showcase-launch.jpg)
+- [排行榜 / Charts](images/showcase-ranks.jpg)
+- [今日推荐 / Today](images/showcase-picks.jpg)
+- [书架 / Shelf](images/showcase-shelf.jpg)
+- [作品详情 / Details](images/showcase-detail.jpg)
+- [其他版本 / Editions](images/showcase-edition.jpg)
+
+## iPad
+
+- [启动 / Launch](images/showcase-start.jpg)
+- [收藏 / Library](images/showcase-library.jpg)
+- [今日推荐 / Today](images/showcase-today.jpg)
+- [根据收藏 / For you](images/showcase-taste.jpg)
+- [探索侧栏 / Explore](images/showcase-sidebar.jpg)
+- [发现 / Discover](images/showcase-home.jpg)
+- [发现侧栏 / Sidebar](images/showcase-columns.jpg)
+- [排行榜 / Charts](images/showcase-chart.jpg)
+- [隐私与记录 / Privacy](images/showcase-privacy.jpg)
+
+## 更多界面 / More views
+
 | 平台 / Platform | 场景 / Scene |
 | --- | --- |
 | Windows | [已选清单 / Selected grid](images/guest-selected-grid.png) · [列表 / List](images/guest-selected-list.png) |
 | iPadOS | [访客搜索 / Guest search](images/guest-ipad.webp) |
 | iOS | [访客搜索 / Guest search](images/guest-phone.webp) · [详情 / Detail](images/guest-detail.webp) |
 
-作品缩略图来自 nHentai.net，部分为作品首页。仅用于展示界面和操作，作品与商标归各自权利人所有。
-
-- **Windows**　5.6.2，独立书库，使用真实缓存缩略图。标准大小的已选清单展示 12 部作品，列表展示前 4 部。离线时的计数不代表实时人气。
-- **iPhone、iPad**　1.5.0（6），iOS / iPadOS 27.3 模拟器，简体中文。使用独立临时设备打开原生搜索，等缩略图载入后截屏。未替换画面内容。
-
-Thumbnails come from nHentai.net. Some titles use the first page as their cover. Rights remain with the respective owners.
-
-Windows 5.6.2 shows twelve selected titles at standard size and the first four in list view. The isolated library uses cached thumbnails. Offline counts do not reflect live popularity. Mobile captures show 1.5.0 (6) on separate iOS and iPadOS 27.3 simulators using Simplified Chinese. The native app loaded its own search results and thumbnails.
+[多设备访客搜索 / Guest search across devices](images/guest-devices.webp)
 
 ## 维护 / Maintenance
 

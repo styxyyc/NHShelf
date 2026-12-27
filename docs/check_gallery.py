@@ -44,7 +44,7 @@ html = (docs / 'gallery.html').read_text(encoding='utf-8')
 scenes = re.findall(r'<option value="(.*?)">', html)
 assert len(set(scenes)) == len(scenes) >= 5
 assert set(scenes) == {image.name for image in images
-                       if image.name.startswith('guest-') and image.name != 'guest-devices.webp'}
+                       if image.name.startswith(('guest-', 'showcase-')) and image.name not in {'guest-devices.webp', 'showcase-devices.png'}}
 assert all(path in images for path in (docs / 'images').glob('guest-*.webp'))
 assert all(docs / 'images' / scene in images for scene in scenes)
 assert not re.search('https?:|file:', html)
@@ -52,6 +52,8 @@ for path in images:
     with Image.open(path) as image:
         image.load()
         assert min(image.size) > 0
+        if path.name == 'showcase-devices.png':
+            assert image.size == (2560, 1170) and image.mode == 'RGBA'
         if path.suffix == '.webp':
             assert path.stat().st_size < 2_000_000
             assert not {'exif', 'xmp', 'comment'} & image.info.keys()
