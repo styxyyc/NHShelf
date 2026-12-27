@@ -1,0 +1,8 @@
+{
+  "images" : [
+    {"filename":"TurnCoral.png","idiom":"universal","platform":"ios","size":"1024x1024"},
+    {"filename":"TurnCoral-Dark.png","idiom":"universal","platform":"ios","size":"1024x1024","appearances":[{"appearance":"luminosity","value":"dark"}]},
+    {"filename":"TurnCoral-Tinted.png","idiom":"universal","platform":"ios","size":"1024x1024","appearances":[{"appearance":"luminosity","value":"tinted"}]}
+  ],
+  "info":{"author":"xcode","version":1}
+}

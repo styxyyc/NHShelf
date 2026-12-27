@@ -7,12 +7,23 @@
 </p>
 
 <h1 align="center">NHShelf</h1>
-<p align="center"><strong>Windows 原生漫画阅读器与本地书架</strong><br>在同一个窗口找书、整理系列、接着上次的页码读。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">使用说明</a> · <a href="docs/GUIDE.en.md">User guide</a></p>
+<p align="center"><strong>Windows、iOS 与 iPadOS 原生漫画阅读器</strong><br>找书、整理书库，从上次读到的那一页继续。</p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 使用说明</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 使用说明</a></p>
 
 > [!WARNING]
 > **18+｜仅限年满 18 周岁的成年人使用和观看。**
 > 本项目可访问成人内容。未满 18 周岁者禁止下载、安装、使用本软件或查看下方预览及相关内容。所在地规定的最低年龄更高时，请遵守当地要求。不符合条件请立即离开。
+
+## 选择版本
+
+| 平台 | 发布与下载 | 使用与开发 |
+| --- | --- | --- |
+| Windows x64 | [v5.6.1 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
+| iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
+
+**移动版仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。IPA 未签名，不能直接安装，需要自行重签后侧载。** 更新前请备份书库并单独保存恢复码。要保留旧书库，请使用相同的应用标识和兼容的签名覆盖安装。
+
+移动版可独立使用，首次启动进入离线演示书库。Windows 的「手机访问」通过浏览器配对到自己的电脑。两版使用简体中文界面。下文介绍 Windows 版，移动版请看 [iOS 快速入门](iOS/README.md)。
 
 ## 工具用途与内容来源
 

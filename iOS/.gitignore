@@ -1,0 +1,27 @@
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.xcarchive
+*.p12
+*.p8
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.key
+*.pem
+*.cer
+Config/Local.xcconfig
+.env
+.env.*
+*.xcresult
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Keep only the app assets and documented previews when nested in the desktop repository.
+!/NHShelf/Resources/**/*.png
+!/NHShelf/Resources/**/Contents.json
+!/Docs/Previews/*.png
+!/Docs/Screens/*.png

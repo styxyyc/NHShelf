@@ -7,12 +7,23 @@
 </p>
 
 <h1 align="center">NHShelf</h1>
-<p align="center"><strong>A native Windows comic reader and local library</strong><br>Find a title, organize a series and pick up where you left off.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">User guide</a> · <a href="docs/GUIDE.zh-CN.md">使用说明</a></p>
+<p align="center"><strong>Native comic readers for Windows, iOS and iPadOS</strong><br>Find a title, organize a series and pick up where you left off.</p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a></p>
 
 > [!WARNING]
 > **18+ · Only adults aged 18 or older may use this software or view its content.**
 > This project can access adult material. Anyone under 18 must leave this page and must not download, install or use the software, view the previews or access related content. If your jurisdiction sets a higher minimum age, that minimum applies.
+
+## Choose a version
+
+| Platform | Releases and downloads | Guides |
+| --- | --- | --- |
+| Windows x64 | [v5.6.1 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
+| iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
+
+**Requires iOS 27.0 or later, or iPadOS 27.0 or later. The IPA is unsigned. You must re-sign it yourself before sideloading.** Back up your library and save the recovery code separately. To keep your data, update in place with the same bundle identifier and a compatible signing identity.
+
+The native mobile app runs independently and opens an offline demo library on first launch. The Windows phone access feature pairs a browser with your PC. Both apps use Simplified Chinese. The rest of this page covers Windows. See [the iOS quick start](iOS/README.en.md) for the mobile app.
 
 ## What the software does and where content comes from
 

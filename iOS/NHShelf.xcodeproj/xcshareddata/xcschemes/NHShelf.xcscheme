@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Scheme LastUpgradeVersion="2700" version="1.7">
+  <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="YES" buildForArchiving="YES" buildForAnalyzing="YES">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B21B8F8F573603A09E19527E" BuildableName="NHShelf.app" BlueprintName="NHShelf" ReferencedContainer="container:NHShelf.xcodeproj" />
+      </BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="0C0AC01565A2FA1FE3F2A694" BuildableName="NHShelfTests.xctest" BlueprintName="NHShelfTests" ReferencedContainer="container:NHShelf.xcodeproj" />
+      </BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="5181C321432AA95D27F1F6F8" BuildableName="NHShelfUITests.xctest" BlueprintName="NHShelfUITests" ReferencedContainer="container:NHShelf.xcodeproj" />
+      </BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="NO">
+    <Testables>
+      <TestableReference skipped="NO" parallelizable="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="0C0AC01565A2FA1FE3F2A694" BuildableName="NHShelfTests.xctest" BlueprintName="NHShelfTests" ReferencedContainer="container:NHShelf.xcodeproj" />
+      </TestableReference>
+      <TestableReference skipped="NO" parallelizable="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="5181C321432AA95D27F1F6F8" BuildableName="NHShelfUITests.xctest" BlueprintName="NHShelfUITests" ReferencedContainer="container:NHShelf.xcodeproj" />
+      </TestableReference>
+    </Testables>
+    <MacroExpansion>
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B21B8F8F573603A09E19527E" BuildableName="NHShelf.app" BlueprintName="NHShelf" ReferencedContainer="container:NHShelf.xcodeproj" />
+    </MacroExpansion>
+    <CommandLineArguments>
+      <CommandLineArgument argument="-NHShelfUITests" isEnabled="YES" />
+    </CommandLineArguments>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0">
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B21B8F8F573603A09E19527E" BuildableName="NHShelf.app" BlueprintName="NHShelf" ReferencedContainer="container:NHShelf.xcodeproj" />
+    </BuildableProductRunnable>
+  </LaunchAction>
+  <ProfileAction buildConfiguration="Release" shouldUseLaunchSchemeArgsEnv="YES" savedToolIdentifier="" useCustomWorkingDirectory="NO" debugDocumentVersioning="YES">
+    <BuildableProductRunnable runnableDebuggingMode="0">
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="B21B8F8F573603A09E19527E" BuildableName="NHShelf.app" BlueprintName="NHShelf" ReferencedContainer="container:NHShelf.xcodeproj" />
+    </BuildableProductRunnable>
+  </ProfileAction>
+  <AnalyzeAction buildConfiguration="Debug" />
+  <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES" />
+</Scheme>
