@@ -2,6 +2,22 @@
 
 **18+**　仅限年满 18 周岁的成年人使用和观看。Only adults aged 18 or older may use this software or view its content.
 
+## 5.6.2 LAN · Windows x64
+
+### 简体中文
+
+- 压缩移到安装包与 ZIP，减少启动时的解压和内存开销。免安装版请保留整个程序目录。
+- 本地 CBZ 和图片 ZIP 优先预读前进方向，后台最多同时解码两页，反向预留一页。保留原有缓存上限和在线预读限制。
+- 原尺寸 JPEG 和部分灰度、索引色 PNG 使用 Windows 解码，原尺寸彩色 PNG 和 WebP 可直接写入阅读位图。原生库缺失、校验失败或格式不匹配时自动回退。
+- 海雾会复用指针范围外的像素，按区域分行计算，并合并窗口尺寸变化。保留深浅色图标、主题和书库格式。
+
+### English
+
+- Setup and ZIP now handle compression. Keep the entire portable app folder together.
+- Local archives preload up to two pages concurrently and favor the reading direction. A quick reversal keeps one page ready. Online request limits and the bitmap cache budget are unchanged.
+- Full-size JPEG and selected grayscale or indexed PNG pages use Windows codecs. Eligible full-size RGB PNG and WebP files decode directly into the reading bitmap. A missing or mismatched native module falls back automatically.
+- Sea Mist reuses pixels outside the pointer effect, divides large redraws into row ranges and combines resize events. Theme settings, light and dark icons and the library format are unchanged.
+
 ## 5.6.1 LAN · Windows x64
 
 ### 简体中文

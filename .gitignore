@@ -7,6 +7,7 @@ artifacts/
 verification/
 TestResults/
 node_modules/
+Native/target/
 .vs/
 .vscode/
 .idea/

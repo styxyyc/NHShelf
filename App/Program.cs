@@ -46,21 +46,21 @@ internal static class Program
             if(input.Length>0)files=LocalBooks.Paths(input);
         }
         catch(UserError error){MessageBox.Show(error.Message,"NHShelf");Environment.ExitCode=2;return;}
-        using var single = new InstanceActivation(demo ? @"Local\NHShelf561Lan.Review" : @"Local\NHShelfQueueV1");
+        using var single = new InstanceActivation(demo ? @"Local\NHShelf562Lan.Review" : @"Local\NHShelfQueueV1");
         if (!single.IsPrimary)
         {
             if(files.Length>0 && single.Signalled && !single.ForwardAsync(files).GetAwaiter().GetResult())
                 MessageBox.Show("运行中的 NHShelf 未接收文件。请从托盘退出旧版，或在新版中按 Ctrl+O 重新打开。","NHShelf");
             else if (!single.Signalled)
-                MessageBox.Show("另一个版本的 NHShelf 已在运行。请先从旧窗口或任务栏右下角 ∧ 中的旧版图标退出，再打开新版。","NHShelf 5.6.1");
+                MessageBox.Show("另一个版本的 NHShelf 已在运行。请先从旧窗口或任务栏右下角 ∧ 中的旧版图标退出，再打开新版。","NHShelf 5.6.2");
             return;
         }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), demo ? "NHShelf561Lan.Review" : "NHShelf");
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), demo ? "NHShelf562Lan.Review" : "NHShelf");
         app.DispatcherUnhandledException += (_, e) =>
         {
             if (e.Exception is not (IOException or UnauthorizedAccessException or UserError or System.Security.Cryptography.CryptographicException)) return;
-            MessageBox.Show(UserError.Explain(e.Exception), "NHShelf 5.6.1", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(UserError.Explain(e.Exception), "NHShelf 5.6.2", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Handled = true;
         };
         try
@@ -83,7 +83,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            MessageBox.Show("启动未完成。" + UserError.Explain(error) + "\n数据目录：" + root, "NHShelf 5.6.1", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("启动未完成。" + UserError.Explain(error) + "\n数据目录：" + root, "NHShelf 5.6.2", MessageBoxButton.OK, MessageBoxImage.Error);
             Environment.ExitCode = 1;
         }
     }

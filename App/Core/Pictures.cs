@@ -15,7 +15,10 @@ internal sealed partial class Pictures
     readonly SemaphoreSlim[] locks = Enumerable.Range(0, 67).Select(_ => new SemaphoreSlim(1)).ToArray();
     readonly SemaphoreSlim hostsLock = new(1);
     readonly SemaphoreSlim decoded = new(3);
-    readonly SemaphoreSlim background = new(1);
+    // Two local jobs still leave one decode slot for a visible page. The
+    // existing network queue remains serial, even when a disk cache misses.
+    readonly SemaphoreSlim background = new(2);
+    readonly SemaphoreSlim onlineBackground = new(1);
     readonly Dictionary<(string, int), (BitmapSource Bitmap, long Bytes, long LastUse)> memory = new();
     long use, held;
     public long HeldBytes { get { lock (memory) return held; } }
@@ -34,10 +37,12 @@ internal sealed partial class Pictures
         folder = Path.Combine(root, "pictures");
         Directory.CreateDirectory(folder);
     }
-    public static BitmapSource Decode(byte[] bytes, int target)
+    public static BitmapSource Decode(byte[] bytes, int target) => Decode(bytes,target,CancellationToken.None);
+    static BitmapSource Decode(byte[] bytes, int target,CancellationToken ct)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             if (bytes.Length < 16) throw new InvalidDataException();
             if (bytes.AsSpan(4, 7).SequenceEqual("ftypavi"u8))
             {
@@ -57,6 +62,10 @@ internal sealed partial class Pictures
             var width = Math.Min(target, info.Width);
             var height = Math.Min(6400, Math.Max(1, (int)Math.Round((double)info.Height * width / info.Width)));
             width = Math.Min(width, Math.Max(1, (int)Math.Round((double)info.Width * height / info.Height)));
+            ct.ThrowIfCancellationRequested();
+            var route=PageDecoder.Select(bytes,info.Width,info.Height,width,height);
+            if(PageDecoder.TryDecode(route,bytes,width,height) is { } fast)return fast;
+            ct.ThrowIfCancellationRequested();
             var options = new DecoderOptions { MaxFrames = 1, TargetSize = new(width, height) };
             using var picture = Img.Load<Bgra32>(options, bytes);
             if (picture.Width > width || picture.Height > height)
@@ -264,7 +273,7 @@ internal sealed partial class Pictures
                 await decoded.WaitAsync(ct).ConfigureAwait(false);
                 try
                 {
-                    var bmp = await Task.Run(() => Decode(Archives.Read(page, ct), width), ct).ConfigureAwait(false);
+                    var bmp = await Task.Run(() => Decode(Archives.Read(page, ct), width,ct), ct).ConfigureAwait(false);
                     ct.ThrowIfCancellationRequested();
                     lock (memory) if (version == epoch) Keep(key, width, bmp);
                     return bmp;
@@ -287,7 +296,7 @@ internal sealed partial class Pictures
                         : await GetRemote(path, thumb, ct, transient).ConfigureAwait(false);
                     await decoded.WaitAsync(ct).ConfigureAwait(false);
                     BitmapSource bmp;
-                    try { bmp = await Task.Run(() => transient?DecodeSmall(bytes):Decode(bytes, width), ct).ConfigureAwait(false); }
+                    try { bmp = await Task.Run(() => transient?DecodeSmall(bytes):Decode(bytes, width,ct), ct).ConfigureAwait(false); }
                     finally { decoded.Release(); }
                     ct.ThrowIfCancellationRequested();
                     if (transient) return bmp;
@@ -312,9 +321,15 @@ internal sealed partial class Pictures
         try
         {
             using var use=NetworkScope.Enter(Feature.Preload);
-            await background.WaitAsync(ct).ConfigureAwait(false);
-            try { await Get(path, false, width, ct).ConfigureAwait(false); }
-            finally { background.Release(); }
+            bool local = Packages.IsPackage(path) && library != null;
+            if (!local) await onlineBackground.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                await background.WaitAsync(ct).ConfigureAwait(false);
+                try { await Get(path, false, width, ct).ConfigureAwait(false); }
+                finally { background.Release(); }
+            }
+            finally { if (!local) onlineBackground.Release(); }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) { }
     }

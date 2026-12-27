@@ -8,6 +8,11 @@ internal static class SelfCheck
 {
     public static int Run(bool withTray=false)
     {
+        // In a packaged build also verify the DLL alongside the published
+        // executable. This probe runs only in an explicit self-check.
+        if(File.Exists(Path.Combine(AppContext.BaseDirectory,"nhshelf_pixels.dll")) &&
+           Environment.GetEnvironmentVariable("NHSHELF_DISABLE_NATIVE")!="1" &&
+           !PageDecoder.NativeAvailable)return 76;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         int code = 1;
         var root = Directory.CreateTempSubdirectory("NHNativeSmoke-").FullName;

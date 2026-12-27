@@ -36,7 +36,7 @@ partial class Engine{
    meter.Grant();update("正在申请官网 CBZ");
    using var ask=new HttpRequestMessage(HttpMethod.Post,$"https://nhentai.net/api/v2/galleries/{id}/download?format=cbz");
    ask.Headers.Authorization=new AuthenticationHeaderValue("Key",apiKey);
-   ask.Headers.UserAgent.ParseAdd("NHShelf/5.6.1 (Windows x64 desktop reader)");
+   ask.Headers.UserAgent.ParseAdd("NHShelf/5.6.2 (Windows x64 desktop reader)");
    db.Grants.Add(DateTimeOffset.UtcNow);commit();
    using var answer=await http.SendAsync(ask,ct);
    meter.Granted();PackageStatus(answer);

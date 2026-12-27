@@ -32,33 +32,34 @@ internal static partial class Program
             updated.ReaderState.Options.OpenTabs.Single().Route.Page==4,
             "5.5 reorder and resave preserves style, selection, favorites, reader and legacy flags in 5.6");
     }
-    static void RoundTrip560(string folder)
+    static void RoundTrip560(string folder,bool patch=false)
     {
         var seed=SampleLibrary([Chapter(301,"Harbor Vol. 1"),Chapter(302,"Harbor Vol. 2")],301);
         seed.Queue=[502,501];seed.Pick=[503];seed.Folder=folder;
         seed.ConvertWorkspace(null);
         seed.ReaderState.Options.OpenTabs=[new(new(Area.Reader,Id:301,Page:4),"Harbor")];
         seed.Save(folder);
-        CompareAgainst45(folder,false,version560:true);
+        CompareAgainst45(folder,false,version560:!patch,version561:patch);
         var db=Library.Load(folder);
         Check(db is {Appearance:4,Theme:2,CardWidth:230} && NativeShelf.UI.CoverSizes.Level(db.CardWidth)==3,
-            "5.6.1 maps a previous large cover setting to the fourth stop");
+            "5.6.2 maps a previous large cover setting to the fourth stop");
         db.SaveCoverWidth(folder,125);
-        CompareAgainst45(folder,true,version560:true);
+        CompareAgainst45(folder,true,version560:!patch,version561:patch);
         var updated=Library.Load(folder);
         Check(updated is {Appearance:4,Theme:2,CardWidth:125} && updated.Queue.SequenceEqual([501,502])
             && updated.Pick.SequenceEqual([503]) && updated.Favorites.SequenceEqual([301]) &&
             updated.ReaderState.Options.OpenTabs.Single().Route.Page==4,
-            "5.6.0 round trip preserves miniature covers, appearance, picks, queue, favorites and reader");
+            $"5.6.{(patch?1:0)} round trip preserves miniature covers, appearance, picks, queue, favorites and reader");
     }
-    static void Work550(string folder,bool after,bool v560=false)
+    static void Work550(string folder,bool after,bool v560=false,bool patch=false)
     {
-        var context=new AssemblyLoadContext(v560?"5.6.0 compatibility":"5.5 compatibility",isCollectible:true);
+        string label=patch?"5.6.1":v560?"5.6.0":"5.5.0";
+        var context=new AssemblyLoadContext(label+" compatibility",isCollectible:true);
         try
         {
-            var assembly=context.LoadFromAssemblyPath(Path.GetFullPath(Environment.GetEnvironmentVariable(v560?"NHSHELF_560_DLL":"NHSHELF_550_DLL")!));
-            if(assembly.GetName().Version is not {Major:5,Build:0} version || version.Minor!=(v560?6:5))
-                throw new InvalidOperationException(v560?"Expected a 5.6.0 binary":"Expected a 5.5 binary");
+            var assembly=context.LoadFromAssemblyPath(Path.GetFullPath(Environment.GetEnvironmentVariable(patch?"NHSHELF_561_DLL":v560?"NHSHELF_560_DLL":"NHSHELF_550_DLL")!));
+            if(assembly.GetName().Version?.ToString(3)!=label)
+                throw new InvalidOperationException($"Expected a {label} binary");
             var type=assembly.GetType("NativeShelf.Bookshelf.Library",true)!;
             var value=type.GetMethod("Load")!.Invoke(null,[folder])!;
             object Read(string key)=>type.GetProperty(key)!.GetValue(value)!;
@@ -70,7 +71,7 @@ internal static partial class Program
                 if(after)
                 {
                     Check((int)Read("Appearance")==4 && (int)Read("Theme")==2 && (int)Read("CardWidth")==125,
-                        "5.6.0 accepts the new cover preset");
+                        label+" accepts the new cover preset");
                     queue.Reverse();
                 }
                 else{Set("Appearance",4);Set("Theme",2);Set("CardWidth",230);}
@@ -183,8 +184,8 @@ internal static partial class Program
             var db=desk.Books;
             Check(db.Queue.SequenceEqual([502,501])&&db.Pick.SequenceEqual([503])&&db.Favorites.SequenceEqual([301])&&
                 db.Grants.SequenceEqual([stamp])&&db.ResumeMode=="batch"&&desk.Settings.DisabledNetwork==seed.ReaderState.Options.DisabledNetwork,
-                $"5.6.1 reads the {version} queue, pending selection, favorites, limits and networking choices");
-            Check(db.Tray,$"5.6.1 keeps the enabled tray preference from {version}");
+                $"5.6.2 reads the {version} queue, pending selection, favorites, limits and networking choices");
+            Check(db.Tray,$"5.6.2 keeps the enabled tray preference from {version}");
             if (icons)
             {
                 Check(db.Theme == 0 && db.Appearance == 0 && db.Motion == 0,
@@ -193,7 +194,7 @@ internal static partial class Program
                 db.Motion=1;db.CompactHome=true;
                 Check(desk.ChooseAppearance(appearance:3) &&
                     Library.Load(root) is { Theme:0, Appearance:3, Motion:1, CompactHome:true },
-                    "5.6.1 saves the chosen theme and preserves legacy preference fields for older launchers");
+                    "5.6.2 saves the chosen theme and preserves legacy preference fields for older launchers");
             }
             Check(desk.CloseToTray,"existing tray users retain X-to-tray on upgrade");
             if(tray||browse)
@@ -219,19 +220,19 @@ internal static partial class Program
         Check(current.Books.Queue.SequenceEqual([501,502])&&current.Books.Pick.SequenceEqual([503])&&
             current.Books.Favorites.SequenceEqual([301])&&current.Books.Grants.SequenceEqual([stamp,stamp.AddSeconds(2)])&&
             current.Books.ResumeMode==""&&current.Settings.DisabledNetwork==(seed.ReaderState.Options.DisabledNetwork|Feature.Package),
-            $"returning to 5.6.1 keeps a {version} reorder, confirmed choices and both grant timestamps");
+            $"returning to 5.6.2 keeps a {version} reorder, confirmed choices and both grant timestamps");
         if(tray)Check(current.CloseToTray&&current.Find(localId)?.File?.EndsWith(".zip")==true,"5.2.2 rewrite keeps independent X action and external ZIP reference via compatibility rows");
         if(browse)Check(current.CloseToTray&&current.Find(localId) is {File:not null,Page:1}&&
             current.Settings.Bookmarks.Any(m=>m.Route.Id==localId&&m.Route.LocalCopy&&m.Name=="局域网续读"),
             $"{version} rewrite keeps LAN reading progress, local file, page bookmark and separate X action");
         if(icons) Check(current.Books is { Appearance:3, Motion:1, CompactHome:true, Theme:0 },
-            "5.4.3 save preserves theme, motion, density and brightness after returning to 5.6.1");
+            "5.4.3 save preserves theme, motion, density and brightness after returning to 5.6.2");
         Check(!current.Books.Tray,$"{version} preserves the new opt-out when saving the library");
         Check(current.Books.Tracking.Choices.Preferred.SetEquals([302])&&
             current.Books.Tracking.Choices.Corrections.GetValueOrDefault(302)==new SeriesCorrection(301,true),
             "5.2 version preferences and series corrections survive the patch round trip");
         Check(!Directory.EnumerateFiles(root,"*-before-5*.json",SearchOption.AllDirectories).Any(),
-            $"{version} to 5.6.1 needs no data migration or new upgrade snapshots");
+            $"{version} to 5.6.2 needs no data migration or new upgrade snapshots");
     }
     static void Work50(string root,bool after,bool version51=false,bool patch=false,bool version52=false,bool tray=false,bool browse=false,bool lan=false,bool transfer=false,bool mobile=false,bool icons=false)
     {

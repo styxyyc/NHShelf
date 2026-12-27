@@ -253,15 +253,23 @@ public partial class Shell
         // Reuse in-flight pages across turns. Pictures owns the bounded LRU,
         // including pages that have just scrolled out of the viewport.
         int warmFirst,warmLast,warmRadius;
+        internal static (int Before,int After) WarmDistances(int radius,bool local,bool reverse)
+        {
+            // A 180 MiB cache holds only five 4K BGRA pages. Retain a quick
+            // reversal without evicting and decoding the same pages again.
+            int trailing=local?Math.Min(1,radius):radius;
+            return reverse?(radius,trailing):(trailing,radius);
+        }
         void WarmRange(int first,int last)
         {
             int radius=pref.Preload&&!(Strip&&place.Route.LocalCopy)?pref.PreloadPages:0;
             if(first==warmFirst&&last==warmLast&&radius==warmRadius)return;
             warmRadius=radius;
             bool reverse=first<warmFirst;
+            var (before,after)=WarmDistances(radius,place.Route.LocalCopy,reverse);
             warmFirst=first;warmLast=last;
             foreach(var (n,stop) in warming.ToArray())
-                if(n<first-radius||n>last+radius)
+                if(n<first-before||n>last+after)
                 {
                     warming.Remove(n);
                     stop.Cancel();
@@ -276,16 +284,17 @@ public partial class Shell
             for(int distance=1;distance<=radius;distance++)
             {
                 Queue(reverse?first-distance:last+distance);
-                Queue(reverse?last+distance:first-distance);
+                if(distance<=Math.Min(before,after))Queue(reverse?last+distance:first-distance);
             }
         }
         async Task Warm(int n,CancellationTokenSource stop)
         {
             try
             {
-                await Task.Delay(70,stop.Token);
+                string path=book.Pages[n-1].Path;
+                await Task.Delay(place.Route.LocalCopy&&Packages.IsPackage(path)?1:70,stop.Token);
                 if(!shown.ContainsKey(n))
-                    await pictures.Prefetch(book.Pages[n-1].Path,2800,stop.Token);
+                    await pictures.Prefetch(path,2800,stop.Token);
             }
             catch(OperationCanceledException) when(stop.IsCancellationRequested) { }
             finally

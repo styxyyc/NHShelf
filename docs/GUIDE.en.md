@@ -1,4 +1,4 @@
-# NHShelf 5.6.1 LAN user guide
+# NHShelf 5.6.2 LAN user guide
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
@@ -8,17 +8,17 @@
 
 ## 1　Download and launch
 
-Choose one Windows x64 package and download `SHA256SUMS.txt` from the same [release](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1). Both formats include the .NET desktop runtime and use the same main library for your Windows account.
+Choose one Windows x64 package and keep its matching `SHA256SUMS.txt`. Both formats include the .NET desktop runtime and use the same main library for your Windows account.
 
-- **Installer**  Run `NHShelf-5.6.1-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
-- **Portable ZIP**  Extract `NHShelf-5.6.1-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below.
+- **Installer**  Run `NHShelf-5.6.2-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
+- **Portable ZIP**  Extract `NHShelf-5.6.2-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
 
 **The interface is in Simplified Chinese.** The labels below match the ones in the app.
 
 In the download folder, run these commands in PowerShell. Compare the hash with the matching entry in the checksum file. Stop if they differ. This checks for a matching file. The executable and installer are unsigned.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.6.1-LAN-Windows-x64*
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.6.2-LAN-Windows-x64*
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -26,7 +26,7 @@ After installation or extraction, choose how to start the app.
 
 | Launch | What it opens | Profile |
 | --- | --- | --- |
-| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf561Lan.Review` |
+| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf562Lan.Review` |
 | `NHShelf.exe` | Your main library, your files and online services | `%LOCALAPPDATA%\NHShelf` |
 
 Try the first book in the demo. Press `T` for the overview, select a page and use `Esc` to go back. The demo keeps separate progress. Offline mode (离线模式) in the regular app uses your real library and its cache.
@@ -87,7 +87,9 @@ The mobile site has its own appearance setting under 我的 → 设置 → 外�
 | Toolbar, focus mode, back one layer | `H`, `F11`, `Esc` |
 | Zoom and reset | `+`, `-`, `0` |
 
-Open 继续阅读 on the home screen to resume. Scrolling through overview thumbnails alone leaves the current page unchanged. Search for 阅读预载页数 in 设置 (Settings) to preload one, two or three pages on either side. The default is two. For a slow connection, reduce this number or turn off adjacent page preloading under 联网控制 (Network controls).
+Use 继续阅读 on the home screen to resume. Scrolling through overview thumbnails leaves the current page unchanged. Search for 阅读预载页数 in 设置 (Settings). Choose one, two or three pages. The default is two. For local single and spread views, this number applies in the reading direction with one page ready on the other side. Online, it applies on both sides. For a slow connection, reduce the number or turn off adjacent page preloading under 联网控制 (Network controls).
+
+Large pages are accelerated automatically. To troubleshoot a rendering issue, quit from the tray, open PowerShell in the program directory and run `$env:NHSHELF_DISABLE_NATIVE="1"` followed by `.\NHShelf.exe`. This disables the optional PNG and WebP module for the test. Quit the app, close this terminal and launch from the desktop to restore it.
 
 ## 4　Guest access, accounts and downloads
 

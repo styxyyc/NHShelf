@@ -8,7 +8,7 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center"><strong>Windows、iOS 与 iPadOS 原生漫画阅读器</strong><br>找书、整理书库，从上次读到的那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 使用说明</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 使用说明</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 使用说明</a> · <a href="https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/GUIDE.zh-CN.md">iOS 使用说明</a></p>
 
 > [!WARNING]
 > **18+｜仅限年满 18 周岁的成年人使用和观看。**
@@ -18,12 +18,12 @@
 
 | 平台 | 发布与下载 | 使用与开发 |
 | --- | --- | --- |
-| Windows x64 | [v5.6.1 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
-| iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
+| Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
+| iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](https://github.com/styxyyc/NHShelf/blob/main/iOS/README.md) · [重签、升级与操作](https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/GUIDE.zh-CN.md) · [构建](https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/BUILD.zh-CN.md) |
 
 **移动版仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。IPA 未签名，不能直接安装，需要自行重签后侧载。** 更新前请备份书库并单独保存恢复码。要保留旧书库，请使用相同的应用标识和兼容的签名覆盖安装。
 
-移动版可独立使用，首次启动进入离线演示书库。Windows 的「手机访问」通过浏览器配对到自己的电脑。两版使用简体中文界面。下文介绍 Windows 版，移动版请看 [iOS 快速入门](iOS/README.md)。
+移动版可独立使用，首次启动进入离线演示书库。Windows 的「手机访问」通过浏览器配对到自己的电脑。两版使用简体中文界面。下文介绍 Windows 版，移动版请看 [iOS 快速入门](https://github.com/styxyyc/NHShelf/blob/main/iOS/README.md)。
 
 ## 工具用途与内容来源
 
@@ -39,11 +39,20 @@
 
 ## Windows x64 下载
 
-[**安装包**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64-Setup.exe)　·　[**免安装 ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64.zip)　·　[校验和](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/SHA256SUMS.txt)　·　[全部版本](https://github.com/styxyyc/NHShelf/releases)
+**NHShelf 5.6.2**　[**下载安装包**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe)　·　[**下载免安装 ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip)　·　[源码 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)　·　[SHA-256 校验和](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt)
+
+[本版更新说明](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2)　·　[全部版本](https://github.com/styxyyc/NHShelf/releases)　·　[自行构建](docs/BUILD.md)
 
 两种版本都带 .NET 运行时。安装包会添加开始菜单入口，可选桌面快捷方式。ZIP 完整解压后即可使用。两者共用当前 Windows 用户的正式书库。升级前请备份书库，并从托盘选择「退出并保存」。
 
-## 5.6.1 · 调整封面与切换主题
+## 5.6.2 · 启动与翻页
+
+- ZIP 版请完整解压，保留主程序旁的 DLL、图标和许可文件。运行时组件随程序提供，启动时无需再解包。
+- 本地 CBZ 或图片 ZIP 在单页和双页模式下，优先预读翻页方向的图片，反向保留一页。可在「设置 → 阅读预载页数」调整。在线预读的请求间隔和并发保持原样。
+- 大图按格式选择解码方式。原尺寸 8 位 RGB PNG 和常规 WebP 可以直接写入阅读位图。特殊格式及解码失败时会自动回退。
+- 海雾保留实时玻璃折射，指针附近按需重绘。连续调整窗口大小时会合并布局更新。
+
+## 调整封面与切换主题
 
 拖动作品区上方的「封面」滑块，或按住 `Ctrl` 滚动鼠标，可在迷你、较小、标准、较大、特大之间切换。单击尺寸名称或按 `Ctrl+0` 还原。列表也能调整。切换时会尽量保留当前作品和筛选条件。极光的每行封面现在等宽对齐。
 

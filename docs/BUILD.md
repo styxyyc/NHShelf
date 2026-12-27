@@ -12,21 +12,29 @@
 | [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | 编译应用与测试 / Builds the app and checks |
 | [PowerShell 7](https://github.com/PowerShell/PowerShell/releases) | 运行脚本 / Runs the build scripts |
 | [Go 1.27.5](https://go.dev/dl/) | 按 `WebBuild/go.mod` 用 esbuild 打包手机网页 / Bundles the mobile web client with esbuild |
+| [Rust stable MSVC x64](https://www.rust-lang.org/tools/install), Cargo | 生成并测试原生图像模块。此版使用 Rust 1.101.0 / Builds and tests the native decoder. This build used Rust 1.101.0 |
+| MSVC x64 C++ Build Tools, Windows SDK | 编译 libwebp 并链接 DLL / Compiles libwebp and links the DLL |
 
-在 Windows 的 PowerShell 7 中运行。首次构建需要联网还原 NuGet 与 Go 依赖，也可使用已准备好的本地包缓存。构建无需站点账号或 API Key。请勿将凭据写入源码或构建参数。
+在 Windows 的 PowerShell 7 中运行。首次构建需要联网还原 NuGet、Go 与 Cargo 依赖，也可使用已准备好的本地包缓存。构建无需站点账号或 API Key。请勿将凭据写入源码或构建参数。
 
-Run in PowerShell 7 on Windows. The first build needs NuGet and Go modules, either from the network or from prepared local caches. No website account or API key is needed. Keep credentials out of source and build arguments.
+Run in PowerShell 7 on Windows. The first build needs NuGet, Go and Cargo dependencies, either from the network or from prepared local caches. No website account or API key is needed. Keep credentials out of source and build arguments.
 
 ```powershell
 # From this source folder / 在此版源码目录运行
 dotnet --version
 go version
+rustc --version
+cargo --version
 pwsh -File .\Build.ps1
 ```
 
-输出在 `dist\NHShelf-5.6.1-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
+输出在 `dist\NHShelf-5.6.2-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
 
-The output is in `dist\NHShelf-5.6.1-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
+The output is in `dist\NHShelf-5.6.2-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
+
+`Build.ps1` 依照 `Native/Cargo.lock` 构建 x64 DLL，并将散列写入应用元数据。直接运行 `dotnet build Checks -c Release` 也可以调试托管回退路径。只有先生成 `.build/native/nhshelf_pixels.dll`，再构建应用，才会启用匹配的模块。请始终分发完整目录。
+
+`Build.ps1` builds the x64 DLL using `Native/Cargo.lock` and records its hash in the host. A clean `dotnet build Checks -c Release` also works without Rust for testing the fallback. To enable acceleration, build `.build/native/nhshelf_pixels.dll` before building the host. Distribute the entire directory.
 
 ## 自检与打包 · Checks and packaging
 
@@ -53,9 +61,9 @@ pwsh -File .\Pack.ps1
 pwsh -File .\Pack.ps1 -Compiler 'C:\Tools\Inno\ISCC.exe'
 ```
 
-安装包使用 [Inno Setup 7](https://jrsoftware.org/isdl.php) 的 `ISCC.exe`，包含简体中文和英文界面。脚本在编译前核对 `Installer.iss` 和 ZIP 的文件清单，两个包及解压后的主程序均记录 SHA-256。
+安装包使用 [Inno Setup 7](https://jrsoftware.org/isdl.php) 的 `ISCC.exe`，包含简体中文和英文界面。脚本在编译前核对 `Installer.iss` 和 ZIP 的文件清单，两个包及解压后的所有分发文件均记录 SHA-256。
 
-For the installer, use Inno Setup 7 with the Simplified Chinese translation installed. The script compares the installer file list with the ZIP payload and hashes both packages and the main executable.
+For the installer, use Inno Setup 7 with the Simplified Chinese translation installed. The script compares the installer file list with the ZIP payload and hashes both packages and every file in the payload.
 
 - 在可用的 Windows 桌面会话中运行界面测试。日志与截图写入 `verification/`，不加入分发包。打包脚本使用固定文件清单，生成 ZIP 和 `SHA256SUMS.txt`，已有同名文件时停止。多次打包前请先移走旧的分发文件。
 - Run UI checks in a Windows desktop session. Logs and screenshots under `verification/` stay outside the package. `Pack.ps1` uses an explicit file list and writes a ZIP and `SHA256SUMS.txt`. Move previous archives and checksum files out of `dist/` before packaging again.
@@ -70,7 +78,7 @@ pwsh -File .\Checks\PrivateDesktop.ps1 -Task Suites -Suites 'themes,covers,visua
 
 `covers` 检查六套主题下五档封面、切换视图、滚动和保存失败回退。`themes` 检查换肤、滚动锚点、设置和持久化。`visuals` 检查交互、折射像素与阅读器，并用 WPF 的渲染结果记录操作。截图在 `verification/screens`，动效帧在 `verification/frames`。在示例书库完成 `themes` 后，可用 `verification/samples` 中的 12 张预览更新 `App/Scenes/Samples` 并重新构建。
 
-Use the isolated runner above for window tests. It creates a private Win32 desktop, verifies it before opening windows and never switches the interactive desktop. The captures only show offline fixtures. The compatibility suite can use `NHSHELF_560_DLL`, `NHSHELF_550_DLL` and `NHSHELF_543_DLL` to test older releases. The base compatibility fixtures require the 4.5 assembly. Real notification-area integration requires an interactive Windows shell.
+Use the isolated runner above for window tests. It creates a private Win32 desktop, verifies it before opening windows and never switches the interactive desktop. The captures only show offline fixtures. The compatibility suite can use `NHSHELF_561_DLL`, `NHSHELF_560_DLL`, `NHSHELF_550_DLL` and `NHSHELF_543_DLL` to test older releases. The base compatibility fixtures require the 4.5 assembly. Real notification-area integration requires an interactive Windows shell.
 
 <a id="gallery"></a>
 ## 离线主题对照 · Offline theme gallery

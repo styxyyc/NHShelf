@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string] $OutputDirectory = 'dist\NHShelf-5.6.1-LAN',
+    [string] $OutputDirectory = 'dist\NHShelf-5.6.2-LAN',
     [string[]] $PackageSource = @(),
     [string] $ReportDirectory = 'verification\run',
     [switch] $Tests,
@@ -21,7 +21,7 @@ try {
     $outPath = [IO.Path]::GetFullPath($OutputDirectory,$PSScriptRoot)
     $reports = [IO.Path]::GetFullPath($ReportDirectory,$PSScriptRoot)
     $file = Join-Path $outPath 'NHShelf.exe'
-    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.6.1.*') {
+    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.6.2.*') {
         throw 'Choose a separate output directory, away from old NHShelf launchers.'
     }
     if($Tests -or $ThemeMatrix -or $TrayShell -or $Smoke -or $Compatibility -or $BrowserTests) {
@@ -38,12 +38,20 @@ try {
             throw "Failed or mismatched $Name run. See $log"
         }
     }
+    & (Join-Path $PSScriptRoot 'Native/Build.ps1') -Tests:$Tests
     # User keys and the actual library are deliberately outside this build path.
     if ($Tests -or $ThemeMatrix -or $TrayShell -or $Compatibility -or $BrowserTests) {
         dotnet restore Checks --locked-mode @feed
         dotnet build Checks -c Release --no-restore --warnaserror
         $checks = Join-Path $PSScriptRoot 'Checks\bin\Release\net10.0-windows\win-x64\NativeChecks.exe'
         if ($Tests) {
+            $oldNative = $env:NHSHELF_DISABLE_NATIVE
+            try {
+                $env:NHSHELF_DISABLE_NATIVE='0'
+                Invoke-NHShelfSuite 'pixels'
+                $env:NHSHELF_DISABLE_NATIVE='1'
+                Invoke-NHShelfSuite 'pixel-fallback'
+            } finally { $env:NHSHELF_DISABLE_NATIVE=$oldNative }
             foreach ($name in 'themes','mobile','browse','collection','local-open','tray','transfer','interaction','network','layout','native','integrated','series','series-study','tracking-ui','experience','hover','scale','naming','naming-ui','sources','recommend','challenge','drift','bench','naming-bench') {
                 Invoke-NHShelfSuite $name
             }
@@ -67,8 +75,13 @@ try {
 
     dotnet restore App --locked-mode -r win-x64 -p:SelfContained=true @feed
     dotnet publish App -c Release -r win-x64 --no-restore --self-contained true -o $outPath --warnaserror
-    if (!(Test-Path -LiteralPath $file)) {throw 'Missing single-file executable.'}
-    if(Get-ChildItem -LiteralPath $outPath -File | Where-Object Name -Match '(WebView|\.pdb$|\.dll$|\.sqlite|\.dpapi|\.json$)') {
+    if (!(Test-Path -LiteralPath $file)) {throw 'Missing executable.'}
+    $modules = @('aspnetcorev2_inprocess.dll','D3DCompiler_47_cor3.dll','PenImc_cor3.dll','PresentationNative_cor3.dll','vcruntime140_cor3.dll','wpfgfx_cor3.dll','nhshelf_pixels.dll')
+    $actual = @(Get-ChildItem -LiteralPath $outPath -File -Filter '*.dll' | Select-Object -ExpandProperty Name)
+    if (Compare-Object $modules $actual) { throw 'Published runtime modules do not match the Windows x64 release list.' }
+    if ((Get-FileHash -LiteralPath (Join-Path $outPath 'nhshelf_pixels.dll')).Hash -ne
+        (Get-FileHash -LiteralPath '.build/native/nhshelf_pixels.dll').Hash) { throw 'Stale decoder. Use a clean release directory.' }
+    if(Get-ChildItem -LiteralPath $outPath -File | Where-Object Name -Match '(WebView|\.pdb$|\.sqlite|\.dpapi|\.json$)') {
         throw 'Use a clean release directory. Unexpected dependencies or private data detected.'
     }
     $icons=Join-Path $outPath 'icons'
@@ -77,6 +90,7 @@ try {
     Copy-Item -LiteralPath 'App/NativeDark.ico' -Destination (Join-Path $icons 'NHShelf-Dark.ico')
     $licenseDir=Join-Path $outPath 'licenses'
     New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+    Copy-Item -LiteralPath 'Native/NOTICE.md' -Destination (Join-Path $licenseDir 'NHShelf-Pixels.txt')
     $assets=Get-Content 'App/obj/project.assets.json' -Raw | ConvertFrom-Json -AsHashtable
     $roots=$assets.packageFolders.Keys
     foreach($name in @('sixlabors.imagesharp','microsoft.aspnetcore.app.runtime.win-x64','microsoft.windowsdesktop.app.runtime.win-x64','microsoft.netcore.app.runtime.win-x64')) {

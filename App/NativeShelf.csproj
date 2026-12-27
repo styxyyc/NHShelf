@@ -6,7 +6,7 @@
     <AssemblyName>NHShelf</AssemblyName>
     <ApplicationIcon>Native.ico</ApplicationIcon>
     <RootNamespace>NativeShelf</RootNamespace>
-    <Version>5.6.1</Version>
+    <Version>5.6.2</Version>
     <Product>NHShelf</Product>
     <Description>NHShelf 书架、探索队列与原生 API 阅读器</Description>
     <Nullable>enable</Nullable>
@@ -16,14 +16,17 @@
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PixelModule>$(MSBuildProjectDirectory)/../.build/native/nhshelf_pixels.dll</PixelModule>
     <DebugType>embedded</DebugType>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/NHShelf/App</PathMap>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="$(PixelModule)" Condition="Exists('$(PixelModule)')" Link="nhshelf_pixels.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     <EmbeddedResource Include="Scenes/*.jpg;Scenes/Samples/*.jpg" LogicalName="NHShelf.Scenes.%(Filename)%(Extension)"/>
     <EmbeddedResource Include="Native.ico" LogicalName="NHShelf.Tray.ico"/>
@@ -32,5 +35,14 @@
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12"/>
     <InternalsVisibleTo Include="NativeChecks"/>
   </ItemGroup>
+  <!-- A plain dotnet build also works without Rust. Only a module built with this executable is loaded. -->
+  <Target Name="BindPixelModule" BeforeTargets="GetAssemblyAttributes" Condition="Exists('$(PixelModule)')">
+    <GetFileHash Files="$(PixelModule)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="PixelModuleHash"/>
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyMetadata Include="NHShelfPixelsSha256" Value="$(PixelModuleHash)"/>
+    </ItemGroup>
+  </Target>
   <Import Project="../WebBuild/Web.targets"/>
 </Project>

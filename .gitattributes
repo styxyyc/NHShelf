@@ -3,3 +3,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
+# Preserve the bundled third-party notices byte for byte, including upstream line endings.
+Native/NOTICE.md -text

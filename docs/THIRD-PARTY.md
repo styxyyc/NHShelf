@@ -1,13 +1,16 @@
 # 第三方组件 · Third-party notices
 
-NHShelf 5.6.1 LAN 使用以下项目。Windows 压缩包的 `licenses/` 文件夹保留运行时与图像库的许可及随附声明。重新分发时请一并保留并核对适用条款。
+NHShelf 5.6.2 LAN 使用以下项目。Windows 压缩包的 `licenses/` 文件夹保留运行时与图像库的许可及随附声明。重新分发时请一并保留并核对适用条款。
 
-NHShelf 5.6.1 LAN uses the following projects. The Windows package contains license and notice files for the runtime and image library in `licenses/`. Preserve these files and review the applicable terms before redistribution.
+NHShelf 5.6.2 LAN uses the following projects. The Windows package contains license and notice files for the runtime and image library in `licenses/`. Preserve these files and review the applicable terms before redistribution.
 
 | 组件 / Component | 用途 / Role | 来源 / Notices |
 | --- | --- | --- |
 | .NET 10, Windows Desktop, ASP.NET Core | 桌面运行时与局域网服务 / Desktop runtime and LAN server | [Runtime](https://github.com/dotnet/runtime), [WPF](https://github.com/dotnet/wpf), [ASP.NET Core](https://github.com/dotnet/aspnetcore), `licenses/microsoft.*` |
 | SixLabors.ImageSharp 3.1.12 | 图片处理 / Image processing | [ImageSharp](https://github.com/SixLabors/ImageSharp), `licenses/sixlabors.imagesharp-LICENSE.txt` |
+| Rust / png 0.18.1 | 部分原尺寸彩色 PNG 解码 / Selected full-resolution RGB PNG pages | [png](https://docs.rs/png/0.18.1/png/), `licenses/NHShelf-Pixels.txt` |
+| libwebp 1.6.0 / libwebp-sys 0.14.5 | 静态 WebP 解码 / Static WebP decoding | [WebP](https://developers.google.com/speed/webp), [bindings](https://github.com/NoXF/libwebp-sys), `licenses/NHShelf-Pixels.txt` |
+| Windows Imaging Component | JPEG 与部分 PNG / JPEG and selected PNG formats | [WIC](https://learn.microsoft.com/windows/win32/wic/) |
 | Windows SQLite | 本机书库 / Local database | [SQLite](https://www.sqlite.org/), Windows `winsqlite3.dll` |
 | Go, esbuild | 构建网页资源 / Build-time web bundling | [Go](https://go.dev/), [esbuild](https://github.com/evanw/esbuild), `WebBuild/go.mod` |
 

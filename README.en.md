@@ -8,7 +8,7 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center"><strong>Native comic readers for Windows, iOS and iPadOS</strong><br>Find a title, organize a series and pick up where you left off.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/GUIDE.en.md">iOS guide</a></p>
 
 > [!WARNING]
 > **18+ · Only adults aged 18 or older may use this software or view its content.**
@@ -18,12 +18,12 @@
 
 | Platform | Releases and downloads | Guides |
 | --- | --- | --- |
-| Windows x64 | [v5.6.1 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
-| iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
+| Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
+| iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](https://github.com/styxyyc/NHShelf/blob/main/iOS/README.en.md) · [Signing, upgrades and controls](https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/GUIDE.en.md) · [Build](https://github.com/styxyyc/NHShelf/blob/main/iOS/Docs/BUILD.en.md) |
 
 **Requires iOS 27.0 or later, or iPadOS 27.0 or later. The IPA is unsigned. You must re-sign it yourself before sideloading.** Back up your library and save the recovery code separately. To keep your data, update in place with the same bundle identifier and a compatible signing identity.
 
-The native mobile app runs independently and opens an offline demo library on first launch. The Windows phone access feature pairs a browser with your PC. Both apps use Simplified Chinese. The rest of this page covers Windows. See [the iOS quick start](iOS/README.en.md) for the mobile app.
+The native mobile app runs independently and opens an offline demo library on first launch. The Windows phone access feature pairs a browser with your PC. Both apps use Simplified Chinese. The rest of this page covers Windows. See [the iOS quick start](https://github.com/styxyyc/NHShelf/blob/main/iOS/README.en.md) for the mobile app.
 
 ## What the software does and where content comes from
 
@@ -39,11 +39,20 @@ The **interface is in Simplified Chinese**. The English guide includes the Chine
 
 ## Windows x64 downloads
 
-[**Installer**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64-Setup.exe) · [**Portable ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64.zip) · [Checksums](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/SHA256SUMS.txt) · [All releases](https://github.com/styxyyc/NHShelf/releases)
+**NHShelf 5.6.2** · [**Download Setup**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [**Download portable ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) · [Source ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip) · [SHA-256 checksums](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt)
+
+[Release notes](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) · [All releases](https://github.com/styxyyc/NHShelf/releases) · [Build from source](docs/BUILD.md)
 
 Both packages include .NET and use the same main library for your Windows account. Setup creates Start menu shortcuts and offers a desktop shortcut. For the portable version, extract the entire ZIP. Before upgrading, back up your library and choose 退出并保存 in the system tray.
 
-## 5.6.1 · Cover size and themes
+## 5.6.2 · Startup and page turns
+
+- Extract the full portable ZIP. Keep the DLLs, icons and licenses with the executable. The runtime loads from the folder without unpacking at launch.
+- In single and spread views, local CBZ and image ZIP files preload in the reading direction and keep one page ready for a quick reversal. Adjust 阅读预载页数 in Settings. Online preloading keeps the same delay and concurrency.
+- Large images use a decoder suited to the format. Eligible full-size 8-bit RGB PNG and WebP pages decode into the reader bitmap. Other files and failed attempts use the original reader.
+- Sea Mist retains real-time refraction. It reuses unchanged pixels near the pointer and combines layout updates during resizing.
+
+## Cover size and themes
 
 Drag the 封面 slider above the catalog or use `Ctrl+wheel` to choose one of five sizes. Click the size name or press `Ctrl+0` to reset. Both the grid and the list resize in place and retain the filter and current book where possible. Aurora now aligns every cover to a uniform grid.
 

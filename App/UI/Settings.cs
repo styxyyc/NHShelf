@@ -55,7 +55,7 @@ public partial class Shell
             if (directory.JumpTo(Here.Section)) Here.Section="";
             else viewer.ScrollToVerticalOffset(Here.Offset);
         }, DispatcherPriority.ContextIdle);
-        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.6.1", 13, Muted).Gap(0, 3, 0, 3));
+        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.6.2", 13, Muted).Gap(0, 3, 0, 3));
 
         StackPanel Section(string title, string icon)
         {
@@ -264,14 +264,14 @@ public partial class Shell
         Switch(network, "滚动到边缘时加载相邻页", "按当前目录的联网权限自动翻页，最多保留连续三页。", () => Pref.AutoLoad, v => Pref.AutoLoad = v, Feature.None);
         Switch(network, "悬停预览内页", "停在封面上浮出三张缩略图，横移选页。「悬停自动轮换」开启时逐张补到六张。关闭图片联网后仅用缓存。", () => Track.Hover, v => { Track.Hover = v; Desk.SaveTracking(); }, Feature.Hover);
         Switch(network, "预加载相邻内页", "优先显示当前页，在线预读需开启「在线阅读」。", () => Pref.Preload, v => Pref.Preload = v, Feature.Preload);
-        var distance=Setting(network,"阅读预载页数","分别预载当前画面之前和之后的内页。手机可在阅读设置中单独调整。").Put(Row(),1);
+        var distance=Setting(network,"阅读预载页数","在线阅读向前、向后各预载所选页数。本地单页和双页模式沿翻页方向预载，反向保留一页。手机单独设置。").Put(Row(),1);
         void ShowDistance()
         {
             distance.Children.Clear();
             foreach(int count in new[]{1,2,3})
             {
                 bool chosen=Pref.PreloadPages==count;
-                distance.Put(ActionButton($"各 {count} 页",()=>
+                distance.Put(ActionButton($"{count} 页",()=>
                 {
                     Pref.PreloadPages=count;SavePreferences();ShowDistance();
                 },active:chosen,outline:true).Gap(left:6));

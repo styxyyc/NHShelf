@@ -155,6 +155,19 @@ internal static partial class Program
                     Check(lens.Ready && LiquidGlass.On(shell.Sidebar)!.Ready && LiquidGlass.On(shell.TitleBar)!.Ready &&
                         !shell.PagePlate.IsVisible && lens.MaxBend>25,"stand, dock and title use registered optics with a clear home background");
                     var original=ImagePixels(surface);
+                    double originalWidth=shell.Width;
+                    int priorPaints=lens.PaintCount;
+                    foreach(int offset in new[]{12,43,16,47,31,58})
+                    {
+                        shell.Width=originalWidth+offset;
+                        shell.UpdateLayout();
+                    }
+                    await Rest(260);
+                    Check(lens.Ready && lens.PaintCount>priorPaints && !original.SequenceEqual(ImagePixels(surface)),
+                          "coalesced size changes redraw the glass at its final crop");
+                    shell.Width=originalWidth;await Rest(260);
+                    Check(lens.Ready && original.SequenceEqual(ImagePixels(surface)),
+                          "restoring the window restores the exact original glass crop");
                     if(Design.Strength>0)
                     {
                         var at=new Point(surface.ActualWidth*.63,surface.ActualHeight*.82);

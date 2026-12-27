@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param([string] $Compiler)
 $ErrorActionPreference = 'Stop'
-$folder = 'NHShelf-5.6.1-LAN'
+$folder = 'NHShelf-5.6.2-LAN'
 $dist = Join-Path $PSScriptRoot 'dist'
 $app = Join-Path $dist $folder
 $archive = Join-Path $dist "$folder-Windows-x64.zip"
@@ -11,6 +11,14 @@ $manifest = Join-Path $dist 'SHA256SUMS.txt'
 $installer = Join-Path $dist "$folder-Windows-x64-Setup.exe"
 $files = @(
     'NHShelf.exe','Demo.cmd','GUIDE.zh-CN.md','GUIDE.en.md','THIRD-PARTY.md',
+    'aspnetcorev2_inprocess.dll',
+    'D3DCompiler_47_cor3.dll',
+    'PenImc_cor3.dll',
+    'PresentationNative_cor3.dll',
+    'vcruntime140_cor3.dll',
+    'wpfgfx_cor3.dll',
+    'nhshelf_pixels.dll',
+    'licenses/NHShelf-Pixels.txt',
     'icons/NHShelf.ico','icons/NHShelf-Dark.ico',
     'licenses/microsoft.aspnetcore.app.runtime.win-x64-LICENSE.txt',
     'licenses/microsoft.aspnetcore.app.runtime.win-x64-THIRD-PARTY-NOTICES.txt',
@@ -24,12 +32,18 @@ foreach ($item in @($dist,$app,(Join-Path $app 'icons'),(Join-Path $app 'license
     if (!$d.PSIsContainer -or $d.LinkType) { throw "Expected a regular directory: $item" }
 }
 $exe = Join-Path $app 'NHShelf.exe'
-if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.6.1.*') {
-    throw 'Run Build.ps1 for NHShelf 5.6.1 first.'
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.6.2.*') {
+    throw 'Run Build.ps1 for NHShelf 5.6.2 first.'
 }
 foreach ($name in $files) {
     $item = Get-Item -LiteralPath (Join-Path $app $name)
     if ($item.PSIsContainer -or $item.LinkType -or !$item.Length) { throw "Invalid file: $name" }
+}
+foreach ($pair in @{'licenses/NHShelf-Pixels.txt'='Native/NOTICE.md';'nhshelf_pixels.dll'='.build/native/nhshelf_pixels.dll'}.GetEnumerator()) {
+    if ((Get-FileHash -LiteralPath (Join-Path $app $pair.Key)).Hash -ne
+        (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $pair.Value)).Hash) {
+        throw 'Rebuild the native module and third-party notices before packaging.'
+    }
 }
 foreach ($name in 'GUIDE.zh-CN.md','GUIDE.en.md','THIRD-PARTY.md') {
     if ((Get-FileHash -LiteralPath (Join-Path $app $name)).Hash -ne
@@ -64,12 +78,12 @@ if($Compiler){
 $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($name in $files) {
-        $level = if ($name -eq 'NHShelf.exe') { 'NoCompression' } else { 'Optimal' }
+        $level = 'Optimal'
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $zip, (Join-Path $app $name), "$folder/$name", [IO.Compression.CompressionLevel]$level)
     }
 } finally { $zip.Dispose() }
-($packages+@($exe)) | ForEach-Object {
+($packages+@($files | ForEach-Object { Join-Path $app $_ })) | ForEach-Object {
     $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
     $hash + '  ' + [IO.Path]::GetRelativePath($dist,$_).Replace('\','/')
 } | Tee-Object -FilePath $manifest

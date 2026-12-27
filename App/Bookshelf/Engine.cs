@@ -78,7 +78,7 @@ partial class Engine(HttpClient http, Action<string> report, Func<DateTimeOffset
    if(search&&searchTime>next)await RequestSlot(searchTime,ct,"搜索间隔");
    else await RequestSlot(thumb?nextThumb:next,ct);
    using var req=new HttpRequestMessage(HttpMethod.Get,url);
-   req.Headers.UserAgent.ParseAdd("NHShelf/5.6.1 (Windows x64 desktop reader)");
+   req.Headers.UserAgent.ParseAdd("NHShelf/5.6.2 (Windows x64 desktop reader)");
    if(!string.IsNullOrEmpty(key)) req.Headers.Authorization=new AuthenticationHeaderValue("Key",key);
    report("正在请求"+(url.StartsWith("https://nhentai.net/")?"目录":url.Contains("t1.nhentai.net")?"缩略图":"原图"));
    try{

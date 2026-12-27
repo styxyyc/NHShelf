@@ -61,6 +61,7 @@ internal sealed class LiquidGlass : Animatable
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public int Read(float u,float v)=>Pixels[Math.Clamp((int)(v*Height),0,Height-1)*Width+
                 Math.Clamp((int)(u*Width),0,Width-1)];
+            [MethodImpl(MethodImplOptions.AggressiveOptimization)]
             public int Linear(float u,float v)
             {
                 float a=Math.Clamp(u*Width-.5f,0,Width-1),b=Math.Clamp(v*Height-.5f,0,Height-1);
@@ -98,6 +99,9 @@ internal sealed class LiquidGlass : Animatable
     int width,height;
     float dx,dy,w,h,radius,scaleX,scaleY,u0,v0,band,tint;
     bool scheduled, watching, dark;
+    DispatcherTimer? resize;
+    double lastDpi,lastCorner;
+    readonly float[] peaks=new float[4];
     Rect lastView;
     Rect crop;
     Size lastScene;
@@ -124,6 +128,7 @@ internal sealed class LiquidGlass : Animatable
     }
     void Clear()
     {
+        resize?.Stop();
         if(brush==null)return;
         if(ReferenceEquals(pane.Background,brush))pane.Background=Paint(Surface);
         BeginAnimation(EnergyProperty,null);
@@ -132,18 +137,35 @@ internal sealed class LiquidGlass : Animatable
     }
     bool Enabled=>Design.Glass && !SystemParameters.HighContrast && pane.IsVisible && scene.IsVisible
         && pane.ActualWidth>3 && pane.ActualHeight>3 && scene.ActualWidth>1 && scene.ActualHeight>1;
-    void Layout(object? sender,EventArgs e)
+    void Layout(object? sender,EventArgs e)=>Refresh(false);
+    void Refresh(bool final)
     {
-        if(!Enabled){Clear();return;}
+        if(!watching||!Enabled){Clear();return;}
         if(scene.Background is not ImageBrush { ImageSource: BitmapSource image } backdrop ||
             scene.Parent is not DependencyObject root || !pane.IsDescendantOf(root))return;
         var rect=new Rect(pane.TranslatePoint(new Point(),scene),pane.RenderSize);
-        if(lastView==rect && lastScene==scene.RenderSize && dark==IsDark && brush!=null &&
+        double dpi=VisualTreeHelper.GetDpi(pane).DpiScaleX,corner=pane.CornerRadius.TopLeft;
+        if(lastView==rect && lastScene==scene.RenderSize && lastDpi==dpi && lastCorner==corner && dark==IsDark && brush!=null &&
            source==image && crop==backdrop.Viewbox)
         {
             if(!ReferenceEquals(pane.Background,brush))pane.Background=brush;
             return;
         }
+        // First paint and theme switches are immediate. During a resize,
+        // sample the most recent layout once per tick, including the last one.
+        if(!final && brush!=null && source==image && dark==IsDark)
+        {
+            if(resize==null)
+            {
+                resize=new DispatcherTimer(DispatcherPriority.Input,pane.Dispatcher)
+                    {Interval=TimeSpan.FromMilliseconds(16)};
+                resize.Tick+=(_,_)=>{resize.Stop();Refresh(true);};
+            }
+            if(!resize.IsEnabled)resize.Start();
+            return;
+        }
+        resize?.Stop();
+        lastDpi=dpi;lastCorner=corner;
         lastView=rect; lastScene=scene.RenderSize;dark=IsDark;
         source=image;
         photo=photographs.GetValue(image,static bitmap=>new Photo(bitmap));
@@ -153,11 +175,11 @@ internal sealed class LiquidGlass : Animatable
         u0=(float)(crop.X+crop.Width/2+(rect.X-lastScene.Width/2)*scaleX);
         v0=(float)(crop.Y+crop.Height/2+(rect.Y-lastScene.Height/2)*scaleY);
         w=(float)rect.Width; h=(float)rect.Height;
-        radius=Math.Min(Math.Min(w,h)/2,(float)pane.CornerRadius.TopLeft);
+        radius=Math.Min(Math.Min(w,h)/2,(float)corner);
         band=Math.Min(Math.Min(w,h)*.44f,type is Kind.Stand or Kind.Sheet?27f:17f);
         tint=type switch {Kind.Stand=>.72f,Kind.Dock=>.63f,Kind.Sheet=>.91f,Kind.Label=>.78f,_=>.73f};
         if(dark)tint+=.045f;
-        double density=Math.Min(VisualTreeHelper.GetDpi(pane).DpiScaleX,
+        double density=Math.Min(dpi,
             Math.Min(1.4,Math.Sqrt((type==Kind.Sheet?230000:265000)/(w*h))));
         width=Math.Max(1,(int)Math.Round(w*density));height=Math.Max(1,(int)Math.Round(h*density));
         dx=w/width;dy=h/height;
@@ -168,10 +190,7 @@ internal sealed class LiquidGlass : Animatable
             brush=new ImageBrush(pixels){Stretch=Stretch.Fill};
             still=new int[width*height];
         }
-        MaxBend=0;
-        for(int y=0,i=0;y<height;y++)
-        for(int x=0;x<width;x++,i++)
-            still[i]=Optics((x+.5f)*dx,(y+.5f)*dy,0,0,0);
+        TraceRegion(0,0,width,height,0,0,0,still);
         pixels.WritePixels(new(0,0,width,height),still,width*4,0);
         pane.Background=brush;
         PaintCount++;
@@ -185,7 +204,42 @@ internal sealed class LiquidGlass : Animatable
         int g=(((a&0xff00)*n+(b&0xff00)*m)>>8)&0xff00;
         return unchecked((int)0xff000000)|rb|g;
     }
-    int Optics(float x,float y,float ax,float ay,float energy)
+    // The UI thread owns the lens and waits for each disjoint row range.
+    // No WPF properties or mutable input state are read by a worker.
+    void TraceRegion(int x0,int y0,int cols,int rows,float ax,float ay,float energy,int[] output)
+    {
+        if(Environment.ProcessorCount<4 || cols*rows<16384 || rows<4)
+        {
+            float peak=TraceRows(x0,y0,cols,0,rows,ax,ay,energy,output);
+            if(energy==0)MaxBend=peak;
+            return;
+        }
+        Parallel.For(0,4,i=>
+            peaks[i]=TraceRows(x0,y0,cols,i*rows/4,(i+1)*rows/4,ax,ay,energy,output));
+        if(energy==0)MaxBend=peaks.Max();
+    }
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    float TraceRows(int x0,int y0,int cols,int start,int end,float ax,float ay,float energy,int[] output)
+    {
+        float peak=0;
+        for(int j=start,i=start*cols;j<end;j++)
+        {
+            int y=y0+j;
+            float py=(y+.5f)*dy,vy=py-ay;
+            for(int x=x0;x<x0+cols;x++,i++)
+            {
+                float px=(x+.5f)*dx,vx=px-ax;
+                // Outside the 112 DIP halo all pointer terms vanish.
+                if(energy>0 && vx*vx+vy*vy>112*112+1)
+                    output[i]=still[y*width+x];
+                else
+                    output[i]=Optics(px,py,ax,ay,energy,ref peak);
+            }
+        }
+        return peak;
+    }
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    int Optics(float x,float y,float ax,float ay,float energy,ref float peak)
     {
         // Distance and inward normal on a rounded rectangle. The shoulder
         // compresses the background near the rim, then releases it into a
@@ -224,7 +278,7 @@ internal sealed class LiquidGlass : Animatable
             bx-=vx*pull;by-=vy*pull;
             prism=arc*energy*.95f;
         }
-        else if(bend>MaxBend)MaxBend=bend;
+        else if(bend>peak)peak=bend;
         float clear=type==Kind.Stand && !dark && h>615
             ? Math.Clamp((h-y-224)/43,0,1)*Math.Clamp((y-320)/75,0,1):0;
         int c=photo!.Sample(u0+(x+bx)*scaleX,v0+(y+by)*scaleY,
@@ -290,9 +344,7 @@ internal sealed class LiquidGlass : Animatable
         int cols=x1-x0,rows=y1-y0;
         if(cols==0||rows==0)return;
         if(patch.Length<cols*rows)patch=new int[cols*rows];
-        for(int y=y0,i=0;y<y1;y++)
-        for(int x=x0;x<x1;x++,i++)
-            patch[i]=Optics((x+.5f)*dx,(y+.5f)*dy,(float)pointer.X,(float)pointer.Y,a);
+        TraceRegion(x0,y0,cols,rows,(float)pointer.X,(float)pointer.Y,a,patch);
         previous=new(x0,y0,cols,rows);
         pixels.WritePixels(new(0,0,cols,rows),patch,cols*4,x0,y0);
         PaintCount++;

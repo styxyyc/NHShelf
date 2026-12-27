@@ -1,5 +1,5 @@
 #define Product "NHShelf"
-#define Ver "5.6.1"
+#define Ver "5.6.2"
 #define Payload "dist\" + Product + "-" + Ver + "-LAN"
 #define Project "https://github.com/styxyyc/NHShelf"
 
@@ -57,7 +57,15 @@ en.OpenNow=Launch NHShelf
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#Payload}\NHShelf.exe"; DestDir: "{app}"; Flags: nocompression
+Source: "{#Payload}\NHShelf.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\aspnetcorev2_inprocess.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\D3DCompiler_47_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\PenImc_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\PresentationNative_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\vcruntime140_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\wpfgfx_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\nhshelf_pixels.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\licenses\NHShelf-Pixels.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#Payload}\Demo.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\GUIDE.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\GUIDE.en.md"; DestDir: "{app}"; Flags: ignoreversion

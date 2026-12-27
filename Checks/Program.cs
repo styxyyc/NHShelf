@@ -45,7 +45,7 @@ internal static partial class Program
         if(args is ["--open-peer",var channel,var file] && Guid.TryParseExact(channel,"N",out _)) return FilePeer(channel,file);
         if(args is ["--tray-peer",var token] && Guid.TryParseExact(token,"N",out _)) return TrayPeer(token);
         if(args is ["--compat-worker",var fixture,var step])return CompatibilityWorker(fixture,step);
-        if (args is not ([] or ["--covers" or "--visuals" or "--mobile" or "--mobile-browser" or "--mobile-lan" or "--naming" or "--naming-bench" or "--bench"
+        if (args is not ([] or ["--pixels" or "--pixel-fallback" or "--covers" or "--visuals" or "--mobile" or "--mobile-browser" or "--mobile-lan" or "--naming" or "--naming-bench" or "--bench"
             or "--themes" or "--theme-layout" or "--local-open" or "--collection" or "--browse" or "--tray" or "--tray-shell" or "--transfer" or "--network" or "--layout" or "--interaction" or "--experience" or "--series" or "--series-study" or "--tracking-ui" or "--hover" or "--drift" or "--challenge" or "--recommend" or "--naming-ui" or "--sources" or "--scale" or "--integrated" or "--compat"]
             or ["--series-study" or "--drift" or "--challenge" or "--recommend", "--report-only"]))
         {
@@ -53,6 +53,11 @@ internal static partial class Program
             return 64;
         }
         Console.WriteLine("SUITE " + (args.Length==0?"native":args[0][2..]));
+        if(args is ["--pixels" or "--pixel-fallback"])
+        {
+            try { PixelChecks(args[0]=="--pixels"); Console.WriteLine($"OK {passed} reader pixel checks"); return 0; }
+            catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+        }
         if (args.Contains("--series-study")) return SeriesStudy(args.Contains("--report-only"))?0:1;
         if (args.Contains("--naming")) { NamingChecks(); Console.WriteLine($"OK {passed} naming checks"); return 0; }
         if (args.Contains("--naming-bench")) { NamingPerformance(); return 0; }
