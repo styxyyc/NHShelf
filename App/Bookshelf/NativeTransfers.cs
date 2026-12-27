@@ -68,7 +68,7 @@ internal partial class Shelf
             empty.Put(ActionButton("查看下载队列", () => Go(4), main: true).Gap(top: 19)).HorizontalAlignment = HorizontalAlignment.Center;
             return;
         }
-        var tiles = taskTiles = new Tiles(viewer, records.Length, 0, 10, _ => 102,
+        var tiles = taskTiles = new Tiles(viewer, records.Length, 0, TransferGap, _ => TransferHeight,
             (i, _) => HistoryRow(records[i], lifetime));
         pageRoot.Put(viewer); viewer.Content = tiles;
         _ = Dispatcher.InvokeAsync(() =>
@@ -136,7 +136,43 @@ internal partial class Shelf
         if (exists && files.ContainsKey(item.Id)) buttons.Put(ActionButton("本地阅读", () => OpenOnline(item.Id, true), "book", active: true).Gap(right: 7));
         if(exists)buttons.Put(Tool("folder","打开文件位置",()=>FileLocation.Show(item.Filename,Note,true)).Gap(right:7));
         buttons.Put(ActionButton(exists ? "打开 "+Path.GetExtension(item.Filename)[1..].ToUpperInvariant() : "文件已移走", () => Open(item.Filename), outline: true)).IsEnabled = exists;
-        return E.Box(row, Surface, 12, border: Line);
+        return TransferFrame(row,false,0);
+    }
+    static double TransferGap=>Design.StyleId switch
+    {
+        Design.Inkline=>0,Design.Paper=>3,Design.Night=>7,Design.Sea=>13,_=>10
+    };
+    static double TransferHeight=>Design.StyleId switch
+    {
+        Design.Inkline=>82,Design.Paper=>91,Design.Night=>109,Design.Sea=>99,Design.Aurora=>96,_=>102
+    };
+    static Border TransferFrame(Grid row,bool running,int index)
+    {
+        int design=Design.StyleId;
+        var panel=E.Box(row,Surface,design==Design.Classic?12:Design.Current.Radius,border:running?Primary:Line);
+        if (design is Design.Paper or Design.Inkline)
+        {
+            panel.CornerRadius=new(0);
+            panel.BorderThickness=new(running?4:0,0,0,1);
+            if(design==Design.Inkline && index%2==1)panel.Background=Paint(Pale);
+            row.Margin=new(4,6,13,6);
+        }
+        if (design==Design.Night)
+        {
+            panel.Background=Design.Wash(Design.Palette.Fill,Design.Palette.Surface,10);
+            panel.BorderThickness=new(3,0,0,0);
+        }
+        if (design==Design.Sea)
+        {
+            panel.Background=Design.Wash(E.IsDark?"#AF0F3042":"#D9FDFFFF",E.IsDark?"#C6214155":"#BEE4F4FC",50);
+            if(!running)panel.BorderBrush=Design.Wash("#B0FFFFFF","#4371B7CD",64);
+        }
+        if(design==Design.Aurora)
+        {
+            panel.Background=Design.Wash(Design.Palette.Surface,Design.Palette.Fill,13);
+            if(running)panel.BorderBrush=Design.Wash("#8855EB","#14BEAE",23);
+        }
+        return panel;
     }
     FrameworkElement WaitingRow(int id, int index, CancellationToken token)
     {
@@ -144,7 +180,21 @@ internal partial class Shelf
         var handle = row.Put(new Grid { Background=Brushes.Transparent });
         var grip = handle.Put(new StackPanel { VerticalAlignment=VerticalAlignment.Center, HorizontalAlignment=HorizontalAlignment.Center });
         var cover = row.Put(TransferCover(id, token), 1);
-        grip.Put(Label((index+1).ToString(),12,Quiet)).TextAlignment=TextAlignment.Center;
+        var number=grip.Put(Label((index+1).ToString(Design.StyleId==Design.Inkline?"000":"0"),12,Quiet));
+        number.TextAlignment=TextAlignment.Center;
+        number.FontFamily=Design.StyleId==Design.Inkline?Design.Mono:Design.Heading;
+        if(Design.StyleId==Design.Paper)
+        {
+            number.FontStyle=FontStyles.Italic;
+            number.Foreground=Paint(Primary);
+            number.FontSize=16;
+        }
+        if(Design.StyleId==Design.Aurora)
+        {
+            number.Foreground=Paint(E.White);
+            number.Background=Design.Wash("#6446B7","#2C607F");
+            number.Padding=new(5,2,5,2);
+        }
         if (active!=id)
         {
             grip.Put(Icon("grip",Quiet,15).Gap(top:3));
@@ -200,7 +250,7 @@ internal partial class Shelf
             }));
             remove.ToolTip="移出队列";remove.Padding=new(8,6,8,6);
         }
-        var item = E.Box(row, Surface, 12, border: active == id ? Primary : Line);
+        var item = TransferFrame(row,active==id,index);
         item.Tag=id;
         return item;
     }

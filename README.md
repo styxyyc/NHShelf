@@ -26,7 +26,27 @@
 
 桌面界面为**简体中文**，文档提供中文和英文两版。
 
-<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>下载 Windows x64 版</strong></a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/BUILD.md">从源码构建</a></p>
+## Windows x64 下载
+
+[**安装包**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64-Setup.exe)　·　[**免安装 ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64.zip)　·　[校验和](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/SHA256SUMS.txt)　·　[全部版本](https://github.com/styxyyc/NHShelf/releases)
+
+两种版本都带 .NET 运行时。安装包会添加开始菜单入口，可选桌面快捷方式。ZIP 完整解压后即可使用。两者共用当前 Windows 用户的正式书库。升级前请备份书库，并从托盘选择「退出并保存」。
+
+## 5.6.1 · 调整封面与切换主题
+
+拖动作品区上方的「封面」滑块，或按住 `Ctrl` 滚动鼠标，可在迷你、较小、标准、较大、特大之间切换。单击尺寸名称或按 `Ctrl+0` 还原。列表也能调整。切换时会尽量保留当前作品和筛选条件。极光的每行封面现在等宽对齐。
+
+[查看极光的五档封面大小](docs/images/cover-sizes.png)
+
+运行 `Demo.cmd` 可在独立示例书库体验。打开「设置 → 主题外观」，点击预览卡，再点「查看首页」。主题会一起切换导航、书卡排版、首页、阅读工具栏和操作动效。明暗模式保留浅色、深色与跟随系统。
+
+经典保留原有书架，漫刊以封面组成分镜，夜航采用宽幅放映画面，海雾把玻璃展台和底栏放在实拍湖岸与海岸上，极光在叠放推荐下方排列等宽书卡，墨线提供可锁定的检视栏。详见[桌面外观使用说明](docs/GUIDE.zh-CN.md)和[照片来源](docs/THIRD-PARTY.md)。
+
+[![六款主题的原生首页，使用内置离线示例书库](docs/images/themes.png)](docs/images/themes.png)
+
+[查看主题设置截图](docs/images/theme-settings.png) · [在本地生成可回放的对照页](docs/BUILD.md#gallery)
+
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>已公开发布的版本</strong></a> · <a href="CHANGELOG.md">更新记录</a> · <a href="docs/BUILD.md">从源码构建</a></p>
 
 <details>
 <summary>18+ · 查看真实网站封面与搜索结果（访客模式 · 网格与列表）</summary>
@@ -48,7 +68,7 @@
 
 ## 第一次使用
 
-1. 在 [Releases](https://github.com/styxyyc/NHShelf/releases/latest) 下载文件名以 **`Windows-x64.zip`** 结尾的压缩包，完整解压到可写目录。无需另装 .NET 或 WebView2。
+1. 运行安装向导，或完整解压 ZIP。两种版本都无需另装 .NET 或 WebView2。
 2. 双击 **`Demo.cmd`** 试读内置样本。它使用独立的演示书库，收藏和下载均由本机模拟。
 3. 退出演示，打开 **`NHShelf.exe`**。按 `Ctrl+O` 打开本地文件，或按 `Ctrl+K` 搜索在线目录。已有用户升级前请退出旧版托盘程序并备份书库。
 

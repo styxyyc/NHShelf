@@ -44,7 +44,7 @@ internal partial class Shelf
             var area = page.Put(new Grid());
             owner.taskViewer = area.Put(viewer);
             viewer.Padding = new(0,0,12,0);
-            tiles = owner.taskTiles = new Tiles(viewer,0,0,10,_=>102,
+            tiles = owner.taskTiles = new Tiles(viewer,0,0,TransferGap,_=>TransferHeight,
                 (i,_)=>owner.WaitingRow(ids[i],i,lifetime));
             viewer.Content = tiles;
             // A mouse press on a partially visible button also asks WPF to

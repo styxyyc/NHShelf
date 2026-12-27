@@ -36,6 +36,7 @@ Thumbs.db
 *.cbz
 *.cbr
 *.zip
+/Scenes/
 *.7z
 backups/
 cache/
@@ -62,3 +63,13 @@ downloads/
 !docs/images/dark.png
 !docs/images/guest-grid.png
 !docs/images/guest-list.png
+# Only credited stock scenes and offline demo screenshots belong in releases.
+!App/Scenes/day.jpg
+!App/Scenes/night.jpg
+!App/Scenes/sea.jpg
+!App/Scenes/cove.jpg
+!App/Scenes/Samples/sample-[0-5]-light.jpg
+!App/Scenes/Samples/sample-[0-5]-dark.jpg
+!docs/images/themes.png
+!docs/images/theme-settings.png
+!docs/images/cover-sizes.png

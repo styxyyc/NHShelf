@@ -17,20 +17,20 @@ public partial class Shell
         TitleBar.Visible(!focus || toolbar);
         if (reading)
         {
-            TitleBar.Background = Paint("#20232C");
+            TitleBar.Background = Design.ReaderBar;
             TitleBar.BorderBrush = Paint("#323640");
             ReaderCaption.Foreground = Paint("#C5C9D6");
         }
         else
         {
-            TitleBar.SetResourceReference(Border.BackgroundProperty, "Paper");
+            TitleBar.SetResourceReference(Border.BackgroundProperty, "ChromeBar");
             TitleBar.SetResourceReference(Border.BorderBrushProperty, "BorderColor");
         }
         var buttons = SystemButtons.Children.OfType<Button>().ToArray();
         string[] names = ["minus", "single", "close"];
         for (int i = 0; i < buttons.Length; i++)
             buttons[i].Content = Icon(names[i], reading ? "#E6E9F2" : Ink, i == 2 ? 16 : 14);
-        double height = !reading ? 60 : toolbar ? 54 : focus ? 0 : 42;
+        double height = !reading ? Design.BarHeight : toolbar ? 54 : focus ? 0 : 42;
         TitleRow.Height = new(height);
         if (WindowChrome.GetWindowChrome(this) is { } chrome) chrome.CaptionHeight = height;
     }
@@ -73,7 +73,7 @@ public partial class Shell
 
     internal sealed partial class ReaderView
     {
-        const string Dark = "#15171D", Bar = "#20232C", Dim = "#C5C9D6", Active = "#424855";
+        const string Dark = "#15171D", Bar = "#20232C", Dim = "#C5C9D6";
         readonly Shell shell;
         readonly Place place;
         readonly Book book;
@@ -82,6 +82,7 @@ public partial class Shell
         readonly Pictures pictures;
         readonly DockPanel head = new() { Background = Paint(Bar), Height = 54, LastChildFill = true };
         readonly Grid foot = Columns(0, -1, 0);
+        Border? sideTools;
         readonly TextBlock counter = Label("",12,White,true);
         TextBlock caption=null!;
         internal void UpdateCaption(string title) {caption.Text=title;caption.ToolTip=title;}
@@ -171,7 +172,8 @@ public partial class Shell
             if(!independent)right.Put(Tool("copy", "复制当前页链接", () => shell.Copy($"https://nhentai.net/g/{card.Id}/{place.Route.Page}/"), Dim));
             right.Put(Tool("full", "专注模式  F11", shell.ToggleFocus, White).Gap(8));
             caption = head.Put(SelectableLabel(card.Title, 14, White, true).Gap(right: 16));caption.ToolTip=card.Title;
-            foot.Background = Paint(Bar); foot.Height = 58;
+            if (Design.StyleId != Design.Classic) head.Background = Brushes.Transparent;
+            foot.Background = Design.ReaderBar; foot.Height = 58;
             var modeBar = foot.Put(Row().Gap(14, 0, 12));
             modeBar.Put(Tool("grid", "内页总览  T", ToggleOverview, White, 17).Gap(right: 12));
             var modeNames = new[] { "单页", "双页", "连续滚动" };
@@ -196,6 +198,7 @@ public partial class Shell
             zoom.Put(Tool("minus", "缩小  −", () => Zoom(-1), Dim, 16));
             zoomLabel = zoom.Put(ReaderButton("", () => Zoom(0), "")); zoomLabel.Width = 63; zoomLabel.ToolTip = "恢复默认缩放  0";
             zoom.Put(Tool("plus", "放大  +", () => Zoom(1), Dim, 16));
+            ArrangeTools(modeBar,progress,zoom);
             viewport = Root.Put(new Grid());
             viewport.Put(viewer); viewer.Content = pages;
             pageBadge=viewport.Put(Box(counter,"#CE20232C",8).Gap(0,0,18,14));
@@ -254,9 +257,72 @@ public partial class Shell
             ShowControls(!active);
             exit.Visible(active);
         }
+        // Only rearrange the command surface. All keyboard bindings, slider
+        // commits, zoom and reading direction still use the same controls.
+        void ArrangeTools(StackPanel modeBar,Grid progress,StackPanel zoom)
+        {
+            switch(Design.StyleId)
+            {
+                case Design.Paper:
+                    Grid.SetColumn(modeBar,2);
+                    Grid.SetColumn(zoom,0);
+                    zoom.Margin=new(14,0,4,0);
+                    foot.Height=53;
+                    var rule=foot.Put(new Border{Height=3,VerticalAlignment=VerticalAlignment.Top,
+                        Background=Design.Wash("#FF4167","#FFDB4C",0),IsHitTestVisible=false});
+                    Grid.SetColumnSpan(rule,3);
+                    slider.Foreground=Design.Solid("#FFE176");
+                    break;
+                case Design.Night:
+                    foot.Height=81;
+                    foot.RowDefinitions.Add(new(){Height=new(37)});
+                    foot.RowDefinitions.Add(new(){Height=new(44)});
+                    Grid.SetRow(modeBar,1);Grid.SetRow(zoom,1);
+                    Grid.SetColumn(progress,0);Grid.SetColumnSpan(progress,3);
+                    progress.Margin=new(15,2,21,0);
+                    var name=foot.Put(Label(book.Summary.Title,13,Dim).Gap(14,0,14,0),1,1);
+                    name.TextAlignment=TextAlignment.Center;name.TextTrimming=TextTrimming.CharacterEllipsis;
+                    slider.Foreground=Design.Solid("#FFBF7C");
+                    break;
+                case Design.Sea:
+                    foot.Background=Brushes.Transparent;
+                    foot.Height=49;foot.Margin=new(14,5,14,9);
+                    foot.MaxWidth=1240;
+                    var plate=new Border{CornerRadius=new(25),IsHitTestVisible=false,
+                        BorderThickness=new(1.2),BorderBrush=Design.Wash("#A4EBFFFF","#3758A6BF",70),
+                        Background=Design.Wash("#DE144258","#D51B3243",22)};
+                    Grid.SetColumnSpan(plate,3);foot.Children.Insert(0,plate);
+                    foreach(var group in new[]{modeBar,zoom})
+                    {
+                        var glass=new Border{CornerRadius=new(19),Height=37,
+                            Background=Design.Solid("#1411F5FA"),Margin=new(9,0,9,0),IsHitTestVisible=false};
+                        Grid.SetColumn(glass,Grid.GetColumn(group));
+                        foot.Children.Insert(1,glass);
+                    }
+                    slider.Foreground=Design.Solid("#71E9E6");
+                    break;
+                case Design.Aurora:
+                    foot.Children.Remove(modeBar);
+                    modeBar.Orientation=Orientation.Vertical;
+                    modeBar.Margin=new(4,9,4,9);
+                    foreach(var b in modeBar.Children.OfType<Button>())b.Margin=new(0,4,0,4);
+                    sideTools=Root.Docked(new Border{Child=modeBar,Width=59,CornerRadius=new(22),
+                        Background=Design.ReaderBar,VerticalAlignment=VerticalAlignment.Center,Margin=new(6,4,9,4)},Dock.Right);
+                    foot.Height=52;
+                    progress.Margin=new(18,0,20,0);
+                    slider.Foreground=Design.Solid("#9EF8E8");
+                    break;
+                case Design.Inkline:
+                    DockPanel.SetDock(foot,Dock.Top);
+                    foot.Height=41;jump.FontFamily=Design.Mono;
+                    counter.FontFamily=Design.Mono;
+                    break;
+            }
+        }
         void ShowControls(bool show)
         {
             head.Visible(show); foot.Visible(show); pageBadge.Visible(!show);
+            sideTools?.Visible(show);
             shell.SetReaderChrome(true, show);
             if (!show) Keyboard.ClearFocus();
         }
@@ -286,8 +352,8 @@ public partial class Shell
         void Reconfigure(bool persist = true)
         {
             if (persist) shell.SavePreferences();
-            for (int j = 0; j < modes.Length; j++) modes[j].Background = (int)pref.Mode == j ? Paint(Active) : Brushes.Transparent;
-            rtl.Background = pref.RightToLeft ? Paint(Active) : Brushes.Transparent;
+            for (int j = 0; j < modes.Length; j++) modes[j].Background = (int)pref.Mode == j ? Design.ReaderActive : Brushes.Transparent;
+            rtl.Background = pref.RightToLeft ? Design.ReaderActive : Brushes.Transparent;
             fit.Content = Label(pref.FitWidth ? "适合宽度" : "适合窗口", 13, Dim);
             Rebuild(true);
         }

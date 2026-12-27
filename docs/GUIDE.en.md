@@ -1,4 +1,4 @@
-# NHShelf 5.4.3 LAN user guide
+# NHShelf 5.6.1 LAN user guide
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
@@ -8,27 +8,58 @@
 
 ## 1　Download and launch
 
-Get `NHShelf-5.4.3-LAN-Windows-x64.zip` and `SHA256SUMS.txt` from the [GitHub release](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.3). The separate Source code archives are for developers. The Windows x64 package includes the .NET desktop runtime. **The interface is in Simplified Chinese.** The labels below match the ones in the app.
+Choose one Windows x64 package and download `SHA256SUMS.txt` from the same [release](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.1). Both formats include the .NET desktop runtime and use the same main library for your Windows account.
 
-In the download folder, run these commands in PowerShell. Compare the hash with the ZIP entry in the checksum file. Stop if they differ. This checks for a matching file. The executable is unsigned.
+- **Installer**  Run `NHShelf-5.6.1-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
+- **Portable ZIP**  Extract `NHShelf-5.6.1-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below.
+
+**The interface is in Simplified Chinese.** The labels below match the ones in the app.
+
+In the download folder, run these commands in PowerShell. Compare the hash with the matching entry in the checksum file. Stop if they differ. This checks for a matching file. The executable and installer are unsigned.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.4.3-LAN-Windows-x64.zip
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.6.1-LAN-Windows-x64*
 Get-Content .\SHA256SUMS.txt
 ```
 
-Extract the entire archive and open the `NHShelf-5.4.3-LAN` folder.
+After installation or extraction, choose how to start the app.
 
 | Launch | What it opens | Profile |
 | --- | --- | --- |
-| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf543Lan.Review` |
+| `Demo.cmd` or `NHShelf.exe --demo` | Sample books, simulated favorites and downloads | `%LOCALAPPDATA%\NHShelf561Lan.Review` |
 | `NHShelf.exe` | Your main library, your files and online services | `%LOCALAPPDATA%\NHShelf` |
 
 Try the first book in the demo. Press `T` for the overview, select a page and use `Esc` to go back. The demo keeps separate progress. Offline mode (离线模式) in the regular app uses your real library and its cache.
 
-### Change the appearance and icons
+### Desktop themes and motion
 
-Go to 设置 → 书库与下载设置 → 管理 → 外观与操作. Choose light (浅色), dark (深色) or follow Windows (跟随系统). New libraries follow the Windows app mode. Upgrades keep your existing choice. The title bar, taskbar and enabled tray icon switch between white books on red and coral books on a dark background.
+Choose a preview in 设置 → 主题外观 to apply and save it. 查看首页 opens the first page of the latest releases. Use Back to resume your previous position. Previews use sample covers and update with the color mode. `Demo.cmd` keeps its sample library separate from your main profile.
+
+| Theme | Navigation and home | Interaction |
+| --- | --- | --- |
+| 经典 · Classic | Left navigation and familiar shelf | Subtle fades and toggle feedback |
+| 漫刊 · Comics | Top navigation, angled cover panels and horizontal entries | Folded corners and slide transitions |
+| 夜航 · Night | Narrow icon rail, Mount Fuji panorama and poster grid | Select a film marker to change the featured book. A full-width reading timeline sits below the page |
+| 海雾 · Sea Mist | Lake and coastal photography, floating dock and glass stand | Local refraction, press feedback and a sliding selection |
+| 极光 · Aurora | Right navigation, stacked recommendations and an even cover grid | Select a title to fan the covers. A successful favorite gets a brief sparkle |
+| 墨线 · Ink | Numbered rail, dense grid and side inspector | Hover or focus a book to inspect it. Pin to lock the selection. No transition effects |
+
+- Featured books come from the first five items on the unfiltered first page of 最新上架. Smaller windows hide the inspector and use a shorter feature strip.
+- The theme controls both layout and motion. 纸页 in 5.5 maps to 漫刊. Legacy layout and animation values are retained for older releases. Windows high contrast and disabled system animation turn off the added effects.
+- Brightness, grid or list view, continue reading, hover preview and reading direction stay independent. Favorites, progress, download paths and queues are preserved.
+- Refraction samples the background photograph. The foreground text and artwork remain sharp. The app needs no screen capture or remote background requests. See [photo credits](THIRD-PARTY.md).
+- Use `Ctrl+F` in Settings to find a theme or 液态玻璃. Account shortcuts open 官网账号 directly.
+
+### Cover sizes and scroll position
+
+- Use the 封面 slider or the − and + buttons above a catalog or shelf. Five steps range from 迷你 to 特大. Drag to preview and release to save. The buttons remain available when there is no room for the slider.
+- Use `Ctrl + wheel` over the covers or `Ctrl + plus/minus`. Click the size name or press `Ctrl + 0` to reset. The same setting is under 设置 → 主题外观 → 封面大小.
+- The grid and list share this preference. Columns adapt to each theme and window. View changes keep the filter and current book in sight, stopping at the last row when necessary. Reader zoom stays independent.
+- To customize a background, create a `Scenes` folder next to `NHShelf.exe`. Supply your own landscape JPEG files up to 40 MiB each. Use `day.jpg` and `night.jpg` for the light and dark Night themes or `sea.jpg` and `cove.jpg` for Sea Mist. Fully quit and reopen the app. Missing or unreadable images fall back to the bundled photos. Settings thumbnails show the bundled version.
+
+### Light and dark icons
+
+Go to 设置 → 主题外观 → 明暗模式 or 书库与下载 → 外观与操作. Choose light (浅色), dark (深色) or follow Windows (跟随系统). New libraries follow the Windows app mode. Upgrades keep your existing choice. The title bar, taskbar and enabled tray icon switch between white books on red and coral books on a dark background.
 
 Keep the `icons` folder next to the executable. On launch and on appearance changes, the regular app updates `NHShelf.lnk` and `NHShelf.exe.lnk` in your Desktop and Start Menu Programs folders if they point to this executable and use a default or bundled icon. It leaves custom icons alone. While the app is closed, shortcuts retain the last appearance until the next launch. The EXE in File Explorer uses the light icon. Demo mode leaves shortcuts untouched.
 
@@ -77,7 +108,7 @@ Access is off by default. **Use a trusted home network only.** Paired devices ca
 
 ## 6　Backups, upgrades and troubleshooting
 
-Go to 设置 → 本机数据 → 书库与下载设置 → 管理 for backup and restore. Snapshots include titles, paths, preferences and history. Keep comic archives separately. Snapshots exclude the actual CBZ files, website sign-in and API key. Before upgrading, choose 退出并保存 from the tray, back up your files and extract the new version into its own folder.
+Go to 设置 → 本机数据 → 书库与下载设置 → 管理 for backup and restore. Snapshots include titles, paths, preferences and history. Keep comic archives separately. Snapshots exclude the actual CBZ files, website sign-in and API key. Before upgrading, choose 退出并保存 from the tray, back up your files and use Setup or extract the ZIP into a new folder.
 
 | Symptom | Check |
 | --- | --- |

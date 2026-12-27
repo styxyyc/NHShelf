@@ -27,6 +27,7 @@ public partial class Shell
             tab.Back.RemoveAll(p => p.Route.Area == Area.Favorites);
             if (tab.View.Route.Area == Area.Favorites) tab.View = new(new());
         }
+        Here.Section = "官网账号";
         Start(); Note(key == null ? "已清除本机账号密钥" : "已验证并加密保存到本机");
     }
     void SetNetwork(Feature feature,bool enabled)
@@ -47,18 +48,23 @@ public partial class Shell
     {
         var page = new StackPanel { Margin = new Thickness(30, 20, 30, 32), MaxWidth = 890 };
         var viewer = scroll = Scroll(page);
-        var directory=new SettingsIndex(this,viewer,page);
-        Dispatcher.InvokeAsync(() => { if (!ct.IsCancellationRequested) viewer.ScrollToVerticalOffset(Here.Offset); }, DispatcherPriority.ContextIdle);
-        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.4.3", 13, Muted).Gap(0, 3, 0, 3));
+        var directory=settingsDirectory=new SettingsIndex(this,viewer,page);
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (ct.IsCancellationRequested) return;
+            if (directory.JumpTo(Here.Section)) Here.Section="";
+            else viewer.ScrollToVerticalOffset(Here.Offset);
+        }, DispatcherPriority.ContextIdle);
+        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.6.1", 13, Muted).Gap(0, 3, 0, 3));
 
         StackPanel Section(string title, string icon)
         {
             var line = page.Put(Row().Gap(0, 20, 0, 10));
             directory.Section(title,line);
             line.Put(Icon(icon, Muted, 18).Gap(right: 8));
-            line.Put(Label(title, 16, Ink, true));
+            line.Put(Label(title, 16, Ink, true)).SetResourceReference(TextBlock.FontFamilyProperty,"HeadingFace");
             var stack = new StackPanel();
-            page.Put(Box(stack, Surface, 12, 18, Line));
+            page.Put(Box(stack, Surface, 12, 18, Line)).SetResourceReference(Border.CornerRadiusProperty,"SectionRadius");
             return stack;
         }
         Grid Setting(Panel panel, string title, string note)
@@ -140,9 +146,15 @@ public partial class Shell
             }
             refreshSwitches+=Update;
             Update();
-            button.Click += (_, _) => { write(!read()); SavePreferences(); refreshSwitches.Invoke(); };
+            button.Click += (_, _) =>
+            {
+                bool before = read();
+                write(!before); SavePreferences(); refreshSwitches.Invoke();
+                if (before != read()) Motion.Switch(knob, read());
+            };
         }
 
+        AppearanceSettings(Section("主题外观", "image"),directory);
         var account = Section("官网账号", "user");
         if (IsPreview)
         {

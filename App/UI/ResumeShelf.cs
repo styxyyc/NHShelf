@@ -31,7 +31,8 @@ public partial class Shell
             var words = content.Put(new StackPanel{VerticalAlignment=VerticalAlignment.Center}.Gap(12,0,6),1);
             words.Put(SelectableLabel(c.Title, 14, Ink, true));
             words.Put(Label((local ? "本地  ·  " : "") + $"第 {entry.Page} / {c.NumPages} 页",12,Muted).Gap(top:2));
-            var progress = words.Put(new Grid { Height=3, MaxWidth=290, HorizontalAlignment=HorizontalAlignment.Stretch }.Gap(top:7)).ClipCorners(2);
+            var progress = words.Put(new Grid { Height=3, MaxWidth=290, HorizontalAlignment=HorizontalAlignment.Left }.Gap(top:7)).ClipCorners(2);
+            words.SizeChanged += (_,_)=>progress.Width=Math.Min(290,words.ActualWidth);
             progress.ColumnDefinitions.Add(new() { Width=new GridLength(entry.Page,GridUnitType.Star) });
             progress.ColumnDefinitions.Add(new() { Width=new GridLength(c.NumPages-entry.Page,GridUnitType.Star) });
             progress.Put(new Border { Background=Paint(Primary) });

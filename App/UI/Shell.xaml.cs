@@ -9,6 +9,10 @@ internal sealed class Place(Route route)
 {
     public Route Route = route;
     public double Offset;
+    public double? PriorHeader;
+    public int? AnchorBook;
+    public double WithinRow;
+    public int Featured;
     public int ArchiveFocus;
     public int VisiblePage;
     public double PageOffset;
@@ -66,8 +70,11 @@ public partial class Shell : Window
     internal Shell(Session session, Route? initial = null, Action<string>? copyText = null, string[]? openFiles = null)
     {
         this.session = session;
-        SetTheme(Desk.IsDark);
+        SetTheme(Desk.IsDark, Desk.Books.Appearance);
         InitializeComponent();
+        LiquidGlass.Attach(TitleBar,Seascape,LiquidGlass.Kind.Bar);
+        LiquidGlass.Attach(Sidebar,Seascape,LiquidGlass.Kind.Dock);
+        LiquidGlass.Attach(PagePlate,Seascape,LiquidGlass.Kind.Sheet);
         Selection=new(this,copyText??Copy);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
@@ -107,7 +114,7 @@ public partial class Shell : Window
         };
         clearSearch.Visible(false);
         SearchBox.GotKeyboardFocus += (_, _) => { SearchBorder.BorderBrush = Paint(Primary); SearchBorder.Background = Paint(Surface); };
-        SearchBox.LostKeyboardFocus += (_, _) => { SearchBorder.BorderBrush = Paint(Line); SearchBorder.Background = Paint(Pale); };
+        SearchBox.LostKeyboardFocus += (_, _) => { SearchBorder.BorderBrush = Paint(Line); SearchBorder.Background = Design.StyleId==Design.Paper?Brushes.Transparent:Paint(Pale); };
         SearchBox.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { RunSearch(SearchBox.Text); e.Handled = true; }
@@ -168,7 +175,7 @@ public partial class Shell : Window
         if (disposed) return;
         DismissNote();toastTimer.Interval=TimeSpan.FromSeconds(3.2);
         MessageText.Text = text;
-        Message.Visible(true); toastTimer.Stop(); toastTimer.Start();
+        Message.Visible(true); Motion.Fade(Message, .6); toastTimer.Stop(); toastTimer.Start();
     }
     void Busy(bool yes)
     {
@@ -180,6 +187,17 @@ public partial class Shell : Window
         if (current == null) return;
         if (scroll != null && Route.Area != Area.Reader) Here.Offset = scroll.VerticalOffset;
         Here.VisiblePage = 0;
+        // The same record can move from a newspaper column to an inspection pane.
+        // Preserve the actual book at the start of the row, including on restore.
+        Here.AnchorBook = null;
+        if (Route.IsList && activeTiles is { RowHeight: > 0 } grid && displayed.Length > 0 &&
+            Here.Offset > 0 && Here.Offset >= grid.HeaderHeight)
+        {
+            var (i,within) = grid.Bookmark(Here.Offset);
+            Here.AnchorBook = displayed[i].Id;
+            Here.WithinRow = within;
+        }
+        if (Route.Area == Area.Latest && activeTiles != null) Here.PriorHeader = activeTiles.HeaderHeight;
         if (Here.Pages.Count > 1 && activeTiles is { RowHeight: > 0 } tiles && displayed.Length > 0)
         {
             int start = Math.Clamp(tiles.FirstAt(Here.Offset), 0, displayed.Length - 1);
@@ -275,13 +293,13 @@ public partial class Shell : Window
         StopHovers();trackingChanged = null; updateSeries=null; refreshSeriesMarks=null;
         navigation.Cancel(); navigation.Dispose(); navigation = new();
         scroll = null; Reader = null; ReaderHeader.Content = null; updateDetailFavorite = null; activeTiles = null; displayed = [];
-        Body.Content = null;settingsSearch=null; DismissNote();
+        Body.Content = null;settingsSearch=null; settingsDirectory=null; refreshAppearance=null; DismissNote();
         if (focus && Route.Area != Area.Reader) ToggleFocus();
         bool reading = Route.Area == Area.Reader;
         Sidebar.Visible(!reading); Tools.Visible(!reading); Navigation.Visible(!reading);
         SetReaderChrome(reading, false); Body.Visible(!Route.IsDesk); LibrarySlot.Visible(Route.IsDesk);
-        NavColumn.Width = new GridLength(reading ? 0 : compact ? 72 : 192);
         DrawNav(); DrawTabs();
+        Motion.OpenPage(Main, !reading && !refreshData);
         back.Visible(current.Back.Count != 0 && Route.Area != Area.Detail);
         SearchBox.Text = Here.Draft;
         Keyboard.ClearFocus();
@@ -350,7 +368,7 @@ public partial class Shell : Window
         {
             bool auth = error is UserError { Kind: ErrorKind.Auth };
             Body.Content = Empty(auth ? "连接官网账号" : "暂时无法显示", UserError.Explain(error),
-                auth ? "打开设置" : "重新加载", auth ? () => Go(new(Area.Settings)) : Reload, auth ? "key" : "offline", () => { if (PreviewingQueue || current.Back.Count > 0) Travel(false); else Go(new(), true); });
+                auth ? "打开设置" : "重新加载", auth ? OpenAccountSettings : Reload, auth ? "key" : "offline", () => { if (PreviewingQueue || current.Back.Count > 0) Travel(false); else Go(new(), true); });
             await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         }
         catch (Exception) when (ct.IsCancellationRequested) { }
@@ -404,6 +422,8 @@ public partial class Shell : Window
             Keyboard.FocusedElement is Slider && key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown) return;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
+            if(!input && Route.Area!=Area.Reader && (Route.Area!=Area.Settings || coverTools?.Root.IsKeyboardFocusWithin==true) &&
+                coverTools?.Shortcut(key,Keyboard.Modifiers)==true){e.Handled=true;return;}
             if(key==Key.O&&Keyboard.Modifiers==ModifierKeys.Control)ChooseLocal();
             else if(key==Key.Z&&!input&&pendingUndo!=null&&Keyboard.Modifiers==ModifierKeys.Control)UndoRecent();
             else if (key == Key.D) ToggleBookmark();

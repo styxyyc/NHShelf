@@ -32,13 +32,48 @@ partial class Library{
 }
 internal partial class Shelf{
  static bool dark;
- static string Palette(string c)=>!dark?c:c switch{
+ static string Palette(string c){
+  if(Design.StyleId!=Design.Classic){
+   var p=Design.Palette;
+   switch(c){
+    case ink:return p.Ink;
+    case muted:return p.Subtle;
+    case soft:case "#F1EEFF":return p.Tint;
+    case accent:return p.Brand;
+    case "#E3E6F0":case "#D9DDEA":return p.Edge;
+    case "#E9EBF5":case "#F2F4F8":case "#F1F2F8":return p.Fill;
+    case "#FFFFFF":case "#20232F":return p.Surface;
+    case "#161922":return p.Ground;
+   }
+  }
+  return !dark?c:c switch{
   ink=>"#F0F2F7",muted=>"#B0BACD",soft=>"#432532","#F1EEFF"=>"#312C52","#E3E6F0"=>"#343948",
   "#E9EBF5" or "#F2F4F8"=>"#171922","#F1F2F8"=>"#35394C","#D9DDEA"=>"#43475B","#AD3245" or "#AF3444" or "#AC2C44"=>"#FF9CAB",_=>c
  };
+ }
+ internal bool ChooseAppearance(int? appearance=null,int? theme=null){
+  if(shutting)return false;
+  var prior=(db.Appearance,db.Theme);
+  db.Appearance=appearance??db.Appearance;
+  db.Theme=theme is >=0 and <=2 ? theme.Value : db.Theme;
+  if(prior==(db.Appearance,db.Theme))return true;
+  try{db.SaveAppearance(home,prior.Theme!=db.Theme);}
+  catch(Exception e){
+   (db.Appearance,db.Theme)=prior;
+   host?.Notice("未保存外观设置，已保留原设置。"+UserError.Explain(e));
+   return false;
+  }
+  ApplyTheme();
+  return true;
+ }
  void ApplyTheme(){
   dark=db.Theme==0||db.Theme==2&&AppIcons.SystemDark();
-  Resources["Paper"]=ColorOf(dark?"#161922":"#FFFFFF");
+  Elements.SetTheme(dark,db.Appearance);
+  Resources["Paper"]=db.Appearance==Design.Classic?ColorOf(dark?"#161922":"#FFFFFF"):Design.Canvas;
+  Resources["ShelfGround"]=Design.Glass?Brushes.Transparent:Resources["Paper"];
+  Resources["ActionColor"]=ColorOf(accent);
+  Resources["ControlRadius"]=new CornerRadius(db.Appearance==Design.Classic?8:Design.Current.Radius);
+  heading.FontFamily=Design.Heading;
   Resources["Tile"]=ColorOf(dark?"#20232F":"#FFFFFF");
   Resources["Text"]=ColorOf(ink);Resources["Secondary"]=ColorOf(muted);
   Resources["Edge"]=ColorOf("#E3E6F0");
@@ -109,10 +144,12 @@ internal partial class Shelf{
  void AppSettings(Panel parent){
   var p=new StackPanel();Box(parent,p,18);Txt(p,"外观与操作",16,ink,true);
   var line=Row(p);line.Margin=new Thickness(0,12,0,10);
-  Combo(line,["深色","浅色","跟随系统"],db.Theme,i=>{db.Theme=i;ApplyTheme();Save();Render();});
-  Btn(line,"折叠 / 展开侧栏",CollapseNav);
+  Combo(line,["深色","浅色","跟随系统"],db.Theme,i=>{ChooseAppearance(theme:i);Render();});
+  Btn(line,Design.HorizontalNav?"切换导航栏间距":Design.StyleId==Design.Night?"切换图标栏间距":"折叠 / 展开侧栏",CollapseNav);
   Btn(line,"备份与恢复",Backups);
   Btn(line,"缓存与诊断",Diagnostics);
+  var look=Btn(p,"界面主题与动效  ·  "+Design.Current.Name,()=>host?.OpenAppearance());
+  look.HorizontalAlignment=HorizontalAlignment.Left;look.Margin=new Thickness(0,0,0,5);
   void Flag(string label,bool value,Action<bool> set){
    var b=Add(p,new CheckBox{Content=label,IsChecked=value,Margin=new Thickness(0,6,0,6)});
    b.Click+=(_,_)=>{set(b.IsChecked==true);Save();};
@@ -170,7 +207,7 @@ internal partial class Shelf{
   }
   using var source=File.OpenRead(previous);
   if(Convert.ToHexString(SHA256.HashData(source))!="C6AB824161A9CADA9A53FB4FEE82606039DC77664505BC9B3F459ADE09DEE684")throw new IOException("旧版校验未通过");
-  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.4.3 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.6.1 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
   db.Snapshot(home,"rollback");var file=Path.Combine(home,"library-v2.json");
   if(File.Exists(file))File.Copy(file,file+"."+DateTime.Now.Ticks+".bak");
   File.WriteAllBytes(file+".new",JsonSerializer.SerializeToUtf8Bytes(db));File.Move(file+".new",file,true);

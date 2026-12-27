@@ -12,19 +12,21 @@ public partial class Shell
     {
         bool small = Pref.Compact || ActualWidth < 1080 || ActualHeight < 655;
         int density = ActualHeight < 615 ? 0 : ActualHeight < 730 ? 1 : ActualHeight < 835 ? 2 : 3;
-        bool changed = compact != small || navDensity != density;
+        int widthClass = Design.HorizontalNav ? (int)ActualWidth : RailOnly ? (int)ActualHeight*10+(ActualWidth<940?1:0) :
+            ActualWidth<940 ? 0 : ActualWidth<1080 ? 1 : 2;
+        bool changed = compact != small || navDensity != density || widthClass!=navWidthClass;
+        navWidthClass=widthClass;
         navDensity = density;
         compact = small;
         TransferStatus.Visible(ActualWidth >= 1000);
-        if(Navigation.Children.Count>0)((Button)Navigation.Children[0]).ToolTip=ActualWidth<1080||ActualHeight<655?"打开导航菜单":small?"展开侧边栏":"收起侧边栏";
+        if(Navigation.Children.Count>0)((Button)Navigation.Children[0]).ToolTip=OverlayMenu||ActualWidth<1080||ActualHeight<655?"打开导航菜单":small?"展开侧边栏":"收起侧边栏";
         if (ToolActions.Children.Count > 0) ToolActions.Children[0].Visible(ActualWidth >= 1000);
         if (!changed && !rebuild) return;
-        NavColumn.Width = new(tabs.Count > 0 && Route.Area == Area.Reader ? 0 : compact ? 72 : 192);
         if (tabs.Count != 0) DrawNav();
     }
     void NavigationMenu()
     {
-        if(ActualWidth>=1080&&ActualHeight>=655)
+        if(!OverlayMenu && ActualWidth>=1080&&ActualHeight>=655)
         {
             Pref.Compact=!Pref.Compact;SavePreferences();ArrangeNav(true);return;
         }
@@ -32,12 +34,16 @@ public partial class Shell
         // A complete labeled list remains available from the same button.
         Area[] places=[Area.Latest,Area.Explore,Area.Hot,Area.Index,Area.Random,Area.Collection,
             Area.Following,Area.Completion,Area.Saved,Area.History,Area.Archive,Area.Selected,Area.Queue,Area.Mobile,Area.Settings];
-        Menu((Button)Navigation.Children[0],places.Select(a=>(new Route(a).Title,(Action)(()=>Go(new(a))),Route.Area==a)));
+        Menu((Button)Navigation.Children[0],places.Select(a=>(new Route(a).Title,(Action)(()=>Go(new(a))),Route.Area==a))
+            .Append(("账号和数据设置",(Action)OpenAccountSettings,false)));
     }
     void DrawNav()
     {
         Nav.Children.Clear(); NavBottom.Children.Clear(); badges.Clear();
-        if(Sidebar.Child is DockPanel dock)dock.Margin=compact?new(5,9,5,8):new(13,13,13,12);
+        ApplyShellLayout();
+        if (Route.Area==Area.Reader) return;
+        int ordinal=0;
+        bool index=Design.StyleId==Design.Inkline, neon=Design.StyleId==Design.Aurora;
         var activeArea = Route.Area switch
         {
             Area.Favorites => Area.Collection,
@@ -51,18 +57,54 @@ public partial class Shell
         };
         void Section(string label)
         {
+            if(OverlayMenu)
+            {
+                if (Nav.Children.Count>0)
+                    Nav.Put(Design.HorizontalNav
+                        ? new Border{Background=Paint(Line),Width=1,Height=19,VerticalAlignment=VerticalAlignment.Center}
+                        : Rule().Gap(6,3,6,3));
+                return;
+            }
+            if((index||neon) && !compact)
+            {
+                var tagline=Nav.Put(Columns(0,-1).Gap(8,navDensity<2?5:10,8,navDensity<2?3:7));
+                var labelText=tagline.Put(Label(index?"/ "+label:label,12,Muted,true).Gap(right:8));
+                if(index)labelText.FontFamily=Design.Mono;
+                tagline.Put(Rule(),1);
+                return;
+            }
             if (Nav.Children.Count > 0) Nav.Put(Rule().Gap(9, navDensity<2?4:compact?7:10, 9, navDensity<2?5:compact?9:12));
             if (!compact) Nav.Put(Label(label, 12, Quiet, true).Gap(13, 1, 0, navDensity<2?3:6));
         }
         void Link(Area area, string title, string icon, bool count = false, bool bottom = false)
         {
             bool active = activeArea == area;
+            void Activate()
+            {
+                if (area == Route.Area && area != Area.Random)
+                {
+                    if (area == Area.Latest) { if (Route.Page == 1) scroll?.ScrollToTop(); else Go(new()); }
+                    else if (area != Area.Explore) Reload();
+                    return;
+                }
+                Go(new(area));
+            }
+            ordinal++;
+            if (OverlayMenu)
+            {
+                RailLink(area,title,icon,active,count,bottom,Activate);
+                return;
+            }
             var row = Columns(0, -1, 0);
-            row.Put(Icon(icon, active ? Primary : Muted, compact?15:19));
+            string ink=active && (index||neon) ? White : active ? Primary : Ink;
+            FrameworkElement glyph=index && !compact ? Label(ordinal.ToString("00"),12,active?White:Muted) :
+                Icon(icon,active ? ink : Muted, compact?15:neon?18:19);
+            if(glyph is TextBlock number)number.FontFamily=Design.Mono;
+            row.Put(glyph);
             if (!compact)
             {
-                row.Put(Label(title, 14, active ? Primary : Ink, active).Gap(12), 1);
-                if (count) badges[area] = row.Put(Label("", 12, active ? Primary : Quiet), 2);
+                row.Put(Label(title, index?13:14, ink, active).Gap(index?8:12), 1);
+                if (count) badges[area] = row.Put(Label("", 12, active ? ink : Quiet), 2);
             }
             else
             {
@@ -72,28 +114,36 @@ public partial class Shell
                     Area.Collection=>"收藏",Area.Following=>"关注",Area.Completion=>"补全",Area.Saved=>"稍后",
                     Area.History=>"历史",Area.Archive=>"本地",Area.Selected=>"已选",Area.Queue=>"下载",Area.Mobile=>"手机",_=>title
                 };
-                row.Put(Label(shortName,12,active?Primary:Ink,active).Gap(5),1);
+                row.Put(Label(shortName,12,ink,active).Gap(5),1);
                 if(area is Area.Following or Area.Completion or Area.Queue)
                 {
                     var dot=badges[area]=row.Put(Label("",8,Primary,true).Gap(0,-12,-5,0),2);
                     dot.IsHitTestVisible=false;
                 }
             }
-            var button = (bottom ? NavBottom : Nav).Put(Control(row, () =>
-            {
-                if (area == Route.Area && area != Area.Random)
-                {
-                    if (area == Area.Latest) { if (Route.Page == 1) scroll?.ScrollToTop(); else Go(new()); }
-                    else if (!area.Equals(Area.Explore)) Reload();
-                    return;
-                }
-                Go(new(area));
-            }, title).Gap(bottom: navDensity<2?1:2));
+            var button = (bottom ? NavBottom : Nav).Put(Control(row, Activate, title).Gap(bottom: navDensity<2?1:2));
             System.Windows.Automation.AutomationProperties.SetName(button,title);
             button.HorizontalContentAlignment = compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-            button.Padding = compact ? new Thickness(0) : new(13, 0, 12, 0);
+            button.Padding = compact ? new Thickness(0) : index ? new(8,0,6,0) : new(13, 0, 12, 0);
             button.Height = compact ? (navDensity==0 ? 28 : 31) : navDensity<2?27:navDensity==2?30:34;
-            if (active) button.Background = Paint(Tint);
+            Motion.OnHover(button, glyph);
+            if (neon) Motion.Skate(button,row);
+            if (active)
+            {
+                if (index || neon)
+                {
+                    button.Background = index ? Design.Solid(IsDark?"#AB321E":"#1C1E1C") :
+                        Design.Wash("#6431CC","#9241B7",18);
+                    return;
+                }
+                button.Background = Design.Selected();
+                if (Design.StyleId != Design.Classic)
+                {
+                    button.BorderBrush = Design.Glass ? Design.Solid(IsDark ? "#417484" : "#FFFFFF") : Paint(Primary);
+                    button.BorderThickness = Design.Glass ? new(1) :
+                        Design.StyleId is Design.Inkline or Design.Paper ? new(3,0,0,0) : new(0);
+                }
+            }
         }
         Section("发现");
         Link(Area.Latest, "最新上架", "home");
@@ -113,7 +163,10 @@ public partial class Shell
         Link(Area.Queue, "下载队列", "download", true);
         Link(Area.Mobile, "手机访问", "mobile", true, bottom: true);
         Link(Area.Settings, "设置", "gear", bottom: true);
-        if (!compact)
+        if(Design.Glass && !Nav.Children.OfType<Button>().Any(b=>
+            System.Windows.Automation.AutomationProperties.GetItemStatus(b)=="当前页面"))
+            DockPill.Visible(false);
+        if (!compact && !OverlayMenu)
         {
             NavBottom.Put(Rule().Gap(7, 7, 7, 10));
             var row = Row();
@@ -121,7 +174,7 @@ public partial class Shell
             var words = row.Put(new StackPanel().Gap(10));
             words.Put(Label(IsPreview ? "离线演示" : Pref.Offline ? "离线模式" : Api.Authorized ? "已连接账号" : "访客模式", 13, Ink, true));
             words.Put(Label(IsPreview ? "示例书库" : Pref.Offline ? "缓存与本地文件" : "账号与偏好", 11, Muted));
-            var b = NavBottom.Put(Control(row, () => Go(new(Area.Settings)), "账号和数据设置"));
+            var b = NavBottom.Put(Control(row, OpenAccountSettings, "账号和数据设置"));
             b.HorizontalContentAlignment = HorizontalAlignment.Left;
             b.Padding = new(7);
         }
@@ -132,8 +185,8 @@ public partial class Shell
         void Set(Area area, int n)
         {
             if (!badges.TryGetValue(area, out var t)) return;
-            if(area==Area.Mobile){t.Text=Mobile?.Running==true?"已开启":"";t.Foreground=Paint(Primary);return;}
-            t.Text = n == 0 ? "" : compact ? "●" : n > 9999 ? "9999+" : n.ToString();
+            if(area==Area.Mobile){t.Text=Mobile?.Running==true?(OverlayMenu||compact?"●":"已开启"):"";return;}
+            t.Text = n == 0 ? "" : compact||OverlayMenu ? "●" : n > 9999 ? "9999+" : n.ToString();
             t.ToolTip = area==Area.Following?$"未读新作 {n} 本":area==Area.Completion?$"系列待补 {n} 本":n + " 本";
         }
         Set(Area.Mobile,0);

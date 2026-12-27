@@ -81,7 +81,7 @@ public partial class Shell
     {
         if (disposed) return;
         bool dark = Desk.IsDark;
-        SetTheme(dark);
+        SetTheme(dark, Desk.Books.Appearance);
         var artwork = AppIcons.WindowFrame(dark);
         if (!ReferenceEquals(Icon, artwork))
         {
@@ -96,6 +96,7 @@ public partial class Shell
         Use("Side", "#F8F9FB"); Use("Field", Pale); Use("BorderColor", Line);
         Use("HoverBg", dark ? "#19BACDFF" : "#0E40485A");
         Use("PressBg", dark ? "#2DBACDFF" : "#1A151B28");
+        ApplyDesignChrome();
         if (started) ArrangeNav(true);
     }
     internal void ReloadLibrary()

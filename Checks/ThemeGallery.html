@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>NHShelf 5.6.1 · 主题对照</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f5f6f8;--ink:#18202e;--muted:#5e6776;--panel:#fff;--line:#d9dde5;--active:#1d2737;--inverted:white;--accent:#d32a51;--focus:#0071b9}
+@media(prefers-color-scheme:dark){
+:root{--paper:#14171b;--ink:#f6f7fc;--muted:#b1baca;--panel:#23282e;--line:#414952;--active:#f3f7ff;--inverted:#111b29;--accent:#ff809e;--focus:#65cdff}
+}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;margin:0}
+button,input,select,a{font:inherit;color:inherit}button,select{cursor:pointer;background:none;border:0;padding:0}button,input,a,select{outline-offset:3px;touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus)}
+main{width:min(95%,1830px);margin:auto;padding:26px 4px 18px}
+header,.bar,.foot,.legend,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{flex-wrap:wrap;margin-bottom:22px}h1{font-size:clamp(21px,1.8vw,32px);letter-spacing:-1px;margin:0;font-weight:700;line-height:1.2}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:47px;height:47px}.brand small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:6px;letter-spacing:.3px}
+.opts,.group{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.group,select,.btn{font-weight:600;border-radius:9px;border:1px solid var(--line);background:var(--panel)}
+.group{padding:3px;gap:1px}.group button{padding:5px 15px;border-radius:6px;font-size:14px}
+.group button:hover,.btn:hover{background:var(--paper);color:var(--accent)}
+.group button[aria-pressed=true],.btn.primary{background:var(--active);color:var(--inverted)}
+select,.btn{padding:8px 13px;font-size:14px}select{min-height:40px}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px}
+article{min-width:0}
+.still{display:block;position:relative;overflow:hidden;width:100%;border-radius:12px;box-shadow:0 1px 3px #15203613,0 8px 16px #17243f09;aspect-ratio:1.56;background:var(--panel);transition:box-shadow .22s,transform .22s}
+.still:after{content:"";inset:0;position:absolute;pointer-events:none;border:1px solid #47546724;border-radius:inherit}
+.still:hover{transform:translateY(-2px);box-shadow:0 5px 18px #101e3b25}
+.still img{width:100%;height:100%;object-fit:contain;display:block}
+.legend{padding:11px 2px 0;gap:6px;line-height:1.25}.legend div{display:flex;align-items:center;gap:10px;min-width:0}
+strong{font-size:18px;white-space:nowrap}
+.legend span{color:var(--muted);font-size:14px;line-height:1.4}
+.legend i{display:block;width:4px;height:17px;background:var(--mark);border-radius:2px}
+.play{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--accent);font-size:13px;font-weight:600;padding:5px 0 5px 10px}
+.play:hover{text-decoration:underline}
+.actions{gap:3px!important}.actions .zoom{padding-left:0}.actions .zoom:before{display:none}
+@media(max-width:475px){.actions .zoom{font-size:12px}.actions{gap:0!important}.actions .play:not(.zoom){padding-left:7px}.actions .play:not(.zoom):before{display:none}}
+@media(max-width:375px){.legend .actions{gap:4px!important}.legend span{max-width:88px}}.play:before{content:"";display:block;border-block:5px solid transparent;border-left:8px solid currentColor}
+.foot{margin-top:24px;border-top:1px solid var(--line);padding:14px 0 0;font-size:13px;color:var(--muted);flex-wrap:wrap;gap:9px}
+.foot b{font-weight:600;color:var(--ink)}
+dialog{width:min(1480px,97vw);max-width:none;max-height:97dvh;padding:0;border:1px solid var(--line);color:var(--ink);background:var(--panel);border-radius:16px;box-shadow:0 18px 95px #060c264d;overscroll-behavior:contain}
+dialog::backdrop{background:#071020bd;backdrop-filter:blur(8px)}
+body:has(dialog[open]){overflow:hidden}
+.bar{padding:13px 18px;flex-wrap:wrap-reverse;gap:9px}.bar .row{flex-wrap:wrap;gap:8px}
+h2{margin:0;font-size:19px}.bar .btn,.bar select{padding:6px 11px;min-height:37px}
+#view{background:#10151f;display:flex;align-items:center;justify-content:center;min-height:min(60dvh,550px);overflow:hidden;position:relative}
+#view>img{display:block;object-fit:contain;width:100%;height:min(68dvh,945px);max-height:81vw}
+#view[data-kind=refraction]>img{max-height:none}
+#view[data-kind=dock]{min-height:150px}#view[data-kind=dock]>img{height:min(28dvh,270px);max-width:95%}
+.caption{padding:14px 20px;font-size:14px;display:flex;gap:8px 24px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.caption p{margin:0;max-width:70ch}#full{color:var(--accent);text-underline-offset:4px}
+#controls{padding:10px 20px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#slider{flex:1;min-width:70px;accent-color:var(--accent);cursor:pointer}
+#controls output{font:14px/1.6 Consolas,monospace;min-width:6ch}#rate{padding:4px 7px;min-height:32px}
+#hint{font-size:12px;color:var(--muted)}#status{padding:1em;color:#fff}
+[hidden]{display:none!important}
+@media(max-width:1350px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){main{width:94%;padding:18px 0}.brand img{width:38px;height:38px}.brand{gap:8px}.brand small{font-size:11px}header,.legend,.foot{gap:6px}header{gap:16px;margin-bottom:14px}
+#board{grid-template-columns:1fr;gap:24px}.opts{gap:8px}.group button{padding:5px 10px}
+.bar{padding:11px}.bar .btn,.bar select{padding:5px 9px;min-height:37px}
+#view{min-height:0}#view>img{height:63vw}#view[data-kind=refraction]>img{height:55dvh}
+#view[data-kind=dock]{min-height:95px}#view[data-kind=dock]>img{height:auto}
+.caption{padding:10px 13px}.caption p{font-size:13px}#controls{padding:9px 12px 0;gap:8px}#controls .btn{padding:6px 10px}
+}
+@media(max-width:520px){.legend div{gap:7px}.legend span{font-size:12px}.legend strong{font-size:16px}.legend .play{font-size:12px}.brand img{width:37px;height:37px}.group button{font-size:13px;padding:6px 10px}
+.bar .row:first-child{width:100%}.bar .row:last-child{width:100%;justify-content:flex-end}.bar h2{margin-right:auto}.bar select{max-width:58%}.foot{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.still:hover{transform:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><img alt="" src="mark.png"><div>
+<h1>NHShelf　主题对照</h1>
+<small>5.6.1　/　Windows 原生界面　/　离线示例书库</small>
+</div></div>
+<div class="opts"><a href="封面大小对照.html" style="color:var(--accent);text-underline-offset:4px">对比封面大小</a><select aria-label="对照页面" id="page"></select><div class="group" id="mode" role="group" aria-label="明暗对照">
+<button data-mode="mix" aria-pressed="true">精选</button><button data-mode="light" aria-pressed="false">浅色</button><button data-mode="dark" aria-pressed="false">深色</button>
+</div></div>
+</header>
+<section id="board" aria-label="六款主题"></section>
+<div class="foot"><span>在客户端打开 <b>设置 → 主题外观</b>，选好主题后点 <b>查看首页</b>。布局和动效随主题切换。</span><span>点击画面放大　·　← → 对比相邻主题　·　Esc 返回</span></div>
+</main>
+<dialog id="detail" aria-labelledby="name">
+<div class="bar">
+<div class="row"><h2 id="name"></h2><select id="scene" aria-label="画面与交互"></select><button id="tone" class="btn">切换明暗</button></div>
+<div class="row"><button id="prev" class="btn" aria-label="上一套主题">← 上一套</button><button id="next" class="btn" aria-label="下一套主题">下一套 →</button><button class="btn" id="close" autofocus>关闭</button></div>
+</div>
+<div id="view"><img alt="" id="current"><span id="status" hidden></span></div>
+<div id="controls" hidden>
+<button id="toggle" class="btn primary">播放</button>
+<input id="slider" type="range" aria-label="回放帧位置" min="0" value="0">
+<output id="pos" for="slider"></output>
+<select id="rate" aria-label="回放速度"><option value="1">原速</option><option value="0.5">半速</option><option value="0.25">慢放 × 0.25</option></select>
+</div>
+<div class="caption"><p id="note"></p><span id="hint">实机采样帧，按记录时间回放。可暂停后拖动查看。</span><a id="full" target="_blank" rel="noopener">查看原图 ↗</a></div>
+</dialog>
+<script>
+'use strict';
+const frames=__FRAME_TIMES__;
+const themes=[
+ {name:'经典',text:'常驻侧栏 · 轻量反馈',color:'#df2757',fx:'classic',action:'点击收藏',note:'左侧保留完整导航。点按爱心，完成收藏后再取消，书卡留在原位。'},
+ {name:'漫刊',text:'顶部导航 · 分镜横幅',color:'#ed9211',fx:'comic',action:'悬停与翻页',note:'鼠标移入书卡，封面边角折起。切换推荐时，三个倾斜分镜同步换刊。'},
+ {name:'夜航',text:'影院横幅 · 海报墙',color:'#8870b6',fx:'night',action:'切换放映位',dark:true,note:'直接选中第四、第五个放映位，横幅切换封面和文案。背景取自河口湖的红枫与富士山。'},
+ {name:'海雾',text:'玻璃展台 · 悬浮底栏',color:'#1c9db9',fx:'sea',action:'切换玻璃展台',note:'切换展台作品，指针沿玻璃移动并按下。用上方菜单可以放大查看折射和底栏。'},
+ {name:'极光',text:'右侧导航 · 整齐网格',color:'#8963de',fx:'aurora',action:'切换叠卡',dark:true,note:'依次切到第三、第四和第五本。右侧导航保持固定，推荐区的封面逐张换位。'},
+ {name:'墨线',text:'编号索引 · 锁定检视',color:'#5d6e7a',fx:'ink',action:'锁定与解除检视',note:'指针移到不同封面时检视栏即时更新。锁定后保留选中作品，解锁后恢复跟随。'}
+];
+const pages={home:'标准首页',small:'小窗口首页',Detail:'作品详情',Reader:'阅读器',Collection:'我的收藏',Explore:'探索队列',Queue:'下载队列',settings:'主题设置'};
+const $=id=>document.getElementById(id);
+const tags=(el,items)=>el.replaceChildren(...Object.entries(items).map(([k,v])=>new Option(v,k)));
+let mode='mix',id=0,kind='home',tone='light',generation=0,timer=0,playing=false,list=[],times=[],at=0;
+const lightOf=i=>mode==='mix'?(themes[i].dark?'dark':'light'):mode;
+const src=(i,key,light)=>'screens/'+(
+ key==='home'?'theme-'+i+'-'+light:
+ key==='small'?'theme-'+i+(light==='light'?'-light-small':'-small'):
+ key==='settings'?'theme-settings-'+i+(light==='light'?'':'-dark'):
+ 'design-'+i+'-'+key+'-'+light)+'.png';
+tags($('page'),pages);
+function render(){
+ $('board').replaceChildren(...themes.map((t,i)=>{
+   const card=document.createElement('article');
+   card.style.setProperty('--mark',t.color);
+   card.innerHTML='<button class="still" type="button"><img alt=""></button><div class="legend"><div><i></i><strong></strong><span></span></div><button class="play" type="button">看交互</button></div>';
+   let still=card.querySelector('.still'),play=card.querySelector('.play');
+   const k=$('page').value;
+   const title=t.name+' · '+pages[k]+(lightOf(i)==='dark'?' · 深色':' · 浅色');
+   still.ariaLabel='放大'+title;still.querySelector('img').alt=title;still.querySelector('img').src=src(i,k,lightOf(i));
+   still.style.aspectRatio=k==='small'?'1.52':k==='settings'||k==='home'?'1.56':'1.57';
+   play.ariaLabel=t.name+' · '+t.action;card.querySelector('strong').textContent=t.name;card.querySelector('span').textContent=t.text;
+   still.onclick=()=>openPanel(i,k);play.onclick=()=>openPanel(i,'motion');
+   if(i===3){
+     const actions=document.createElement('div'),zoom=document.createElement('button');
+     actions.className='actions'; zoom.className='play zoom';zoom.type='button';zoom.textContent='折射特写';
+     zoom.onclick=()=>openPanel(i,'refraction');
+     play.replaceWith(actions);actions.append(zoom,play);
+   }
+   return card;
+ }));
+}
+$('mode').onclick=e=>{
+ if(!e.target.dataset.mode)return;
+ mode=e.target.dataset.mode;
+ for(const b of $('mode').children)b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
+ render();
+};
+$('page').onchange=render;
+function pause(){
+ playing=false;clearTimeout(timer);$('toggle').textContent=at===times.length-1?'重播':'播放';
+}
+function show(index){
+ at=index;$('current').src=list[at].src;
+ $('pos').value=String(1+at).padStart(2,'0')+' / '+times.length;
+ $('slider').value=at;
+}
+function play(){
+ if(list.length!==times.length||!list.length)return;
+ if(at===times.length-1)show(0);
+ playing=true;$('toggle').textContent='暂停';
+ let first=at,start=performance.now(),speed=Number($('rate').value);
+ function step(){
+   if(!playing)return;
+   if(at===times.length-1){pause();return;}
+   let wait=(times[at+1]-times[first])/speed+start-performance.now();
+   timer=setTimeout(()=>{if(playing){show(at+1);step();}},Math.max(12,wait));
+ }
+ step();
+}
+function load(path){
+ let image=new Image();
+ image.src=path;return image.decode().then(()=>image);
+}
+async function update(){
+ const ticket=++generation,t=themes[id];
+ pause();list=[];times=[];at=0;$('slider').value=0;
+ const scenes={...pages,motion:'交互 · '+t.action};
+ if(id===3)Object.assign(scenes,{refraction:'特写 · 玻璃按压与回弹',dock:'特写 · 底栏切换'});
+ if(!(kind in scenes))kind='motion';
+ const isMovie=!(kind in pages),fx=kind==='motion'?t.fx:kind;
+ tags($('scene'),scenes);$('scene').value=kind;
+ $('view').dataset.kind=fx;$('name').textContent=t.name;
+ $('controls').hidden=$('hint').hidden=!isMovie;$('tone').hidden=$('full').hidden=isMovie;
+ $('current').hidden=true;$('current').alt=t.name+' · '+scenes[kind];
+ $('status').textContent='正在读取本地画面…';$('status').hidden=false;
+ $('tone').textContent=tone==='light'?'切到深色':'切到浅色';
+ $('toggle').disabled=$('slider').disabled=true;
+ try{
+   if(!isMovie){
+     const file=src(id,kind,tone);
+     const chosen=await load(file);
+     if(ticket!==generation)return;
+     $('current').src=chosen.src;$('full').href=chosen.src;
+     let note=(tone==='light'?'浅色':'深色')+'  ·  '+pages[kind]+'  ·  '+chosen.naturalWidth+' × '+chosen.naturalHeight;
+     if(kind==='home'&&(id===2||id===3))note+='　'+(id===2?(tone==='dark'?'河口湖 · 红枫与富士山':'山中湖 · 雪顶与湖岸'):(tone==='dark'?'Derek Liang · 岩岸航拍':'河口湖 · 湖面与大桥'));
+     $('note').textContent=note;
+   }else{
+     if(!frames[fx])throw Error(fx);
+     const seq=await Promise.all(frames[fx].map((_,i)=>load('frames/'+fx+'-'+String(i).padStart(2,'0')+'.jpg')));
+     if(ticket!==generation)return;
+     times=frames[fx];list=seq;$('slider').max=list.length-1;
+     $('toggle').disabled=$('slider').disabled=false;
+     $('note').textContent=fx==='refraction'?'看桥身经过展台边缘的位置。按压时画面局部偏折，松开后恢复。':fx==='dock'?'从上新切换到今日热门，再跳到设置。玻璃指示条沿底栏滑动，始终让出按钮的点击区域。':t.note;
+     show(0);pause();
+     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+   }
+   $('status').hidden=true;$('current').hidden=false;
+ }catch(err){
+   if(ticket!==generation)return;
+   $('status').textContent='未能载入，请先完整解压预览包。';$('note').textContent='';$('controls').hidden=$('full').hidden=$('hint').hidden=true;
+   console.error('Cannot load preview',err);
+ }
+}
+function openPanel(i,k){
+ id=i;kind=k;tone=lightOf(i);
+ if(!$('detail').open){$('detail').showModal();$('close').focus({preventScroll:true})}
+ update();
+}
+function change(delta){id=(id+delta+themes.length)%themes.length;update();}
+$('scene').onchange=()=>{kind=$('scene').value;update()};
+$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
+$('close').onclick=()=>$('detail').close();
+$('detail').onclose=()=>{generation++;pause();list=[];times=[]};
+$('detail').onclick=e=>{
+ const r=$('detail').getBoundingClientRect();
+ if(e.target===$('detail')&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))$('detail').close();
+};
+$('tone').onclick=()=>{tone=tone==='dark'?'light':'dark';update()};
+$('slider').oninput=()=>{show(Number($('slider').value));pause()};
+$('toggle').onclick=()=>playing?pause():play();
+$('rate').onchange=()=>{if(playing){pause();play()}};
+document.onkeydown=e=>{
+ if(!$('detail').open||e.target.matches('input,select'))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();change(e.key==='ArrowRight'?1:-1)}
+};
+document.onvisibilitychange=()=>{if(document.hidden)pause()};
+render();
+</script>
+</body>
+</html>

@@ -59,6 +59,17 @@ internal static class SelfCheck
                 if(hovers.Pages.Distinct().Count()!=3||hovers.Buffer.Count!=3||library.Books.Visits.Count!=0)return;
                 cover.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,Environment.TickCount){RoutedEvent=Mouse.MouseLeaveEvent});
                 if(hovers.Playing!=0||hovers.Pages.Length!=0||hovers.Buffer.Count!=3)return;
+                // Exercise the actual embedded scene resources in the
+                // self-contained EXE, using only the temporary demo library.
+                code = 65;
+                foreach (int style in new[] { Design.Night,Design.Sea })
+                {
+                    shell.Go(new(Area.Settings)); await shell.Ready;
+                    if (!library.ChooseAppearance(appearance:style)) return;
+                    shell.Go(new(Area.Latest)); await shell.Ready;
+                    if (shell.activeTiles?.HeaderHeight is not > 0 || shell.displayed.Length != 24 ||
+                        Scenes.Image(style,false).PixelWidth < 1000 || Design.StyleId != style) return;
+                }
                 code = 3; shell.Go(new(Area.Reader, Id: 820001, Page: 3)); await shell.Ready;
                 for (int i = 0; i < 200 && library.Find(820001)?.Page != 3; i++) await Task.Delay(50);
                 if (shell.Reader is not { Displayed: true, Page: 3 } || library.Find(820001)?.Page != 3) return;
@@ -144,6 +155,7 @@ internal static class SelfCheck
                 code = 8; library.ExitProgram(); shell = null;
                 var restarted = new ReviewSource();
                 using var verify = new Bookshelf.Shelf(root, restarted, true);
+                if (verify.Books.Appearance!=Design.Sea) return;
                 if (verify.Find(external)?.File!=archive||withTray && (library.TrayController.Registered || !verify.Books.Tray||!verify.CloseToTray))return;
                 if (verify.Find(820001)?.Page!=3 || !verify.InQueue(820003) || !verify.HasFavorite(offered) ||
                     !restarted.Favorites.Contains(offered) || !verify.Books.Explore.FavoriteLikes.ContainsKey(offered) ||

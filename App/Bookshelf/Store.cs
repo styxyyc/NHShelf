@@ -53,6 +53,7 @@ partial class Library{
     var reader=c.Exec("SELECT value FROM settings WHERE id=3").FirstOrDefault();
     db.WithoutNativeState=reader==null;
     if(reader!=null)db.ReaderState=JsonSerializer.Deserialize<ReadingState>(reader)??new();
+    db.LoadAppearance(c);
     db.LoadNetworkPreferences(c,reader);
     db.LoadTracking(c);
     db.PreserveExistingQueue();
@@ -89,6 +90,7 @@ partial class Library{
   c.Exec("INSERT OR REPLACE INTO settings VALUES(1,?)",settings);
   c.Exec("INSERT OR REPLACE INTO settings VALUES(2,?)",JsonSerializer.Serialize(Explore));
   WriteReader(c);
+  if(touched==null)WriteAppearance(c);
   bool updateTracking=touched==null||WithoutTracking||WithoutChoices;
   if(updateTracking)WriteTracking(c);
   foreach(var id in removed){

@@ -134,6 +134,7 @@ internal sealed class PageSelection
     void ShowMenu(TextBlock target,bool keyboard)
     {
         var menu=new ContextMenu {PlacementTarget=target,Placement=keyboard?PlacementMode.Bottom:PlacementMode.MousePoint,Padding=new Thickness(4)};
+        Elements.StyleMenu(menu,target);
         void Add(string name,Action action)
         {
             var item=new MenuItem{Header=name,Padding=new Thickness(10,6,10,6)};

@@ -108,16 +108,11 @@ internal partial class Shelf
             if (section != 5 && section != 3)
                 commands.Add(("选中全部筛选结果", () => Select(owner.matched, true), false));
             if (section != 5) commands.Add(("批量导入", () => { if (section != 3) owner.Go(3); owner.Import(); }, false));
-            if (!IsList)
+            for(int i=0;i<CoverSizes.Names.Length;i++)
             {
-                foreach (var size in new[] { (150, "小封面"), (180, "标准封面"), (230, "大封面") })
-                {
-                    commands.Add((size.Item2, () =>
-                    {
-                        library.CardWidth = size.Item1; owner.RememberListPosition();
-                        owner.SaveChanges(); owner.Render();
-                    }, library.CardWidth == size.Item1));
-                }
+                int level=i;
+                string name=i switch {1=>"小封面",3=>"大封面",_=>CoverSizes.Names[i]+"封面"};
+                commands.Add((name,()=>sizing.SetLevel(level),sizing.Level==level));
             }
             Menu(button, commands);
         }
@@ -247,7 +242,7 @@ internal partial class Shelf
                     else if (section==1 && !owner.Syncing && !owner.QueryingFavorites)
                     {
                         if(owner.key.Length==0 || owner.keyUnreadable)
-                            box.Put(ActionButton("打开设置",()=>window.Go(new(Area.Settings)),"gear",true));
+                            box.Put(ActionButton("打开设置",window.OpenAccountSettings,"gear",true));
                         else if(owner.submitted.Length>0)
                             box.Put(ActionButton("返回全部收藏",input.Clear,"back",true));
                         else if(owner.Paused)box.Put(ActionButton("继续更新",owner.RefreshPage,"reload",true));

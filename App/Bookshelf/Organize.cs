@@ -150,7 +150,7 @@ internal partial class Shelf{
   }
  }
  void CardActions(Border tile,Grid top,Manga m){
-  int id=m.Id;var menu=new ContextMenu();tile.ContextMenu=menu;
+  int id=m.Id;var menu=new ContextMenu();NativeShelf.UI.Elements.StyleMenu(menu,host);tile.ContextMenu=menu;
   void Item(string label,Action action){var option=new MenuItem{Header=label};option.Click+=(_,_)=>action();menu.Items.Add(option);}
   Item("在线阅读",()=>OpenOnline(id,true));Item("新标签页打开",()=>{host?.NewTab(new(Area.Detail,Id:id),false);});
   Item("找相似",()=>Similar(id));Item("分组…",()=>GroupsPane(id));Item(IsSaved(id)?"取消收藏":"收藏到官网",()=>SetFavorite(id,!IsSaved(id)));

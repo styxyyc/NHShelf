@@ -9,9 +9,12 @@ public partial class Shell
     static MemoryPage Capture(Place p)
     {
         var route = p.VisiblePage > 0 ? p.Route with { Page = p.VisiblePage } : p.Route;
-        return new(route, p.Name, p.Filter, p.VisiblePage > 0 ? p.PageOffset : p.Offset, p.Draft, p.Section, p.Zoom);
+        return new(route, p.Name, p.Filter, p.VisiblePage > 0 ? p.PageOffset : p.Offset, p.Draft, p.Section, p.Zoom,
+            route is { Area:Area.Latest, Page:1 } ? p.PriorHeader : null, p.Offset > 0 ? p.AnchorBook : null, p.WithinRow);
     }
-    static Place Recall(MemoryPage p) => new(p.Route) { Filter = p.Filter, Offset = Math.Max(0, p.Offset), Draft = p.Draft, Section = p.Section, Zoom = Math.Clamp(p.Zoom, .4, 4) };
+    static Place Recall(MemoryPage p) => new(p.Route) { Filter = p.Filter, Offset = Math.Max(0, p.Offset), Draft = p.Draft, Section = p.Section, Zoom = Math.Clamp(p.Zoom, .4, 4),
+        PriorHeader=p.HomeHeader is >=0 and <=500 ? p.HomeHeader : null, AnchorBook=p.AnchorBook,
+        WithinRow=double.IsFinite(p.WithinRow) ? Math.Max(0,p.WithinRow) : 0 };
     void SaveWorkspace()
     {
         Pref.OpenTabs = Pref.RestoreTabs ? tabs.Select(t => Capture(t.View)).ToList() : [];
@@ -60,6 +63,7 @@ public partial class Shell
             Child = Box(panel, Surface, 12, 16, Line)
         };
         panel.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) popup.IsOpen = false; };
+        popup.Opened+=(_,_)=>Motion.Fade(popup.Child,.65);
         return (popup, panel);
     }
     void Bookmarks()

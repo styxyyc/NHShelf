@@ -2,6 +2,55 @@
 
 **18+**　仅限年满 18 周岁的成年人使用和观看。Only adults aged 18 or older may use this software or view its content.
 
+## 5.6.1 LAN · Windows x64
+
+### 简体中文
+
+- 在首页和书架的封面工具栏拖动滑块，或按 `Ctrl + 滚轮` 调整五档尺寸。`Ctrl + 0` 还原标准，网格和列表都可调整。
+- 极光改为等宽等高的封面网格，保留右侧导航与顶部叠放推荐。其余主题也支持即时缩放和原地切换网格、列表。
+- 缩放尽量复用已显示的封面。切换布局保留筛选条件和滚动位置。夜航、海雾和极光增加短距离平滑滚动，保留精准滚轮与系统减弱动画设置。
+- 增加当前用户安装程序。完整解压的 ZIP 也可直接使用。两者均保留原有书库路径。随附实拍照片及来源说明，可通过程序旁的 `Scenes` 文件夹本地替换。
+
+### English
+
+- Choose one of five cover sizes from the toolbar or with `Ctrl + wheel`. Reset with `Ctrl + 0`. Both the grid and list resize in place.
+- Aurora aligns every cover to a uniform grid and retains its right navigation and stacked recommendations.
+- Resizing reuses loaded covers where possible. View changes retain filters and the current book. Night, Sea Mist and Aurora ease wheel steps and respect precision input and reduced motion.
+- Choose the per-user installer or the extract-and-run ZIP. Both use the existing library location. The app includes credited photographs and supports local overrides in `Scenes`.
+
+## 5.6.0 LAN · 本地试用版 / Local preview
+
+### 简体中文
+
+- 在「设置 → 主题外观」选择整套导航、首页、书卡、详情、动作和阅读工具布局。预览取自离线示例窗口，点「查看首页」可看到实际书架。保留浅色、深色与跟随系统。
+- 「纸页」调整为「漫刊」，加入横排书单和漫画分镜。夜航增加富士山全景和海报墙，海雾改为实拍背景上的折射玻璃展台与底栏，极光采用交错宽卡和选片列表，墨线支持锁定检视，经典保留常用布局。
+- 修正滚动位置恢复和小窗口按钮触达。按实际作品与行内位置恢复标签页。旧版的首页和动效字段继续保存在书库中，仅供旧版读取。
+- 离线演示使用独立的 `NHShelf560Lan.Review` 目录。正式书库位置保持不变。
+
+### English
+
+- A theme now controls navigation, home, cards, details, animation and reader tools together. The settings tiles show real offline captures. 查看首页 opens the new home layout.
+- Comics uses angled panels, Night uses a Mount Fuji panorama, Sea Mist uses local optical refraction and a floating dock, Aurora uses wide cards and a playlist, and Ink has a lockable inspector. Classic keeps the original shelf.
+- Scroll restoration uses the actual book and its offset. Older motion and layout choices remain available to 5.5. The sample profile is isolated in `NHShelf560Lan.Review`.
+
+## 5.5.0 LAN · 本地试用版 / Local preview
+
+### 简体中文
+
+- 「设置 → 主题外观」新增六款桌面主题。预览卡支持键盘和设置搜索。浅色、深色、跟随系统、动效和首页布局可分别选择。
+- 纸页和极光展示当页书封，夜航与海雾使用内置插画。横幅在筛选时收起，显示内容来自当前列表。续读栏仍有独立开关。
+- 主题覆盖导航、书封、详情、队列、设置、弹出菜单与阅读工具栏。支持关闭、轻柔或增强反馈，并遵循系统减少动画设置。
+- 调整首页滚动恢复、收藏成功反馈与账号设置跳转。更换外观保留未提交的输入和当前任务，旧版重新保存书库后也能恢复新增外观偏好。
+- 正式书库位置不变。离线演示使用独立的 `NHShelf550Lan.Review` 目录。
+
+### English
+
+- Six native themes have searchable keyboard-accessible previews. Brightness, motion and banner preferences can be changed independently.
+- The first catalog page can show cached covers or an illustrated scene. Filtering hides it. Continue reading keeps its own switch.
+- The desktop rail, covers, details, transfers, settings, menus and reader bars follow the theme. New effects respect Windows animation preferences.
+- Returning to the grid restores the reading row when banner heights differ. Account links jump to the sign-in section. Appearance changes retain unsaved drafts and existing transfers.
+- The main library stays in place. Demo data uses a separate `NHShelf550Lan.Review` directory.
+
 ## [5.4.3 LAN](https://github.com/styxyyc/NHShelf/releases/tag/v5.4.3)
 
 ### 简体中文

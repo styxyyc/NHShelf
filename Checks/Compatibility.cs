@@ -39,6 +39,12 @@ internal static partial class Program
                 RoundTrip52(Directory.CreateDirectory(Path.Combine(root,"previous522","书库")).FullName,tray:true);
             if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_523_DLL")))
                 RoundTrip52(Directory.CreateDirectory(Path.Combine(root,"previous523","书库")).FullName,browse:true);
+            if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_543_DLL")))
+                RoundTrip52(Directory.CreateDirectory(Path.Combine(root,"previous543","书库")).FullName,browse:true,mobile:true,icons:true);
+            if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_560_DLL")))
+                RoundTrip560(Directory.CreateDirectory(Path.Combine(root,"previous560","书库")).FullName);
+            if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_550_DLL")))
+                RoundTrip550(Directory.CreateDirectory(Path.Combine(root,"previous550","书库")).FullName);
             if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_540_DLL")))
                 RoundTrip52(Directory.CreateDirectory(Path.Combine(root,"previous540","书库")).FullName,browse:true,mobile:true);
             if(!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NHSHELF_530_DLL")))
@@ -170,7 +176,7 @@ internal static partial class Program
         finally{await Task.Delay(100);Directory.Delete(root,true);}
     }
 
-    static void CompareAgainst45(string root,bool after,bool version50=false,bool version51=false,bool version511=false,bool version52=false,bool version521=false,bool version522=false,bool version523=false,bool version530=false,bool version512=false,bool version540=false)
+    static void CompareAgainst45(string root,bool after,bool version50=false,bool version51=false,bool version511=false,bool version52=false,bool version521=false,bool version522=false,bool version523=false,bool version530=false,bool version512=false,bool version540=false,bool version543=false,bool version550=false,bool version560=false)
     {
         // WPF identifies resources by short assembly name. Keep the two
         // versions in separate processes, as in a real application restart.
@@ -185,19 +191,22 @@ internal static partial class Program
         if(Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet",StringComparison.OrdinalIgnoreCase))
             start.ArgumentList.Add(typeof(Program).Assembly.Location);
         start.Environment["NHSHELF_COMPAT_TOKEN"]=token;
-        start.ArgumentList.Add("--compat-worker");start.ArgumentList.Add(root);start.ArgumentList.Add((version540?"540-":version530?"530-":version523?"523-":version522?"522-":version521?"521-":version52?"52-":version512?"512-":version511?"511-":version51?"51-":version50?"50-":"")+(after?"after":"before"));
+        start.ArgumentList.Add("--compat-worker");start.ArgumentList.Add(root);start.ArgumentList.Add((version560?"560-":version550?"550-":version543?"543-":version540?"540-":version530?"530-":version523?"523-":version522?"522-":version521?"521-":version52?"52-":version512?"512-":version511?"511-":version51?"51-":version50?"50-":"")+(after?"after":"before"));
         using var worker=Process.Start(start)!;
         if(!worker.WaitForExit(30000)){worker.Kill();throw new TimeoutException("compatibility worker");}
         File.Delete(marker);
         if(worker.ExitCode!=0)throw new InvalidOperationException("Compatibility worker: "+worker.StandardError.ReadToEnd());
         Check(worker.StandardOutput.ReadToEnd().Contains("PASS"),
-            version540?(after?"actual 5.4.0 saves the 5.4.3 library with mobile reading progress":"actual 5.4.0 writes the previous mobile fixture"):
-            version530?(after?"actual 5.3.0 saves the 5.4.3 library with mobile reading progress":"actual 5.3.0 writes the LAN fixture"):
+            version560?(after?"actual 5.6.0 reopens and saves the 5.6.1 miniature cover setting":"actual 5.6.0 saves its legacy 230-pixel cover preference"):
+            version550?(after?"actual 5.5.0 reopens and saves the 5.6.1 themed library":"actual 5.5.0 writes its legacy compact and disabled-motion preferences"):
+            version543?(after?"actual 5.4.3 reopens and saves the 5.6.1 themed library":"actual 5.4.3 writes the original appearance and mobile fixture"):
+            version540?(after?"actual 5.4.0 saves the 5.6.1 library with mobile reading progress":"actual 5.4.0 writes the previous mobile fixture"):
+            version530?(after?"actual 5.3.0 saves the 5.6.1 library with mobile reading progress":"actual 5.3.0 writes the LAN fixture"):
             version512?(after?"actual 5.1.2 reopens and saves the library":"actual 5.1.2 writes the fixture"):
-            version523?(after?"actual 5.2.3 saves the 5.4.3 library with local files":"actual 5.2.3 writes the browse fixture"):
-            version522?(after?"actual 5.2.2 saves the 5.4.3 library with local files":"actual 5.2.2 writes the tray fixture"):
-            version521?(after?"actual 5.2.1 reopens and saves the 5.4.3 queue and tray preference":"actual 5.2.1 writes the tray fixture"):
-            version52?(after?"actual 5.2 reopens and saves a 5.4.3 queue":"actual 5.2 writes the download fixture"):
+            version523?(after?"actual 5.2.3 saves the 5.6.1 library with local files":"actual 5.2.3 writes the browse fixture"):
+            version522?(after?"actual 5.2.2 saves the 5.6.1 library with local files":"actual 5.2.2 writes the tray fixture"):
+            version521?(after?"actual 5.2.1 reopens and saves the 5.6.1 queue and tray preference":"actual 5.2.1 writes the tray fixture"):
+            version52?(after?"actual 5.2 reopens and saves a 5.6.1 queue":"actual 5.2 writes the download fixture"):
             version511?(after?"actual 5.1.1 saved the 5.2 library":"actual 5.1.1 wrote the fixture"):
             version51?(after?"actual 5.1 saved the 5.2 library":"actual 5.1 wrote the fixture"):
             version50?(after?"actual 5.0 binary reopens and saves 5.2 data":"actual 5.0 fixture writer"):after?"actual 4.5 binary reopens and saves the 5.2 library":"original 4.5 writes the source fixture");
@@ -211,7 +220,10 @@ internal static partial class Program
             if(!Guid.TryParseExact(tag,"N",out _) || !root.StartsWith(Path.Combine(Path.GetTempPath(),"NHNativeTests-"), StringComparison.OrdinalIgnoreCase)
                 || !root.EndsWith(Path.DirectorySeparatorChar+"书库") ||
                 !File.Exists(Path.Combine(root,".fixture-"+tag)))return 4;
-            if(step is "540-before" or "540-after")Work50(root,step=="540-after",version52:true,mobile:true);
+            if(step is "560-before" or "560-after")Work550(root,step=="560-after",true);
+            else if(step is "550-before" or "550-after")Work550(root,step=="550-after");
+            else if(step is "543-before" or "543-after")Work50(root,step=="543-after",version52:true,mobile:true,icons:true);
+            else if(step is "540-before" or "540-after")Work50(root,step=="540-after",version52:true,mobile:true);
             else if(step is "530-before" or "530-after")Work50(root,step=="530-after",version52:true,lan:true);
             else if(step is "512-before" or "512-after")Work50(root,step=="512-after",version51:true,transfer:true);
             else if(step is "523-before" or "523-after")Work50(root,step=="523-after",version52:true,browse:true);

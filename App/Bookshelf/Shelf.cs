@@ -43,6 +43,13 @@ internal partial class Shelf:UserControl{
  internal Shelf(string root,HttpMessageHandler handler=null, bool demo=false, bool isolated=false, Func<DateTimeOffset> clock=null){
   rates=new(clock);
   InitializeComponent();testing=handler!=null||isolated;demonstration=demo;
+  // Reserve status text for the active operation, even with simultaneous cache
+  // progress and a visible server-wait button in the smaller split layouts.
+  taskStatus.SizeChanged+=(_,args)=>{
+   double w=args.NewSize.Width;
+   queueStatus.MaxWidth=Math.Clamp(Math.Floor((w-365)*.56),140,218);
+   cacheStatus.MaxWidth=Math.Clamp(Math.Floor((w-365)*.44),90,175);
+  };
   home=root;bool hadCatalog=File.Exists(Catalog.PathFor(home));db=Library.Load(home);
   if(!demo&&hadCatalog&&(db.WithoutNativeState||db.WithoutTracking))db.WriteSnapshot(home,"before-5.1");
   else if(!demo&&hadCatalog&&db.WithoutNetworkPreferences)db.WriteSnapshot(home,"before-5.1.1");
@@ -138,7 +145,7 @@ internal partial class Shelf:UserControl{
    if(view==4)Btn(tools,"下载历史",()=>Go(2));
    if(view==5)Btn(tools,"封面视图",()=>host.Go(new(Area.Downloads)));
    if(view==7)Btn(tools,"继续阅读",()=>host.Go(new(Area.History)));
-   if(view==6)Btn(tools,"阅读与账号",()=>host.Go(new(Area.Settings)));
+   if(view==6)Btn(tools,"阅读与账号",host.OpenAccountSettings);
   }
   if(view==ExploreView){
    ShowExplore();

@@ -36,10 +36,12 @@ public partial class Shell
         var viewer = scroll = container.Put(Scroll(content));
         if (at.Notice != null) content.Put(Badge(at.Notice, "#95631D", "#FFF2D6").Gap(bottom: 10));
         var main = content.Put(Columns(compact ? 166 : 222, -1));
-        var cover = main.Put(Control(Photo(book.Cover.Path, true, 560, ct), () => Open(card, true), "开始阅读"));
+        if (Design.Scenic || Design.StyleId==Design.Inkline) DetailsBackdrop(main);
+        var cover = main.Put(Control(Photo(book.Cover.Path, true, 560, ct, rounding:CoverRadius), () => Open(card, true), "开始阅读"));
         cover.VerticalAlignment = VerticalAlignment.Top; cover.Padding = new(0);
         cover.VerticalContentAlignment = VerticalAlignment.Stretch; cover.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         cover.Height = compact ? 232 : 309;
+        if (cover.Content is Grid art) FrameCover(cover,art);
         var info = main.Put(new StackPanel().Gap(compact ? 20 : 27), 1);
         var labels = info.Put(new WrapPanel().Gap(bottom: 10));
         var language=LanguageFor(card,book.Tags);
@@ -49,7 +51,7 @@ public partial class Shell
             labels.Put(Badge("译本").Gap(right:7));
         foreach (var tag in book.Tags.Where(t => t.Type=="category").Take(3))
             labels.Put(Badge(tag.Name, Primary, Tint).Gap(right: 7));
-        info.Put(SelectableLabel(card.Title, compact ? 20 : 23, Ink, true, true));
+        var bookTitle=info.Put(SelectableLabel(card.Title, compact ? 20 : 23, Ink, true, true));
         if (card.JapaneseTitle is { Length: > 0 } jp && card.Title != jp) info.Put(SelectableLabel(jp, 13, Muted, false, true).Gap(top: 7));
         var meta = info.Put(Row().Gap(0, 13, 0, 19));
         meta.Put(Icon("book", Muted, 16)); meta.Put(SelectableLabel(card.NumPages + " 页", 13, Muted).Gap(7, 0, 18));
@@ -70,9 +72,10 @@ public partial class Shell
         if (!independent && at.Route.LocalCopy && !Pref.Offline) actions.Put(ActionButton("官网详情", () => Go(new(Area.Detail, Id: book.Id)), "cloud", outline: true).Gap(0, 0, 8, 8));
         if(independent&&Desk.MatchedBook(book.Id) is >0 and var site && !Pref.Offline&&!Desk.Disabled(Feature.Detail))
             actions.Put(ActionButton("查看匹配作品",()=>Go(new(Area.Detail,Id:site)),"cloud",outline:true).Gap(0,0,8,8)).ToolTip="打开已核对的官网作品 #"+site;
+        var tagBlock=main.Put(new StackPanel(),1);
         foreach (var group in book.Tags.GroupBy(t => t.Category).OrderBy(g => Array.IndexOf(new[] { "作者", "社团", "原作", "角色", "标签", "分类", "语言", "其他" }, g.Key)))
         {
-            var row = info.Put(Columns(52, -1).Gap(bottom: 3));
+            var row = tagBlock.Put(Columns(52, -1).Gap(bottom: 3));
             row.Put(Label(group.Key, 13, Muted).Gap(top: 3)).VerticalAlignment = VerticalAlignment.Top;
             var tags = row.Put(new WrapPanel(), 1);
             foreach (var tag in group)
@@ -92,7 +95,8 @@ public partial class Shell
                 };
             }
         }
-        content.Put(Rule().Gap(0, 23, 0, 14));
+        ComposeDetail(main,cover,info,tagBlock,bookTitle,labels,meta,actions);
+        content.Put(Rule().Gap(0, Design.StyleId==Design.Inkline?12:23, 0, 14));
         var bar = content.Put(Columns(-1, 0).Gap(bottom: 15));
         var sections = bar.Put(Row());
         string[] names = at.Route.LocalCopy ? ["内页预览"] : ["内页预览", "相似作品", "评论"];
@@ -107,12 +111,19 @@ public partial class Shell
             var jump = bar.Put(Row(), 1);
             jump.Put(Label("跳至", 12, Muted).Gap(right: 8));
             var number = jump.Put(new TextBox { Width = 54, MaxLength = 5, FontSize = 13, ToolTip = "输入页码，按回车跳到该页的预览" });
-            var tiles = content.Put(new Tiles(viewer, book.NumPages, 131, 14, w => Math.Floor(w * 1.4) + 27, (i, w) =>
+            var (previewWidth,previewGap)=Design.StyleId switch
+            {
+                Design.Paper=>(157,22), Design.Night=>(151,12), Design.Sea=>(136,18),
+                Design.Aurora=>(145,12), Design.Inkline=>(112,5), _=>(131,14)
+            };
+            var tiles = content.Put(new Tiles(viewer, book.NumPages,previewWidth,previewGap, w => Math.Floor(w * 1.4) + 27, (i, w) =>
             {
                 var frame = new Grid();
-                var photo = frame.Put(Photo(book.Pages[i].Thumbnail, true, 230, ct).Gap(bottom: 27));
+                var photo = frame.Put(Photo(book.Pages[i].Thumbnail, true, 230, ct,rounding:CoverRadius).Gap(bottom: 27));
                 var caption = frame.Put(Label((i + 1).ToString(), 12, i + 1 == page ? Primary : Muted, i + 1 == page));
                 caption.HorizontalAlignment = HorizontalAlignment.Center; caption.VerticalAlignment = VerticalAlignment.Bottom;
+                if(Design.StyleId==Design.Inkline){caption.Text="P · "+(i+1).ToString("000");caption.FontFamily=Design.Mono;}
+                if(Design.StyleId==Design.Paper){caption.FontFamily=Design.Display;caption.FontStyle=FontStyles.Italic;caption.FontSize=14;}
                 var b = Control(frame, () => Go(new(Area.Reader, Id: book.Id, Page: i + 1, LocalCopy: at.Route.LocalCopy)), "阅读第 " + (i + 1) + " 页");
                 b.Padding = new(0); b.VerticalContentAlignment = VerticalAlignment.Stretch; b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.VerticalAlignment = VerticalAlignment.Stretch;
                 b.PreviewMouseDown += (_, e) => { if (e.ChangedButton == MouseButton.Middle) { NewTab(new(Area.Reader, Id: book.Id, Page: i + 1, LocalCopy: at.Route.LocalCopy), false); e.Handled = true; } };
@@ -128,15 +139,23 @@ public partial class Shell
         }
         else if (at.Section == "相似作品")
         {
-            bar.Put(ActionButton("单独打开", () => Go(new(Area.Related, Id: book.Id)), "forward"), 1);
+            var actionsBar=bar.Put(Row(),1);
             var related = (book.Related ?? []).Where(x => x != null && !x.Blacklisted && x.Id > 0).ToArray();
             if (related.Length == 0) content.Put(Label(Desk.Disabled(Feature.Related) ? "已关闭相似作品，可在设置的联网控制中开启。" : "暂无相似作品", 14, Muted));
             else
             {
                 var hovers=PrepareHovers();
-                var works=content.Put(new Tiles(viewer, related.Length, 152, 18, w=>Math.Floor(w*1.365)+77,(i,w)=>Tile(related[i],w,false,ct)));
+                static BookFormat Format(int width)=>BookFormat.For(false,width,152);
+                var works=content.Put(new Tiles(viewer,related.Length,Format(Desk.Books.CardWidth),
+                    (i,w)=>Tile(related[i],w,false,ct)));
+                var sizing=new CoverTools(this,width=>works.Reformat(Format(width)));
+                actionsBar.Put(sizing.Root.Gap(right:9));
+                sizing.Adapt(bar,actionsBar,360);
+                sizing.Attach(works);
+                sizing.Connect(works);
                 if(hovers!=null)works.ViewportChanged+=ids=>hovers.Viewport(ids.Select(i=>related[i].Id));
             }
+            actionsBar.Put(ActionButton("单独打开", () => Go(new(Area.Related, Id: book.Id)), "forward"));
         }
         else _ = ShowComments(content, book.Id, at, ct);
         var top = Control(Icon("up", Muted, 18), () => viewer.ScrollToTop(), "返回顶部");
@@ -207,7 +226,7 @@ public partial class Shell
         Update();
         button.Click += async (_, _) =>
         {
-            if (!Api.Authorized) { Go(new(Area.Settings)); Note("官网收藏需要 API Key"); return; }
+            if (!Api.Authorized) { OpenAccountSettings(); Note("官网收藏需要 API Key"); return; }
             if (Desk.FavoriteUnavailable is string reason) { Note(reason); return; }
             if (Desk.EditingFavorite(book.Id) || !changing.Add(book.Id)) { Note("正在确认收藏状态"); return; }
             button.IsEnabled = false;

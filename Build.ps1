@@ -1,10 +1,11 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string] $OutputDirectory = 'dist\NHShelf-5.4.3-LAN',
+    [string] $OutputDirectory = 'dist\NHShelf-5.6.1-LAN',
     [string[]] $PackageSource = @(),
     [string] $ReportDirectory = 'verification\run',
     [switch] $Tests,
+    [switch] $ThemeMatrix,
     [switch] $Compatibility,
     [switch] $BrowserTests,
     [switch] $TrayShell,
@@ -20,10 +21,10 @@ try {
     $outPath = [IO.Path]::GetFullPath($OutputDirectory,$PSScriptRoot)
     $reports = [IO.Path]::GetFullPath($ReportDirectory,$PSScriptRoot)
     $file = Join-Path $outPath 'NHShelf.exe'
-    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.4.3.*') {
+    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.6.1.*') {
         throw 'Choose a separate output directory, away from old NHShelf launchers.'
     }
-    if($Tests -or $TrayShell -or $Smoke -or $Compatibility -or $BrowserTests) {
+    if($Tests -or $ThemeMatrix -or $TrayShell -or $Smoke -or $Compatibility -or $BrowserTests) {
         New-Item -ItemType Directory -Force -Path $reports | Out-Null
     }
 
@@ -38,14 +39,19 @@ try {
         }
     }
     # User keys and the actual library are deliberately outside this build path.
-    if ($Tests -or $TrayShell -or $Compatibility -or $BrowserTests) {
+    if ($Tests -or $ThemeMatrix -or $TrayShell -or $Compatibility -or $BrowserTests) {
         dotnet restore Checks --locked-mode @feed
         dotnet build Checks -c Release --no-restore --warnaserror
         $checks = Join-Path $PSScriptRoot 'Checks\bin\Release\net10.0-windows\win-x64\NativeChecks.exe'
         if ($Tests) {
-            foreach ($name in 'mobile','browse','collection','local-open','tray','transfer','interaction','network','layout','native','integrated','series','series-study','tracking-ui','experience','hover','scale','naming','naming-ui','sources','recommend','challenge','drift','bench','naming-bench') {
+            foreach ($name in 'themes','mobile','browse','collection','local-open','tray','transfer','interaction','network','layout','native','integrated','series','series-study','tracking-ui','experience','hover','scale','naming','naming-ui','sources','recommend','challenge','drift','bench','naming-bench') {
                 Invoke-NHShelfSuite $name
             }
+        }
+        if ($ThemeMatrix) {
+            Invoke-NHShelfSuite 'covers'
+            Invoke-NHShelfSuite 'theme-layout'
+            Invoke-NHShelfSuite 'visuals'
         }
         if ($TrayShell) { Invoke-NHShelfSuite 'tray-shell' }
         if ($Compatibility) { Invoke-NHShelfSuite 'compat' }
@@ -114,7 +120,7 @@ try {
             'PASS | Published EXE | embedded tray icon, register, hide twice, X to tray, restore, explicit exit, reload' |
                 Set-Content -LiteralPath (Join-Path $reports 'smoke-tray.txt')
         } else { Start-NHShelfTestWindow '--self-check' 90 }
-        'PASS | Published EXE | catalog, hover, reading, unified favorites, follow, series, selection, queue, discovery, external ZIP, mobile resources, loopback pairing, local media, stop, preferences, restart' |
+        'PASS | Published EXE | catalog, hover, themed home and embedded scenes, reading, unified favorites, follow, series, selection, queue, discovery, external ZIP, mobile resources, loopback pairing, local media, stop, preferences, restart' |
             Set-Content -LiteralPath (Join-Path $reports 'smoke.txt')
         if($Tests){
             $log = Join-Path $reports 'manager.txt'

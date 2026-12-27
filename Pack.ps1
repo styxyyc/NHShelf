@@ -1,13 +1,14 @@
 #Requires -Version 7.0
 # Package a tested build. Only the files below may enter the distribution.
 [CmdletBinding()]
-param()
+param([string] $Compiler)
 $ErrorActionPreference = 'Stop'
-$folder = 'NHShelf-5.4.3-LAN'
+$folder = 'NHShelf-5.6.1-LAN'
 $dist = Join-Path $PSScriptRoot 'dist'
 $app = Join-Path $dist $folder
 $archive = Join-Path $dist "$folder-Windows-x64.zip"
 $manifest = Join-Path $dist 'SHA256SUMS.txt'
+$installer = Join-Path $dist "$folder-Windows-x64-Setup.exe"
 $files = @(
     'NHShelf.exe','Demo.cmd','GUIDE.zh-CN.md','GUIDE.en.md','THIRD-PARTY.md',
     'icons/NHShelf.ico','icons/NHShelf-Dark.ico',
@@ -23,8 +24,8 @@ foreach ($item in @($dist,$app,(Join-Path $app 'icons'),(Join-Path $app 'license
     if (!$d.PSIsContainer -or $d.LinkType) { throw "Expected a regular directory: $item" }
 }
 $exe = Join-Path $app 'NHShelf.exe'
-if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.4.3.*') {
-    throw 'Run Build.ps1 for NHShelf 5.4.3 first.'
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.6.1.*') {
+    throw 'Run Build.ps1 for NHShelf 5.6.1 first.'
 }
 foreach ($name in $files) {
     $item = Get-Item -LiteralPath (Join-Path $app $name)
@@ -43,8 +44,22 @@ foreach ($pair in @{'NHShelf.ico'='Native.ico';'NHShelf-Dark.ico'='NativeDark.ic
     }
 }
 # Existing releases are never overwritten.
-if ((Test-Path -LiteralPath $archive) -or (Test-Path -LiteralPath $manifest)) {
+if ((Test-Path -LiteralPath $archive) -or (Test-Path -LiteralPath $manifest) -or (Test-Path -LiteralPath $installer)) {
     throw 'Archive or checksums already exist. Keep prior releases outside dist before packaging again.'
+}
+$packages=@($archive)
+if($Compiler){
+    $iscc=(Get-Item -LiteralPath $Compiler -ErrorAction Stop).FullName
+    if([IO.Path]::GetFileName($iscc) -ine 'ISCC.exe'){throw 'Specify the path to Inno Setup ISCC.exe.'}
+    $sources=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Installer.iss') |
+        Where-Object {$_ -match '^Source:'} | ForEach-Object {
+            if($_ -notmatch '^Source: "\{#Payload\}\\([^"]+)";'){throw 'Unexpected installer source.'}
+            $Matches[1].Replace('\','/')
+        }
+    if(Compare-Object $files $sources){throw 'Installer inputs must match the ZIP payload.'}
+    & $iscc '/Qp' (Join-Path $PSScriptRoot 'Installer.iss')
+    if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $installer)){throw 'Installer compilation failed.'}
+    $packages+=$installer
 }
 $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
 try {
@@ -54,7 +69,7 @@ try {
             $zip, (Join-Path $app $name), "$folder/$name", [IO.Compression.CompressionLevel]$level)
     }
 } finally { $zip.Dispose() }
-@($archive,$exe) | ForEach-Object {
+($packages+@($exe)) | ForEach-Object {
     $hash = (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant()
     $hash + '  ' + [IO.Path]::GetRelativePath($dist,$_).Replace('\','/')
 } | Tee-Object -FilePath $manifest

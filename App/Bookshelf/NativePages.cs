@@ -122,6 +122,7 @@ internal partial class Shelf
         public int[] Ids { get; private set; } = [];
         bool Paged => library.ReaderState.Paged;
         bool IsList => owner.Settings.ListView;
+        Shell.CoverTools sizing=null!;
         public double Offset => viewer.VerticalOffset;
         readonly StackPanel actions = E.Row();
         public void UpdateCommands()
@@ -143,7 +144,7 @@ internal partial class Shelf
                 var complete=actions.Put(ActionButton(window.IsCompact ? "补全" : "补全系列", () => window.Go(new(Area.Completion)), "layers", outline: true).Gap(right: 7));
                 complete.ToolTip="查找已收藏作品的续集和其他版本";
                 if(owner.key==""||owner.keyUnreadable)
-                    actions.Put(ActionButton("连接账号",()=>window.Go(new(Area.Settings)),"user",true));
+                    actions.Put(ActionButton("连接账号",window.OpenAccountSettings,"user",true));
                 else if(!owner.Syncing)
                 {
                     bool paused=owner.Paused&&!owner.UseProjection;
@@ -269,18 +270,7 @@ internal partial class Shelf
                 filters.Put(Choice(["全部状态", "可下载", "已下载", "队列中", "已勾选"], owner.filter, value => { owner.filter = value; Reset(); }).Gap(right: 7));
                 filters.Put(ActionButton(owner.rule == new SelectionRule() ? "筛选" : "筛选中", owner.FiltersPane, "filter", active: owner.rule != new SelectionRule(), outline: true).Gap(right: 8));
             }
-            var modes = E.Row();
-            foreach (bool list in new[] { false, true })
-            {
-                var b = modes.Put(Tool(list ? "list" : "grid", list ? "列表视图" : "网格视图", () =>
-                {
-                    if (IsList == list) return;
-                    owner.RememberListPosition(); owner.Settings.ListView = list; owner.SaveSettings();
-                    owner.Render();
-                }, IsList == list ? E.Ink : Quiet, 17));
-                b.Width = 32; b.Height = 29; if (IsList == list) b.Background = Paint(Surface);
-            }
-            filters.Put(E.Box(modes, "#EFF1F5", 8, 3));
+
             var bottom = pane.Docked(Columns(-1, 0, 0).Gap(0,11,0,owner.taskStatus.Visibility == Visibility.Visible ? 0 : 11), Dock.Bottom);
             bottom.Put(total);
             bottom.Put(batch, 1);
@@ -308,23 +298,27 @@ internal partial class Shelf
             viewer.Padding = new(0, 0, 12, 0);
             viewer.PanningMode = PanningMode.VerticalOnly;
             region.Put(blank); blank.Visible(false);
-            Tiles = new(viewer, 0, IsList ? 0 : Math.Clamp(library.CardWidth - 25, 125, 245), 16,
-                width => IsList ? 122 : Math.Round(width * 1.365) + 77,
-                (index, width) =>
-                {
-                    var tile=window.Tile(owner.CardFor(Ids[index]),width,IsList,lifetime,managed:true);
-                    if(Ids[index]==target && tile is Grid grid)
-                        grid.Children.Add(new Border{BorderBrush=Paint(Brand),BorderThickness=new(2),
-                            CornerRadius=new(10),IsHitTestVisible=false});
-                    return tile;
-                }) { FitFirstRow = !IsList };
-            viewer.Content = Tiles;
+            BookFormat Format(int width)=>BookFormat.For(IsList,width,155,16);
+            Tiles = new(viewer,0,Format(library.CardWidth),(index,width)=>
+            {
+                var tile=window.Tile(owner.CardFor(Ids[index]),width,IsList,lifetime,managed:true);
+                if(Ids[index]==target && tile is Grid grid)
+                    grid.Children.Add(new Border{BorderBrush=Paint(Brand),BorderThickness=new(2),
+                        CornerRadius=new(10),IsHitTestVisible=false});
+                return tile;
+            }) { FitFirstRow=true };
+            viewer.Content=Tiles;
+            sizing=new Shell.CoverTools(window,w=>Tiles.Reformat(Format(w)),_=>Tiles.Reformat(Format(library.CardWidth)));
+            filters.Put(sizing.Root);
+            sizing.Adapt(tools,filters,section==1?193:165);
+            sizing.Attach(viewer);
+            sizing.Connect(Tiles);
             if (section != 5) InstallRangeSelection(Tiles);
             if(section==1)
             {
                 viewer.ScrollChanged+=(_,e)=>
                 {
-                    if(e.VerticalChange>0 && e.ExtentHeightChange==0 && !Paged && viewer.VerticalOffset>=viewer.ScrollableHeight-8 &&
+                    if(!Tiles.Adjusting && e.VerticalChange>0 && e.ExtentHeightChange==0 && !Paged && viewer.VerticalOffset>=viewer.ScrollableHeight-8 &&
                        owner.Settings.AutoLoad && owner.FavoritePagesPending && !lifetime.IsCancellationRequested)
                         owner.ReadMoreFavorites();
                 };

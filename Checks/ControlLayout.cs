@@ -12,16 +12,24 @@ namespace NativeChecks;
 
 internal static partial class Program
 {
-    static async Task ControlLayout()
+    static async Task ControlLayout(int? appearance=null, bool dark=false)
     {
         string root=Fresh();
-        var wire=new ReviewWire(new ReviewSource{DelayMs=1});
+        var source=new ReviewSource{DelayMs=1};
+        if(appearance.HasValue)source.Favorites.UnionWith(Enumerable.Range(820001,44));
+        var wire=new ReviewWire(source);
         var desk=new Shelf(root,wire,true);
         var db=desk.Books;
-        db.Covers=false;
+        if(appearance is int style) { db.Appearance=style; db.Theme=dark?0:1; }
+        db.Covers=appearance.HasValue;
         db.Naming.ManualOrder=true;
         foreach(int id in Enumerable.Range(820001,58))
-            db.Items[id]=Example(id,"山海观测日记 第"+(id-820000)+"话 · 长标题布局与文件名预览检查","远山");
+        {
+            var sample=ReviewSource.Sample(id);
+            bool longName=!appearance.HasValue || id%6==0;
+            db.Items[id]=Example(id,longName ? "山海观测日记 第"+(id-820000)+"话 · 长标题布局与文件名预览检查" : sample.EnglishTitle,"远山");
+            if(appearance.HasValue) db.Items[id].Cover=sample.Thumbnail;
+        }
         db.Favorites=Enumerable.Range(820001,44).ToList();
         db.Pick=Enumerable.Range(820007,13).ToList();
         db.Queue=Enumerable.Range(820029,30).ToList();
@@ -64,6 +72,7 @@ internal static partial class Program
         try
         {
             shell.Show();await shell.Ready;
+            if (appearance.HasValue) Check(Design.StyleId==appearance && Elements.IsDark==dark,"layout uses requested style and brightness");
             foreach(var (w,h) in new[]{(850,560),(1000,615),(1080,655),(1336,852)})
             {
                 shell.Width=w;shell.Height=h;
@@ -80,7 +89,13 @@ internal static partial class Program
                     int before=inspected;
                     Inspect(shell.Layout,area.ToString());
                     if(w==850 && area is Area.Queue or Area.Advanced or Area.Reader or Area.Detail or Area.Management or Area.Collection)
-                        await Snapshot(shell,"audit-"+area);
+                        if (!appearance.HasValue) await Snapshot(shell,"audit-"+area);
+                    if (appearance.HasValue && w==1336 && area is Area.Queue or Area.Collection or Area.Reader or Area.Explore or Area.Detail)
+                    {
+                        if(area==Area.Reader)await Until(()=>shell.Reader?.Displayed==true);
+                        await Task.Delay(330);
+                        await Snapshot(shell,"design-"+appearance+"-"+area+"-"+(dark?"dark":"light"));
+                    }
                     if(area==Area.Queue)
                     {
                         var counts=Children<TextBlock>(desk).Single(t=>t.IsVisible&&
@@ -99,6 +114,27 @@ internal static partial class Program
                         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                         Inspect(desk.shade,"CBZ diagnostics");
                         Click(Command(desk,"关闭   Esc"));
+                        if(appearance.HasValue && w is 850 or 1336)
+                        {
+                            var tiles=desk.CurrentTiles!;
+                            var viewer=Children<ScrollViewer>(desk).Single(v=>v.IsVisible&&v.Content==tiles);
+                            double offset=tiles.RowTop(5)+7;
+                            viewer.ScrollToVerticalOffset(offset);
+                            await Until(()=>viewer.VerticalOffset==offset && tiles.Realized.ContainsKey(6));
+                            var beforeDrop=db.Queue.ToArray();
+                            var gesture=desk.QueueGesture!;
+                            Point At(int index,int dy)=>new(22,tiles.RowTop(index)+tiles.Realized[index].Height/2-viewer.VerticalOffset+dy);
+                            bool Drag(int i,int j,int dy)=>
+                                gesture.Begin(Children<TextBlock>(tiles.Realized[i]).First(),At(i,0)) &&
+                                gesture.Move(At(j,dy)) && gesture.Drop(At(j,dy));
+                            Check(Drag(5,6,1) && db.Queue[6]==beforeDrop[5] && db.Queue[5]==beforeDrop[6],
+                                $"queue inserts below the visible midpoint at +1 px, style {appearance}, width {w}");
+                            await Until(()=>tiles.Realized.ContainsKey(5)&&tiles.Realized.ContainsKey(6));
+                            Check(Drag(6,5,-1) && db.Queue.SequenceEqual(beforeDrop) && viewer.VerticalOffset==offset,
+                                $"queue inserts above at -1 px and preserves order and scroll, style {appearance}, width {w}");
+                            viewer.ScrollToTop();
+                            await Until(()=>viewer.VerticalOffset==0);
+                        }
                     }
                     if(area is Area.Settings or Area.Management or Area.Detail or Area.Mobile)
                     {
@@ -122,6 +158,7 @@ internal static partial class Program
             desk=new Shelf(accountRoot,wire);
             desk.SetKey("preview-only");
             db=desk.Books;db.Covers=false;db.AutoCache=false;
+            if(appearance is int pick){db.Appearance=pick;db.Theme=dark?0:1;}
             db.Queue=Enumerable.Range(820021,11).ToList();
             db.Pick=Enumerable.Range(830001,1500).ToList();
             db.Errors[820021]="无法取得整包 · 请等待服务器允许后重试";
@@ -141,7 +178,7 @@ internal static partial class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Inspect(shell.Layout,"network-dark");
             Check(Elements.IsDark && Buttons(shell.Body,"在线阅读 · ").Any(),"dark network preferences respond at minimum width");
-            await Snapshot(shell,"network-dark");
+            if(!appearance.HasValue)await Snapshot(shell,"network-dark");
             void Flip(string title)=>Click(Command(shell.Body,title+" ·"));
             Flip("文件下载");Flip("作品详情");Flip("关注作者");Flip("封面与缩略图");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -155,7 +192,7 @@ internal static partial class Program
             Command(shell.Body,"逐页续传 ·").BringIntoView();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Inspect(shell.Layout,"blocked downloads");
-            await Snapshot(shell,"network-blocked");
+            if(!appearance.HasValue)await Snapshot(shell,"network-blocked");
             Flip("离线模式");
             Check(Buttons(shell.Body,"收藏与取消收藏 · 已保留开启 · 离线中").Any()&&desk.Settings.Offline,
                 "offline status overrides individual permissions without erasing them");
@@ -175,9 +212,10 @@ internal static partial class Program
                 shell.SetTransfer(820023,"1234 / 2345");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Inspect(shell.Layout,"busy-"+area);
+                Console.WriteLine($"WIDTH {area} activity={desk.activity.ActualWidth:F0}, search={shell.SearchBox.ActualWidth:F0}");
                 Check(desk.activity.ActualWidth>=85 && shell.SearchBox.ActualWidth>75,
                     area+" keeps space for activity text and search with a long queue and cache progress");
-                if(area==Area.Queue)await Snapshot(shell,"queue-dark-busy");
+                if(area==Area.Queue&&!appearance.HasValue)await Snapshot(shell,"queue-dark-busy");
             }
             Check(wire.Calls.IsEmpty,"production control audit uses only mock credentials with no network operations");
             Console.WriteLine($"INSPECTED {inspected} visible controls, {problems.Count} layout issues");

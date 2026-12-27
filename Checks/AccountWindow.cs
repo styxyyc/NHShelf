@@ -42,7 +42,18 @@ internal static partial class Program
             Check(Children<TextBlock>(library).Any(t => t.Text == "连接官网账号"), "guest account guard presented");
             Click(Find(library, "打开设置")); await shell.Ready;
             var key = Children<PasswordBox>(shell.Body).Single();
+            await Until(() => key.TranslatePoint(new Point(),shell.Body).Y + key.ActualHeight < shell.Body.ActualHeight);
+            var keyPos = key.TranslatePoint(new Point(),shell.Body);
+            Check(keyPos.Y > 0 && keyPos.Y + key.ActualHeight < shell.Body.ActualHeight,
+                "account entry jumps past themes to the visible key input");
             key.Password = "mock-invalid";
+            int beforeTheme = mock.Requests;
+            Click(Find(shell.Body,"跳到主题外观"));
+            Click(Find(shell.Body,"海雾"));
+            Click(Find(shell.Body,"跳到官网账号"));
+            Check(ReferenceEquals(key,Children<PasswordBox>(shell.Body).Single()) && key.Password=="mock-invalid" &&
+                library.ReadKey()==null && !session.Api.Authorized && library.Books.Appearance==3 && mock.Requests==beforeTheme,
+                "switching theme preserves an unsaved account draft without saving or sending it");
             Click(Find(shell.Body, "验证并保存"));
             await Until(() => key.IsEnabled);
             Check(!session.Api.Authorized && library.ReadKey() == null, "invalid simulated key not persisted");

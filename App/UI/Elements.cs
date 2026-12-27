@@ -12,7 +12,7 @@ internal static class Elements
     public const string Surface = "#FFFFFFFF", Brand = "#FFD72C53";
     static readonly Dictionary<string, SolidColorBrush> palette = new();
     public static bool IsDark { get; private set; }
-    static string Resolve(string hex) => !IsDark ? hex : hex switch
+    static string Resolve(string hex) => Design.Substitute(hex) ?? (!IsDark ? hex : hex switch
     {
         Ink => "#F0F2F7", Muted => "#B0BACD", Quiet => "#9FA9BF",
         Primary => "#FF809C", Tint => "#432532",
@@ -23,11 +23,13 @@ internal static class Elements
         "#95631D" or "#96631B" => "#FFD290", "#FFF2D6" or "#FFF3D8" => "#483527",
         "#137858" => "#75DBB7", "#E4F7EE" => "#203D35",
         _ => hex
-    };
+    });
     static Color ThemeColor(string key) => (Color)ColorConverter.ConvertFromString(Resolve(key));
-    public static void SetTheme(bool dark)
+    public static void SetTheme(bool dark, int appearance = 0)
     {
-        if (IsDark == dark) return;
+        int prior = Design.StyleId;
+        Design.Configure(appearance);
+        if (IsDark == dark && prior == Design.StyleId) return;
         IsDark = dark;
         foreach (var key in palette.Keys.ToArray())
         {
@@ -75,6 +77,7 @@ internal static class Elements
     {
         Text = text,
         FontSize = size,
+        FontFamily = size >= 20 ? Design.Heading : Design.Sans,
         Foreground = Paint(color),
         FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal,
         TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap,
@@ -190,7 +193,7 @@ internal static class Elements
     {
         var row = Row();
         string c = main ? White : active ? Primary : Ink;
-        if (icon != "") row.Put(Icon(icon, c, 16).Gap(right: 7));
+        var glyph = icon != "" ? row.Put(Icon(icon, c, 16).Gap(right: 7)) : null;
         row.Put(Label(title, 13, c, main || active));
         var b = Control(row, run);
         AutomationProperties.SetName(b, title);
@@ -198,11 +201,33 @@ internal static class Elements
         b.BorderBrush = Paint(outline ? Line : main ? Brand : active ? Tint : Surface);
         b.BorderThickness = new(outline ? 1 : 0);
         b.Padding = new(13, 7, 13, 7);
+        if (glyph != null) Motion.OnHover(b,glyph);
         return b;
+    }
+    internal static void StyleMenu(ContextMenu menu, FrameworkElement? owner)
+    {
+        if (SystemParameters.HighContrast || owner?.TryFindResource("CommandsPanel") is not ControlTemplate template) return;
+        menu.Template = template;
+        menu.Background = Paint(Surface);
+        menu.BorderBrush = Paint(Line);
+        menu.FontFamily = Design.Sans;
+        menu.FontSize = 13;
+        menu.MaxHeight = Math.Max(170,SystemParameters.WorkArea.Height*.85);
+        menu.MinWidth = Math.Max(164, menu.MinWidth);
+        menu.Padding = new(5);
+        menu.Resources["CommandRadius"] = new CornerRadius(Math.Min(11,Design.Current.Radius));
+        menu.Resources["CommandAccent"] = Paint(Primary);
+        menu.Resources["CommandHover"] = Paint(Tint);
+        menu.Resources["CommandInk"] = Paint(Ink);
+        menu.Resources["CommandEdge"] = Paint(Line);
+        menu.Resources[typeof(MenuItem)] = owner.FindResource("ShelfCommand");
+        menu.Resources[typeof(Separator)] = owner.FindResource("CommandRule");
+        menu.Opened += (_,_)=> Motion.Fade(menu,.65);
     }
     public static void Menu(Button target, IEnumerable<(string Name, Action Action, bool Selected)> items)
     {
         ContextMenu menu = new() { PlacementTarget = target, Placement = PlacementMode.Bottom, MinWidth = 154, FontSize = 14, Padding = new(4) };
+        StyleMenu(menu,target);
         foreach (var (title, run, active) in items)
         {
             var item = new MenuItem { Header = title, Padding = new(10, 7, 13, 7), IsChecked = active };

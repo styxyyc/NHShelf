@@ -26,7 +26,27 @@
 
 The **interface is in Simplified Chinese**. The English guide includes the Chinese labels you'll see on screen.
 
-<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>Download for Windows x64</strong></a> · <a href="CHANGELOG.md">Release notes</a> · <a href="docs/BUILD.md">Build from source</a></p>
+## Windows x64 downloads
+
+[**Installer**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64-Setup.exe) · [**Portable ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/NHShelf-5.6.1-LAN-Windows-x64.zip) · [Checksums](https://github.com/styxyyc/NHShelf/releases/download/v5.6.1/SHA256SUMS.txt) · [All releases](https://github.com/styxyyc/NHShelf/releases)
+
+Both packages include .NET and use the same main library for your Windows account. Setup creates Start menu shortcuts and offers a desktop shortcut. For the portable version, extract the entire ZIP. Before upgrading, back up your library and choose 退出并保存 in the system tray.
+
+## 5.6.1 · Cover size and themes
+
+Drag the 封面 slider above the catalog or use `Ctrl+wheel` to choose one of five sizes. Click the size name or press `Ctrl+0` to reset. Both the grid and the list resize in place and retain the filter and current book where possible. Aurora now aligns every cover to a uniform grid.
+
+[Compare the five Aurora cover sizes](docs/images/cover-sizes.png)
+
+Run `Demo.cmd` for an isolated sample library. Open 设置 → 主题外观, select a preview and click 查看首页. Each theme controls navigation, card layout, the home page, reader tools and motion. Light, dark and system mode remain available.
+
+经典 keeps the original shelf, 漫刊 arranges covers as comic panels, 夜航 features a cinematic panorama, 海雾 floats glass controls over lake and coastal photography, 极光 pairs stacked recommendations with a uniform cover grid and 墨线 adds a lockable inspector. See the [appearance guide](docs/GUIDE.en.md) and [photo credits](docs/THIRD-PARTY.md).
+
+[![Six native home screens captured in the offline demo](docs/images/themes.png)](docs/images/themes.png)
+
+[View theme settings](docs/images/theme-settings.png) · [Build the local comparison and replay page](docs/BUILD.md#gallery)
+
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/latest"><strong>Public releases</strong></a> · <a href="CHANGELOG.md">Release notes</a> · <a href="docs/BUILD.md">Build from source</a></p>
 
 <details>
 <summary>18+ · Real catalog covers and search results (guest mode, grid and list)</summary>
@@ -48,7 +68,7 @@ These screenshots come from an isolated NHShelf guest session. The six thumbnail
 
 ## Get started
 
-1. Download the file ending in **`Windows-x64.zip`** from [Releases](https://github.com/styxyyc/NHShelf/releases/latest). Extract the entire archive to a writable folder. The package includes the .NET runtime and needs no WebView2 installation.
+1. Use the installer or extract the entire ZIP. Both packages include .NET and work without WebView2.
 2. Run **`Demo.cmd`** to try the sample library. It has a separate profile and simulates favorites and downloads locally.
 3. Exit the demo and launch **`NHShelf.exe`**. Press `Ctrl+O` to open a file or `Ctrl+K` to search the catalog. If upgrading, exit the old copy from the system tray and back up your library first.
 

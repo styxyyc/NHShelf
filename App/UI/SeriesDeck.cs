@@ -119,6 +119,7 @@ public partial class Shell
             }
             Add($"与当前作品 #{page.Seed.Id} 是同一集",true);
             Add("单独算一集",false);
+            Elements.StyleMenu(menu,correction);
             correction.ContextMenu=menu;menu.IsOpen=true;
         };
     }

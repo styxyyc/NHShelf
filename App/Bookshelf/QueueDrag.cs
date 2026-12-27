@@ -127,8 +127,10 @@ internal partial class Shelf
             int index=Math.Min(tiles.FirstAt(y),ids.Length-1);
             if (source==owner.active || ids[index]==owner.active || ids[index]==source) return;
             target=ids[index];
-            after=y-tiles.RowTop(index)>tiles.RowHeight*.5;
-            double top=tiles.RowTop(index+(after?1:0))-viewer.VerticalOffset-6;
+            // Only the row itself participates in the midpoint test. The
+            // insertion line sits in the gutter, whose width depends on theme.
+            after=y-tiles.RowTop(index)>(tiles.RowHeight-tiles.RowGap)*.5;
+            double top=tiles.RowTop(index+(after?1:0))-viewer.VerticalOffset-(tiles.RowGap+marker.Height)*.5;
             marker.Margin=new(0,Math.Clamp(top,0,Math.Max(0,viewer.ViewportHeight-3)),25,0);
             marker.Visible(true);
         }

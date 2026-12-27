@@ -38,12 +38,30 @@ public partial class Shell
         }
         var pages = at.Pages;
         if(at.Refine.UsesTags)await LoadLabels(at,pages.Values.SelectMany(p=>p.Result),ct);
-        var host = new DockPanel { Margin = new Thickness(29, 0, 15, 0) };
+        bool seaHome=Design.Glass && route.Area==Area.Latest;
+        bool inspect=Design.StyleId==Design.Inkline;
+        var surface=Columns(0,-1,0);
+        DisplayStand? stand=seaHome||inspect ? new(this,at,seaHome) : null;
+        if(stand!=null) surface.Put(stand.Panel,seaHome?0:2);
+        var host = surface.Put(new DockPanel { Margin = Design.StyleId switch
+        {
+            Design.Sea => new(20,0,12,0), Design.Aurora => new(20,0,7,0),
+            Design.Inkline => new(16,0,3,0), Design.Night => new(22,0,5,0), _=>new(29,0,15,0)
+        }},1);
         var title = host.Docked(Columns(-1, 0).Gap(0, 20, 13, 17), Dock.Top);
+        if(seaHome)
+        {
+            var headingPlate=title.Put(GlassSheet().Gap(-16,-8,-11,-8));
+            headingPlate.Visible(true);
+            headingPlate.CornerRadius=new(18);
+            Grid.SetColumnSpan(headingPlate,2);
+            LiquidGlass.Attach(headingPlate,Seascape,LiquidGlass.Kind.Label,title);
+        }
         var heading = title.Put(new StackPanel());
         var author = AuthorFor(route);
         string name = route.Area == Area.Tag ? (author != null ? "作者 · " : "标签 · ") + route.Caption : route.Title;
-        heading.Put(SelectableLabel(name, 25, Ink, true)).ToolTip = name;
+        var headText=heading.Put(SelectableLabel(name, 25, Ink, true));
+        headText.ToolTip = name;
         var subtitle = heading.Put(Label("", 12, Muted).Gap(top: 3));
         var tools = title.Put(Row(), 1);
         if (PreviewingQueue) tools.Put(ActionButton("返回队列", ReturnToQueue, "back", outline: true).Gap(right: 8));
@@ -84,26 +102,19 @@ public partial class Shell
             var sort = tools.Put(ActionButton(names[Math.Max(0, Array.IndexOf(values, route.Sort))], null, "sort", outline: true).Gap(right: 9));
             sort.Click += (_, _) => Menu(sort, values.Select((s, i) => (names[i], (Action)(() => Go(route with { Sort = s, Page = 1 },filteredFrom:at)), s == route.Sort)));
         }
-        var modes = Row();
-        foreach (bool list in new[] { false, true })
-        {
-            var toggle = modes.Put(Tool(list ? "list" : "grid", list ? "列表视图" : "网格视图", () =>
-            {
-                if (list == Pref.ListView) return;
-                Pref.ListView = list; SavePreferences(); at.Offset = 0; Start();
-            }, list == Pref.ListView ? Ink : Quiet, 17));
-            toggle.Height=29;
-            var label=Row();
-            string ink=list==Pref.ListView?Ink:Muted;
-            label.Put(Icon(list?"list":"grid",ink,16).Gap(right:5));
-            label.Put(Label(list?"列表":"网格",12,ink,list==Pref.ListView));
-            toggle.Content=label;toggle.Width=61;
-            if(list==Pref.ListView)toggle.Background=Paint(Surface);
-        }
-        tools.Put(Box(modes, "#EFF1F5", 8, 3));
+
+
         var cacheLine = host.Docked(Badge(at.Notice ?? "", "#96631B", "#FFF3D8").Gap(bottom: 12), Dock.Top);
         cacheLine.Visible(at.Notice != null);
         var footer = host.Docked(Columns(-1, 0, -1).Gap(0, 10, 13, 11), Dock.Bottom);
+        if (Design.Glass && route.Area == Area.Latest)
+        {
+            var plate = footer.Put(GlassSheet().Gap(-13,-5,-12,-5));
+            plate.Visible(true);
+            plate.CornerRadius=new(18);
+            LiquidGlass.Attach(plate,Seascape,LiquidGlass.Kind.Label,footer);
+            Grid.SetColumnSpan(plate,3);
+        }
         var range = footer.Put(Label("", 12, Muted));
         var pager = footer.Put(Row(), 1);
         var toTop = footer.Put(ActionButton("顶部", () => scroll?.ScrollToTop(), "up"), 2);
@@ -115,11 +126,64 @@ public partial class Shell
         blank.Visible(false);
         Card[] cards = [];
         var hovers=PrepareHovers();
-        var tiles = activeTiles = new Tiles(viewer, 0, Pref.ListView ? 0 : 160, 18,
-            w => Pref.ListView ? 122 : Math.Round(w * 1.365) + 77, (i, w) => Tile(cards[i], w, Pref.ListView, ct));
-        if(hovers!=null)tiles.ViewportChanged+=ids=>hovers.Viewport(ids.Where(i=>i<cards.Length).Select(i=>cards[i].Id));
+        var format=BookFormat.For(Pref.ListView,Desk.Books.CardWidth);
+        int arrival=0;
+        var tiles = activeTiles = new Tiles(viewer,0,format,(i,w)=>
+        {
+            var card=cards[i];
+            var tile=Tile(card,w,format.List,ct,entrance:arrival++);
+            if(inspect && !format.List && stand!=null)
+            {
+                tile.MouseEnter+=(_,_)=>stand.Inspect(card);
+                tile.GotKeyboardFocus+=(_,_)=>stand.Inspect(card);
+            }
+            return tile;
+        }) { FitFirstRow=Design.StyleId is Design.Night or Design.Sea or Design.Aurora };
+        if(hovers!=null)
+        {
+            tiles.ViewportChanged+=ids=>hovers?.Viewport(ids.Where(i=>i<cards.Length).Select(i=>cards[i].Id));
+            viewer.SizeChanged+=(_,_)=>hovers?.Dismiss();
+        }
         viewer.Content = tiles;
         FrameworkElement? resume = null;
+        bool shortWindow = ActualHeight < 705;
+        bool CanSplit() => ActualWidth >= (seaHome?1070:1170) && ActualHeight >= (seaHome?705:660);
+        bool split = CanSplit();
+        void ChangeFormat(int width)
+        {
+            if(ct.IsCancellationRequested)return;
+            // A list uses different hit targets. Release the old previews and
+            // pending transfers before binding new targets in the same viewer.
+            if(format.List!=Pref.ListView && hovers!=null)hovers=PrepareHovers();
+            format=BookFormat.For(Pref.ListView,width);
+            if(inspect && stand!=null)stand.Panel.Visible(split && !format.List && cards.Length>0);
+            tiles.Reformat(format);
+        }
+        var sizing=new CoverTools(this,ChangeFormat,_=>ChangeFormat(Desk.Books.CardWidth),wideModes:true);
+        toTop.PreviewMouseLeftButtonDown+=(_,_)=>sizing.CancelScroll();
+        tools.Put(sizing.Root);
+        sizing.Adapt(title,tools,164);
+        sizing.Attach(viewer);
+        sizing.Connect(tiles);
+        void FitHeading()
+        {
+            ArrangeCatalogHeader(title,heading,headText,subtitle,footer,range,shortWindow);
+        }
+        FitHeading();
+        Card? hero = null;
+        bool home=false;
+        void ChangeHeader()
+        {
+            if (ct.IsCancellationRequested || cards.Length == 0) return;
+            double delta = viewer.VerticalOffset - tiles.HeaderHeight;
+            bool atTop = viewer.VerticalOffset < 1;
+            var mark=tiles.Bookmark(viewer.VerticalOffset);
+            resume = null;
+            RenderHeader();
+            tiles.Resize(cards.Length);
+            viewer.ScrollToVerticalOffset(atTop ? 0 : delta<0 ? Math.Max(0,tiles.HeaderHeight + delta)
+                : tiles.Restore(mark.Index,mark.Inset));
+        }
         var pageCount = Math.Max(1, pages.First().Value.NumPages);
         int first = pages.Keys.First(), last = pages.Keys.Last();
         bool loading = false;
@@ -140,6 +204,7 @@ public partial class Shell
         }
         void Refresh(bool paging=false)
         {
+            sizing.CancelScroll();
             first = pages.Keys.First(); last = pages.Keys.Last();
             var all = pages.Values.SelectMany(p => p.Result).DistinctBy(c => c.Id).ToArray();
             var prior=cards;
@@ -185,9 +250,36 @@ public partial class Shell
                 blank.Content = Empty(searching ? "没有匹配的作品" : "还没有作品", searching ? "试试其他关键词或筛选条件。" : hint,
                     filtered ? "清除筛选" : "浏览最新", () => { if (filtered){filter.Clear();ApplyFilter(OnlineRule.Any);}else Go(new()); }, "book");
             }
-            bool home = Pref.ResumeShelf && route.Area == Area.Latest && first == 1 && !filtered;
-            tiles.SetHeader(home ? resume ??= ResumeShelf(ct) : null);
+            home = route.Area == Area.Latest && first == 1 && !filtered && cards.Length > 0;
+            RenderHeader();
             if(paging)tiles.Reindex(prior,cards);else tiles.Refresh(displayed.Length);
+        }
+        void RenderHeader()
+        {
+            if (home && !ReferenceEquals(hero,cards[0])) { hero = cards[0]; resume = null; }
+            bool pinned=split && (inspect ? !format.List && displayed.Length>0 : seaHome && home);
+            if (stand!=null)
+            {
+                stand.Panel.Visible(pinned);
+                stand.Panel.Width=seaHome ? Math.Clamp(ActualWidth*.25,258,365) : Math.Clamp(ActualWidth*.194,232,322);
+                stand.Set(displayed);
+            }
+
+            tiles.SetHeader(home ? resume ??= HomeHeader(at,cards,ct,shortWindow,seaHome && pinned) : null);
+        }
+
+        if(stand!=null || Design.StyleId!=Design.Classic)
+        {
+            surface.SizeChanged += (_,_) =>
+            {
+                if (ct.IsCancellationRequested) return;
+                if(stand!=null)stand.Panel.Width=seaHome ? Math.Clamp(ActualWidth*.25,258,365) : Math.Clamp(ActualWidth*.194,232,322);
+                if(shortWindow == (ActualHeight < 705) && split==CanSplit())return;
+                split=CanSplit();
+                shortWindow = ActualHeight < 705;
+                FitHeading();
+                ChangeHeader();
+            };
         }
         filter.TextChanged += (_, _) =>
         {
@@ -236,14 +328,26 @@ public partial class Shell
         };
         viewer.ScrollChanged += (_, e) =>
         {
-            if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0) return;
+            if (tiles.Adjusting || e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0) return;
             if (e.VerticalChange > 0 && e.VerticalOffset >= viewer.ScrollableHeight - 2) _ = Append(true);
             if (e.VerticalChange < 0 && e.VerticalOffset <= 2) _ = Append(false);
         };
         if(refine!=null)refine.Click+=(_,_)=>RefinePopup(refine,at,ApplyFilter,ct);
-        Body.Content = host; Refresh();
+        Body.Content = surface; Refresh();
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         if (ct.IsCancellationRequested) return;
+        int index = at.AnchorBook is int id ? Array.FindIndex(cards, c=>c.Id==id) : -1;
+        if (at.Offset > 0 && index >= 0 && tiles.RowHeight > 0)
+        {
+            at.Offset = tiles.Restore(index,at.WithinRow);
+            at.PriorHeader = null;
+        }
+        else if (route.Area == Area.Latest && at.PriorHeader is double h && at.Offset > 0)
+        {
+            // Switching appearance in a different tab must not move the user's row.
+            at.Offset = at.Offset >= h ? at.Offset + tiles.HeaderHeight - h : Math.Min(at.Offset,tiles.HeaderHeight);
+            at.PriorHeader = null;
+        }
         viewer.ScrollToVerticalOffset(at.Offset);
         await Dispatcher.Yield(DispatcherPriority.ContextIdle);
         suppress = false;

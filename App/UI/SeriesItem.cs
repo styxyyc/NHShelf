@@ -59,7 +59,7 @@ public partial class Shell
                 ToolTipService.SetShowOnDisabled(heart,true);
             }
             heart.Click+=async (_,_)=>{
-                if(!Api.Authorized){Go(new(Area.Settings));Note("在设置里连接账号后即可收藏");return;}
+                if(!Api.Authorized){OpenAccountSettings();Note("在设置里连接账号后即可收藏");return;}
                 if(changing.Contains(hit.Id)||Desk.EditingFavorite(hit.Id)){Note("正在确认这本作品的收藏状态");return;}
                 if(Desk.HasFavorite(hit.Id)){if(refreshSeriesMarks!=null)await refreshSeriesMarks();return;}
                 heart.IsEnabled=false;

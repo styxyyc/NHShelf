@@ -1,6 +1,7 @@
 namespace NativeShelf.Core;
 
-internal record MemoryPage(Route Route, string Name, string Filter = "", double Offset = 0, string Draft = "", string Section = "内页预览", double Zoom = 1);
+internal record MemoryPage(Route Route, string Name, string Filter = "", double Offset = 0, string Draft = "", string Section = "内页预览", double Zoom = 1, double? HomeHeader = null,
+    int? AnchorBook = null, double WithinRow = 0);
 internal sealed class Preferences
 {
     public bool ListView { get; set; }
