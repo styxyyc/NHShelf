@@ -16,8 +16,9 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 11+ test APK"></a>
 </p>
-<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk"><b>Android 11+ · Download test APK</b></a><br>Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.</p>
+<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 11+ · Test APK.</p>
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
