@@ -18,7 +18,6 @@ Windows 5.6.2 shows twelve cached titles in New Arrivals. Mobile examples use iP
 
 ## iPhone
 
-- [启动 / Launch](images/showcase-launch.jpg)
 - [排行榜 / Charts](images/showcase-ranks.jpg)
 - [今日推荐 / Today](images/showcase-picks.jpg)
 - [书架 / Shelf](images/showcase-shelf.jpg)
@@ -27,7 +26,6 @@ Windows 5.6.2 shows twelve cached titles in New Arrivals. Mobile examples use iP
 
 ## iPad
 
-- [启动 / Launch](images/showcase-start.jpg)
 - [收藏 / Library](images/showcase-library.jpg)
 - [今日推荐 / Today](images/showcase-today.jpg)
 - [根据收藏 / For you](images/showcase-taste.jpg)
@@ -35,7 +33,14 @@ Windows 5.6.2 shows twelve cached titles in New Arrivals. Mobile examples use iP
 - [发现 / Discover](images/showcase-home.jpg)
 - [发现侧栏 / Sidebar](images/showcase-columns.jpg)
 - [排行榜 / Charts](images/showcase-chart.jpg)
-- [隐私与记录 / Privacy](images/showcase-privacy.jpg)
+
+## 隐私保护 / Privacy
+
+[隐私与记录设置 / Settings](images/showcase-privacy.jpg) · [iPhone 后台遮盖 / Privacy cover](images/showcase-launch.jpg) · [iPad 后台遮盖 / Privacy cover](images/showcase-start.jpg)
+
+切换应用时，后台遮盖用 NHShelf 标志隐藏当前页面。全局隐私模式可另行暂停阅读、搜索和探索记录。
+
+The privacy cover hides the current page in the app switcher. Global privacy mode separately pauses reading, search and Explore history.
 
 ## 更多界面 / More views
 

@@ -38,13 +38,28 @@ The iPad Discover page puts reading progress above new arrivals. On iPhone, swit
 
 <p align="center"><img src="docs/images/showcase-home.jpg" width="68%" alt="iPad · 发现 / Discover"> <img src="docs/images/showcase-shelf.jpg" width="21.7%" alt="iPhone · 书架 / Shelf"></p>
 
-[Compare charts](docs/Gallery.md) · [Privacy and history settings](docs/images/showcase-privacy.jpg)
+[Compare charts](docs/Gallery.md)
 
 ### Pages and bookmarks
 
 Press `T` for the page overview on Windows or `M` to switch between single pages, spreads and continuous scrolling. Hold `Ctrl` and scroll to resize covers. Press `Ctrl+0` to reset.
 
 On iPhone and iPad, tap the page number to jump and hold a thumbnail to bookmark it. In 书架 → 本机, import your own CBZ or image ZIP files or mount a folder read-only.
+
+## Keep your reading private when switching apps
+
+On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cover. Enable the cover to show the NHShelf logo in the app switcher instead of book covers or open pages. App Lock also restricts access on this device.
+
+<p align="center"><img src="docs/images/showcase-privacy.jpg" width="71%" alt="Privacy and history settings on iPad"> <img src="docs/images/showcase-launch.jpg" width="22.7%" alt="iPhone privacy cover"></p>
+
+**Want to pause history?** Press and hold your avatar to toggle global privacy mode. It pauses reading, search and Explore history while keeping manual favorites, bookmarks and downloads. Online requests remain visible to the service you contact.
+
+<details>
+<summary>See the landscape privacy cover on iPad</summary>
+
+![iPad privacy cover hiding the library and open pages](docs/images/showcase-start.jpg)
+
+</details>
 
 ## Choose a version
 

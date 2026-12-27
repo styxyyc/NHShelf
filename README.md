@@ -38,13 +38,28 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 
 <p align="center"><img src="docs/images/showcase-home.jpg" width="68%" alt="iPad · 发现 / Discover"> <img src="docs/images/showcase-shelf.jpg" width="21.7%" alt="iPhone · 书架 / Shelf"></p>
 
-[对比两端排行榜](docs/Gallery.md) · [查看隐私与记录设置](docs/images/showcase-privacy.jpg)
+[对比两端排行榜](docs/Gallery.md)
 
 ### 翻页与书签
 
 在 Windows 按 `T` 展开内页总览，按 `M` 切换单页、双页和连续阅读。想看大一点的封面，按住 `Ctrl` 滚动鼠标，按 `Ctrl+0` 复原。
 
 在 iPhone 和 iPad 上，点页码跳页，长按缩略图添加书签。也可以在「书架 → 本机」导入自己的 CBZ 或图片 ZIP，或只读挂载文件夹。
+
+## 切换应用时，藏起正在读的内容
+
+在 iPhone 或 iPad 上打开「我的 → 隐私与记录 → 应用锁与后台遮盖」。开启后台遮盖后，切换应用时，NHShelf 用标志遮住封面和阅读页。应用锁还能限制他人在本机打开应用。
+
+<p align="center"><img src="docs/images/showcase-privacy.jpg" width="71%" alt="iPad 隐私与记录设置"> <img src="docs/images/showcase-launch.jpg" width="22.7%" alt="iPhone 后台隐私遮盖"></p>
+
+**想暂停记录？** 长按头像切换全局隐私模式，暂停阅读、搜索和探索记录。手动收藏、书签和下载仍会保留。联网请求仍对提供服务的网站可见。
+
+<details>
+<summary>查看 iPad 横屏下的后台遮盖效果</summary>
+
+![iPad 后台遮盖，书架和阅读内容已隐藏](docs/images/showcase-start.jpg)
+
+</details>
 
 ## 选择版本
 
