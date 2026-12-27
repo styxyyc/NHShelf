@@ -8,18 +8,18 @@ Adults only. Select a scene below or open `docs/gallery.html` in a local checkou
 
 | 平台 / Platform | 场景 / Scene |
 | --- | --- |
-| Windows | [访客网格 / Guest grid](images/guest-grid.png) · [列表 / List](images/guest-list.png) |
+| Windows | [已选清单 / Selected grid](images/guest-selected-grid.png) · [列表 / List](images/guest-selected-list.png) |
 | iPadOS | [访客搜索 / Guest search](images/guest-ipad.webp) |
 | iOS | [访客搜索 / Guest search](images/guest-phone.webp) · [详情 / Detail](images/guest-detail.webp) |
 
-画面来自 nHentai.net 访客搜索。六部作品均来自标为 `non-h` 的结果，部分为作品首页。仅展示界面和操作，作品与商标归各自权利人所有。《METAL SHOT TRY 4》的详情页还展示了原生预览栏。各设备分别查询，未连接账号。
+作品缩略图来自 nHentai.net，部分为作品首页。仅用于展示界面和操作，作品与商标归各自权利人所有。
 
-- **Windows**　沿用仓库已公开的访客模式实拍，拍摄早于 5.6.2，个别控件可能有变化。
+- **Windows**　5.6.2，独立书库，使用真实缓存缩略图。标准大小的已选清单展示 12 部作品，列表展示前 4 部。离线时的计数不代表实时人气。
 - **iPhone、iPad**　1.5.0（6），iOS / iPadOS 27.3 模拟器，简体中文。使用独立临时设备打开原生搜索，等缩略图载入后截屏。未替换画面内容。
 
-These guest searches show six titles from nHentai.net results tagged `non-h`. Some display the first page. The METAL SHOT TRY 4 detail includes the native preview strip. Rights remain with the respective owners. Searches ran independently without an account.
+Thumbnails come from nHentai.net. Some titles use the first page as their cover. Rights remain with the respective owners.
 
-The existing Windows captures predate 5.6.2. Mobile captures show 1.5.0 (6) on separate iOS and iPadOS 27.3 simulators using Simplified Chinese. The native app loaded its own search results and thumbnails.
+Windows 5.6.2 shows twelve selected titles at standard size and the first four in list view. The isolated library uses cached thumbnails. Offline counts do not reflect live popularity. Mobile captures show 1.5.0 (6) on separate iOS and iPadOS 27.3 simulators using Simplified Chinese. The native app loaded its own search results and thumbnails.
 
 ## 维护 / Maintenance
 

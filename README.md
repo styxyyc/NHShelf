@@ -14,17 +14,17 @@
 
 <p align="center"><strong>下载　<a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">安装包</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">免安装 ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>IPA 未签名，须自行重签后侧载。</p>
 
-[![Windows 和 iPad 访客搜索，iPhone 展示 METAL SHOT TRY 4 详情](docs/images/guest-devices.webp)](docs/images/guest-devices.webp)
+[![Windows 5.6.2 已选清单，标准大小下两排展示十二部作品](docs/images/guest-selected-grid.png)](docs/images/guest-selected-grid.png)
 
-<p align="center"><a href="docs/images/guest-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">界面图册</a></p>
+<p align="center"><a href="docs/images/guest-selected-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">界面图册</a></p>
 
-各端独立访问 nHentai.net 公开目录。截图仅展示标为 `non-h` 的搜索结果，部分作品以首页作封面。
+这 12 部作品使用来自 nHentai.net 的缓存缩略图，部分作品以首页作封面。[查看 Windows、iPad 和 iPhone 合影](docs/images/guest-devices.webp)。
 
 ## 看封面找书，切列表挑版本
 
-在 Windows 按 `Ctrl+K` 搜索。网格便于对照封面，列表能直接查看语言、页数和阅读入口。中键在新标签页打开作品，原来的搜索结果还在。
+在 Windows 按 `Ctrl+K` 搜索，勾选作品后打开「已选清单」。网格便于对照封面，列表能直接查看语言、页数和阅读入口。中键在新标签页打开作品，原来的搜索结果还在。
 
-![Windows 访客搜索的列表视图和开始阅读按钮](docs/images/guest-list.png)
+![Windows 已选清单的列表视图和开始阅读按钮](docs/images/guest-selected-list.png)
 
 ## 同一组作品，两种屏幕
 

@@ -14,17 +14,17 @@
 
 <p align="center"><strong>Download · <a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">Installer</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">Portable ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>Re-sign the unsigned IPA before sideloading.</p>
 
-[![Guest search on Windows and iPad with METAL SHOT TRY 4 on iPhone](docs/images/guest-devices.webp)](docs/images/guest-devices.webp)
+[![Windows 5.6.2 showing twelve selected titles at standard cover size](docs/images/guest-selected-grid.png)](docs/images/guest-selected-grid.png)
 
-<p align="center"><a href="docs/images/guest-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">Gallery</a></p>
+<p align="center"><a href="docs/images/guest-selected-grid.png">Windows</a>　·　<a href="docs/images/guest-ipad.webp">iPad</a>　·　<a href="docs/images/guest-detail.webp">iPhone</a>　·　<a href="docs/Gallery.md">Gallery</a></p>
 
-Each device browses nHentai.net independently. Only results tagged `non-h` are shown. Some titles display the first page as their cover.
+These twelve titles use cached thumbnails from nHentai.net. Some show the first page as the cover. [Compare Windows, iPad and iPhone](docs/images/guest-devices.webp).
 
 ## Scan the covers, then compare editions
 
-Press `Ctrl+K` on Windows to search. Switch from the cover grid to a list for language, page count and a reading shortcut. Middle-click to open a title in a new tab without losing your results.
+Press `Ctrl+K` on Windows to search, select titles, then open 已选清单 (Selected). Switch from the cover grid to a list for language, page count and a reading shortcut. Middle-click to open a title in a new tab without losing your results.
 
-![Windows guest search with the reading shortcut in list view](docs/images/guest-list.png)
+![Windows selection in list view with reading shortcuts](docs/images/guest-selected-list.png)
 
 ## One search on two screens
 
