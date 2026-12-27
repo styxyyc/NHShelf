@@ -1,0 +1,16 @@
+{
+  "app": {
+    "bundleName": "com.nhshelf.reader",
+    "vendor": "NHshelf",
+    "versionCode": 8,
+    "versionName": "1.4.0",
+    "icon": "$media:app_icon",
+    "alternateIcons": [
+      { "name": "spine", "icon": "$media:icon_spine" },
+      { "name": "turn", "icon": "$media:icon_turn" },
+      { "name": "stack", "icon": "$media:icon_stack" },
+      { "name": "bound", "icon": "$media:icon_bound" }
+    ],
+    "label": "$string:app_name"
+  }
+}

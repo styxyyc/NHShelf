@@ -1,0 +1,12 @@
+{"color":[
+  {"name":"launch_background","value":"#FAFAFA"},
+  {"name":"canvas","value":"#FFFFFF"},
+  {"name":"surface","value":"#FFFFFF"},
+  {"name":"soft","value":"#F0F0F2"},
+  {"name":"ink","value":"#151515"},
+  {"name":"muted","value":"#66666B"},
+  {"name":"dock","value":"#EAFFFFFF"},
+  {"name":"selection","value":"#10000000"},
+  {"name":"side","value":"#F3F3F4"},
+  {"name":"line","value":"#14000000"}
+]}

@@ -1,0 +1,6 @@
+{
+  "name": "libnhshelf.so",
+  "version": "1.0.0",
+  "description": "Offline translation for NHshelf",
+  "types": "./index.d.ts"
+}

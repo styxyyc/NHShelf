@@ -1,0 +1,6 @@
+{
+  "layered-image": {
+    "background": "$media:coral_base",
+    "foreground": "$media:mark_bound"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "nhshelf",
+  "version": "1.4.0",
+  "modelVersion": "26.0.0",
+  "description": "NHshelf HarmonyOS 原生阅读器",
+  "dependencies": {},
+  "devDependencies": {}
+}

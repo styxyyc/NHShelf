@@ -1,0 +1,9 @@
+*.so binary
+*.cbz binary
+*.gz binary
+*.bin binary
+entry/src/main/resources/rawfile/** -text
+tests/reference/** -text
+# Keep upstream licenses and large one-line benchmark fixtures byte-identical.
+entry/src/main/resources/rawfile/notice/** whitespace=-blank-at-eof
+tests/reference/NHShelf-Recs-5.4.2-iOS/benchmark/*.json -diff

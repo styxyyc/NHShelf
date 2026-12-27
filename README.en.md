@@ -7,18 +7,20 @@
 </p>
 
 <h1 align="center">NHShelf</h1>
-<p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone, iPad and Android phones.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a> · <a href="Android/README.md#english">Android source and build</a></p>
+<p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone, iPad, Android phones and HarmonyOS devices.</p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a> · <a href="Android/README.md#english">Android source and build</a> · <a href="HarmonyOS/README.md#english">HarmonyOS guide</a></p>
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
 
 <p align="center">
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
+  <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 11+ test APK"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
 </p>
-<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 11+ · Test APK.</p>
+<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 11+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
@@ -74,6 +76,9 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 | Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
 | iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
 | Android phones | [1.1.0 · Download APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
+| HarmonyOS 7 | [1.4.0 (8) · Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md) |
+
+The HarmonyOS build targets 7.0.0.130 on SCA-AL00 and MRDI-W10. Sign the HAP before installing. Both devices still need on-device testing.
 
 All apps use Simplified Chinese. The Android app requires Android 11 or later and opens to an empty bookshelf. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
 
@@ -139,6 +144,8 @@ Windows x64 · .NET 10 WPF · Windows SQLite · Rust · Go / esbuild. Follow the
 When [reporting an issue](https://github.com/styxyyc/NHShelf/issues/new/choose), try the demo first. Include the version, steps and expected result. [Privacy and security](SECURITY.md) · [Third-party components](docs/THIRD-PARTY.md)
 
 The Android app uses Kotlin, Jetpack Compose and SQLite. [Android project](Android/) · [Build instructions](Android/README.md#english)
+
+The native HarmonyOS app uses ArkTS and ArkUI with the Stage model. [Source](HarmonyOS/) · [Screenshots](HarmonyOS/docs/PREVIEWS.md)
 
 The iPhone and iPad app uses SwiftUI, UIKit and Apple SDKs. [Xcode project](iOS/NHShelf.xcodeproj) · [Mobile changes (Chinese)](iOS/Docs/1.5-阅读与书库.md)
 
