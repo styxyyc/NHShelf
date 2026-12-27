@@ -7,8 +7,8 @@
 </p>
 
 <h1 align="center">NHShelf</h1>
-<p align="center">在 Windows、iPhone 和 iPad 上读漫画。打开 CBZ 或图片 ZIP，从上次读到的那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a></p>
+<p align="center">在 Windows、iPhone、iPad 和 Android 手机上读漫画。打开 CBZ 或图片 ZIP，从上次读到的那一页继续。</p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a> · <a href="Android/README.md">Android 源码与构建</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
@@ -72,8 +72,9 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 | --- | --- | --- |
 | Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
 | iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
+| Android 手机 | [1.0.0 · 源码测试版](Android/) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
 
-应用界面均为简体中文。移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行。首次打开即为离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
+应用界面均为简体中文。Android 版支持 Android 8.0 及以上，首次打开进入空书架。Apple 移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行，首次打开进入离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
 
 **iPhone / iPad**　[1.5.0 (6) · 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
 
@@ -136,6 +137,8 @@ Windows x64 · .NET 10 WPF · Windows SQLite · Rust · Go / esbuild。准备好
 
 [报告问题](https://github.com/styxyyc/NHShelf/issues/new/choose)时请优先用演示书库复现。提供版本、操作步骤和预期结果即可。[隐私与安全反馈](SECURITY.md) · [第三方组件](docs/THIRD-PARTY.md)
 
-移动版使用 SwiftUI、UIKit 和系统 SDK。[Xcode 工程](iOS/NHShelf.xcodeproj) · [移动版更新记录](iOS/Docs/1.5-阅读与书库.md)
+Android 版使用 Kotlin、Jetpack Compose 和 SQLite。[Android 工程](Android/) · [构建与测试](Android/README.md#构建)
+
+iOS 与 iPadOS 版使用 SwiftUI、UIKit 和系统 SDK。[Xcode 工程](iOS/NHShelf.xcodeproj) · [移动版更新记录](iOS/Docs/1.5-阅读与书库.md)
 
 [CHANGELOG](CHANGELOG.md) · [主题与封面对照](docs/BUILD.md#gallery) · [Rust 组件声明](Native/NOTICE.md)

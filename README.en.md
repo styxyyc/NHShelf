@@ -7,8 +7,8 @@
 </p>
 
 <h1 align="center">NHShelf</h1>
-<p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone and iPad.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a></p>
+<p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone, iPad and Android phones.</p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a> · <a href="Android/README.md#english">Android source and build</a></p>
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
 
@@ -72,8 +72,9 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 | --- | --- | --- |
 | Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
 | iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
+| Android phones | [1.0.0 · Source preview](Android/) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
 
-Both apps use Simplified Chinese. The native app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
+All apps use Simplified Chinese. The Android app requires Android 8.0 or later and opens to an empty bookshelf. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
 
 **iPhone / iPad** · [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
 
@@ -136,6 +137,8 @@ Windows x64 · .NET 10 WPF · Windows SQLite · Rust · Go / esbuild. Follow the
 
 When [reporting an issue](https://github.com/styxyyc/NHShelf/issues/new/choose), try the demo first. Include the version, steps and expected result. [Privacy and security](SECURITY.md) · [Third-party components](docs/THIRD-PARTY.md)
 
-The mobile app uses SwiftUI, UIKit and Apple SDKs. [Xcode project](iOS/NHShelf.xcodeproj) · [Mobile changes (Chinese)](iOS/Docs/1.5-阅读与书库.md)
+The Android app uses Kotlin, Jetpack Compose and SQLite. [Android project](Android/) · [Build instructions](Android/README.md#english)
+
+The iPhone and iPad app uses SwiftUI, UIKit and Apple SDKs. [Xcode project](iOS/NHShelf.xcodeproj) · [Mobile changes (Chinese)](iOS/Docs/1.5-阅读与书库.md)
 
 [CHANGELOG](CHANGELOG.md) · [Windows themes](docs/BUILD.md#gallery) · [Rust notices](Native/NOTICE.md)
