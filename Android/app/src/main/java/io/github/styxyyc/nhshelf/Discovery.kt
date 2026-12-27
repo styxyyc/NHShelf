@@ -41,12 +41,12 @@ internal fun GuestNotice(enter: () -> Unit) {
 }
 
 @Composable
-internal fun Discovery(model: ShelfModel, detail: (String) -> Unit, read: (String, Int) -> Unit) {
+internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
     var text by rememberSaveable { mutableStateOf(model.searchTerm) }
     val focus = LocalFocusManager.current
     val grid = rememberLazyGridState()
     val listing = model.listing
-    val history = model.books.orEmpty().filter { it.online }.sortedByDescending { it.opened }
+    val history = model.visibleBooks.filter { it.online }.sortedByDescending { it.opened }
     fun submit(page: Int = 1, term: String = text) {
         focus.clearFocus()
         val value = term.trim()
@@ -63,7 +63,8 @@ internal fun Discovery(model: ShelfModel, detail: (String) -> Unit, read: (Strin
         focus.clearFocus()
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Header("发现", if (hasQuery && model.guest) { { model.clearSearch(); text = ""; focus.clearFocus() } } else null)
+        Header("发现", if (hasQuery && model.guest) { { model.clearSearch(); text = ""; focus.clearFocus() } } else null,
+            start = { PrivacyAction(model.privacy, privacy) })
         if (!model.guest) {
             GuestNotice(model::enableGuest)
             return@Column
@@ -99,7 +100,7 @@ internal fun Discovery(model: ShelfModel, detail: (String) -> Unit, read: (Strin
                         item(span = { GridItemSpan(maxLineSpan) }) { Section("最近读过", history.size) }
                         items(history, key = { it.id }) { book -> BookTile(model.images, book) { detail(book.id) } }
                     } else item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text("访客模式 · 在线阅读需要网络", color = tones.onSurfaceVariant, fontSize = 13.sp,
+                        Text(if (model.privacy.options.privateMode) "隐私模式 · 已隐藏最近阅读" else "访客模式 · 在线阅读需要网络", color = tones.onSurfaceVariant, fontSize = 13.sp,
                             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
                 } else {

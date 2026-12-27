@@ -35,10 +35,10 @@ import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun Home(model: ShelfModel, detail: (String) -> Unit, read: (String, Int) -> Unit) {
+internal fun Home(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
     var online by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    val tabs = rememberSaveableStateHolder()
+    val tabs = key(model.displaySession) { rememberSaveableStateHolder() }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), model::importFile)
     fun pick() {
         focus.clearFocus()
@@ -58,8 +58,8 @@ internal fun Home(model: ShelfModel, detail: (String) -> Unit, read: (String, In
                 }
                 model.books == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 else -> tabs.SaveableStateProvider(online) {
-                    if (online) Discovery(model, detail, read)
-                    else Shelf(model, ::pick, detail, read)
+                    if (online) Discovery(model, privacy, detail, read)
+                    else Shelf(model, privacy, ::pick, detail, read)
                 }
             }
         }
@@ -89,10 +89,11 @@ internal fun Home(model: ShelfModel, detail: (String) -> Unit, read: (String, In
 private val filters = listOf("全部", "在读", "未读", "已读完")
 
 @Composable
-private fun Shelf(model: ShelfModel, pick: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
+private fun Shelf(model: ShelfModel, privacy: () -> Unit, pick: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    val books = model.books.orEmpty().filterNot { it.online }
+    val hidden = model.privacy.options.privateMode
+    val books = model.visibleBooks.filterNot { it.online }
     val current = books.filter { it.inProgress }.sortedByDescending { it.opened }
     val shown = when (filter) {
         1 -> current
@@ -104,7 +105,7 @@ private fun Shelf(model: ShelfModel, pick: () -> Unit, detail: (String) -> Unit,
     val grid = rememberLazyGridState()
     BackHandler(query.isNotEmpty()) { query = ""; focus.clearFocus() }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Header("书架") {
+        Header("书架", start = { PrivacyAction(model.privacy, privacy) }) {
             RoundAction("导入作品", pick) { Icon(Icons.Default.Add, null, Modifier.size(25.dp)) }
         }
         if (books.isEmpty()) {
@@ -112,7 +113,10 @@ private fun Shelf(model: ShelfModel, pick: () -> Unit, detail: (String) -> Unit,
             return@Column
         }
         SearchBox(query, "搜索书架", { query = it; grid.requestScrollToItem(0) })
-        Row(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 4.dp).heightIn(min = 48.dp)
+        if (hidden) {
+            Text("隐私模式 · 本次阅读不保存进度", color = tones.primary, fontSize = 14.sp,
+                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
+        } else Row(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 4.dp).heightIn(min = 48.dp)
             .padding(vertical = 4.dp).background(tones.surfaceVariant, CircleShape).padding(3.dp)) {
             filters.forEachIndexed { index, title ->
                 val active = filter == index

@@ -22,19 +22,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, read: (Int) -> Unit) {
+internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, read: (Int, Opening) -> Unit) {
     val book = volume.book
     var all by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    val hidden = model.privacy.options.privateMode
+    val noHistory = model.privacy.options.skipHistory
+    val removable = !book.online || (!hidden && book.page > 0)
     val remove = if (book.online) "清除阅读记录" else "从书架移除"
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
         Header("", back) {
-            if (!book.online || book.page > 0) {
+            if (removable || !noHistory) {
                 RoundAction("更多操作", { menu = true }) { Icon(Icons.Default.MoreVert, null) }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    if (book.page > 0) DropdownMenuItem(text = { Text("从第一页阅读") }, onClick = { menu = false; read(1) })
-                    DropdownMenuItem(text = { Text(remove, color = tones.error) }, onClick = { menu = false; confirm = true })
+                    if (!noHistory) DropdownMenuItem(text = { Text("无痕阅读") }, leadingIcon = { PrivateIcon() },
+                        onClick = { menu = false; read(if (book.inProgress) book.page else 1, Opening.Private) })
+                    if (book.page > 0) DropdownMenuItem(text = { Text("从第一页阅读") },
+                        onClick = { menu = false; read(1, Opening.Normal) })
+                    if (removable) DropdownMenuItem(text = { Text(remove, color = tones.error) },
+                        onClick = { menu = false; confirm = true })
                 }
             }
         }
@@ -62,12 +69,14 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, read: 
                     Text("$source  ·  ${book.count} 页", fontSize = 14.sp, color = tones.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
                     val label = when {
+                        noHistory && book.inProgress -> "无痕阅读  ·  第 ${book.page} 页"
+                        noHistory -> "无痕阅读"
                         book.inProgress -> "继续阅读  ·  第 ${book.page} 页"
                         book.page == 0 -> "开始阅读"
                         else -> "重新阅读"
                     }
-                    Primary(label, { read(if (book.inProgress) book.page else 1) }, Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-                        OpenBook()
+                    Primary(label, { read(if (book.inProgress) book.page else 1, Opening.Normal) }, Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+                        if (noHistory) PrivateIcon() else OpenBook()
                         Spacer(Modifier.width(10.dp))
                     }
                     if (book.page > 0) {
@@ -78,14 +87,14 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, read: 
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Section("选页阅读")
+                    Section("选页试读")
                     if (book.count > 6) TextButton({ all = !all }) { Text(if (all) "收起" else "展开全部") }
                 }
             }
             items(if (all) book.count else minOf(6, book.count)) { index ->
                 val shape = RoundedCornerShape(9.dp)
                 Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(shape)
-                    .clickable { read(index + 1) }.actionLabel("从第 ${index + 1} 页阅读")) {
+                    .clickable { read(index + 1, Opening.Preview) }.actionLabel("试读第 ${index + 1} 页")) {
                     Poster(model.images, volume, Modifier.fillMaxSize(), index, Artwork.Preview, 9)
                     Text((index + 1).toString(), color = Color.White, fontSize = 12.sp,
                         modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)

@@ -124,7 +124,7 @@ internal class Catalog(private val cacheDir: File) {
             connection.useCaches = false
             connection.connectTimeout = 12_000
             connection.readTimeout = 18_000
-            connection.setRequestProperty("User-Agent", "NHShelf/1.0 (native Android reader)")
+            connection.setRequestProperty("User-Agent", "NHShelf/1.1 (native Android reader)")
             connection.setRequestProperty("Accept", if (api) "application/json" else "image/*")
             when (val status = connection.responseCode) {
                 200 -> Unit

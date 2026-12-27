@@ -17,7 +17,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
 </p>
-<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.</p>
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk"><b>Android 11+ · Download test APK</b></a><br>Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.</p>
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
@@ -72,9 +72,9 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 | --- | --- | --- |
 | Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
 | iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
-| Android phones | [1.0.0 · Source preview](Android/) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
+| Android phones | [1.1.0 · Download APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
 
-All apps use Simplified Chinese. The Android app requires Android 8.0 or later and opens to an empty bookshelf. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
+All apps use Simplified Chinese. The Android app requires Android 11 or later and opens to an empty bookshelf. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
 
 **iPhone / iPad** · [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
 

@@ -1,6 +1,15 @@
 package io.github.styxyyc.nhshelf
 
 import android.os.Bundle
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.core.view.doOnPreDraw
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,11 +33,26 @@ import kotlinx.coroutines.flow.collectLatest
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<ShelfModel>()
+    private val authentication = DeviceAuth(this) { model.privacy }
+    private var curtain: View? = null
+    private var leavingPrivate = false
+    private var foreground = false
+    private var renderedLock = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        protectWindow(model.privacy.coverWindow, model.privacy.sensitive || model.privacy.locked)
         setContent {
+            val privacy = model.privacy
+            val cover = privacy.coverWindow
+            val secure = privacy.sensitive || privacy.locked
+            val locked = privacy.locked
+            SideEffect {
+                protectWindow(cover, secure)
+                renderedLock = locked
+                if (foreground && locked == privacy.locked) curtain?.visibility = View.GONE
+            }
             val colors = if (isSystemInDarkTheme()) darkColorScheme(
                 primary = Color(0xFFFF89A3), onPrimary = Color(0xFF50001B),
                 background = Color(0xFF101012), surface = Color(0xFF1D1D21),
@@ -42,8 +66,82 @@ class MainActivity : ComponentActivity() {
                 surfaceVariant = Color(0xFFF3F3F6), outlineVariant = Color(0xFFE7E6EB),
                 primaryContainer = Color(0xFFFFEEF2), onPrimaryContainer = Berry
             )
-            MaterialTheme(colorScheme = colors) { App(model) }
+            MaterialTheme(colorScheme = colors) {
+                val content = rememberSaveableStateHolder()
+                if (locked) {
+                    LockScreen(privacy, { authentication.request(AuthAction.Unlock) }, { moveTaskToBack(true) })
+                } else {
+                    content.SaveableStateProvider("library") { App(model, authentication::request) }
+                }
+            }
         }
+    }
+
+    private fun protectWindow(cover: Boolean, secure: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!cover)
+        val flag = WindowManager.LayoutParams.FLAG_SECURE
+        if (secure || (Build.VERSION.SDK_INT < 33 && cover)) window.addFlags(flag)
+        else window.clearFlags(flag)
+    }
+
+    // The overview can take the top position without pausing or stopping the activity.
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (isTopResumedActivity) returnToLibrary() else leaveLibrary()
+    }
+
+    private fun returnToLibrary() {
+        foreground = true
+        leavingPrivate = false
+        val privacy = model.privacy
+        privacy.enter()
+        // Keep the native cover over the old frame until the restored or locked UI is ready.
+        window.decorView.doOnPreDraw {
+            if (foreground && renderedLock == privacy.locked) curtain?.visibility = View.GONE
+        }
+        window.decorView.invalidate()
+        if (privacy.locked && privacy.autoPrompt) authentication.request(AuthAction.Unlock)
+    }
+
+    private fun leaveLibrary() {
+        if (!foreground) return
+        foreground = false
+        leavingPrivate = model.privacy.sensitive
+        if (model.privacy.coverWindow) {
+            if (curtain == null) {
+                val host = window.decorView as ViewGroup
+                val size = (74 * resources.displayMetrics.density).toInt()
+                val sheet = FrameLayout(this).apply {
+                    val day = (resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
+                    setBackgroundColor(if (day) 0xFFFAF9FB.toInt() else 0xFF141416.toInt())
+                    isClickable = true
+                    addView(ImageView(this@MainActivity).apply { setImageResource(R.drawable.ic_launcher) },
+                        FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+                }
+                host.addView(sheet, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                curtain = sheet
+            }
+            curtain?.visibility = View.VISIBLE
+        }
+        if (!isChangingConfigurations) model.privacy.leave()
+    }
+
+    override fun onPause() {
+        leaveLibrary()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        // Never put an incognito book ID, page number or private query in the recents task state.
+        // A lock screen may still hold an incognito reader in the in-memory navigation state.
+        val sensitive = leavingPrivate || model.privacy.sensitive || model.privacy.locked
+        super.onSaveInstanceState(if (sensitive && !isChangingConfigurations) Bundle() else outState)
+    }
+
+    override fun onDestroy() {
+        authentication.close()
+        super.onDestroy()
     }
 
     override fun onTrimMemory(level: Int) {
@@ -53,7 +151,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(model: ShelfModel) {
+private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
     val nav = rememberNavController()
     val notices = remember { SnackbarHostState() }
     val importing by model.importing.collectAsStateWithLifecycle()
@@ -63,25 +161,38 @@ private fun App(model: ShelfModel) {
     fun back() {
         if (nav.previousBackStackEntry != null) nav.popBackStack()
     }
-    fun read(id: String, page: Int) {
-        nav.navigate("reader/$id/$page") { launchSingleTop = true }
+    fun read(id: String, page: Int, opening: Opening = Opening.Normal) {
+        nav.navigate("reader/$id/$page/${opening.name}") { launchSingleTop = true }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             NavHost(navController = nav, startDestination = "shelf") {
                 composable("shelf") {
-                    Home(model, { id -> nav.navigate("detail/$id") { launchSingleTop = true } }, ::read)
+                    Home(model, { nav.navigate("privacy") { launchSingleTop = true } },
+                        { id -> nav.navigate("detail/$id") { launchSingleTop = true } }, { id, page -> read(id, page) })
+                }
+                composable("privacy") {
+                    PrivacyScreen(model, ::back, auth)
                 }
                 composable("detail/{key}") { entry ->
                     BookContent(model, entry.arguments!!.getString("key")!!, ::back) { volume ->
-                        Details(model, volume, ::back) { page -> read(volume.book.id, page) }
+                        Details(model, volume, ::back) { page, opening -> read(volume.book.id, page, opening) }
                     }
                 }
-                composable("reader/{key}/{page}", arguments = listOf(
+                composable("reader/{key}/{page}/{opening}", arguments = listOf(
                     navArgument("page") { type = NavType.IntType }
                 )) { entry ->
+                    val opening = Opening.valueOf(entry.arguments!!.getString("opening")!!)
+                    val incognito = opening == Opening.Private || model.privacy.options.skipHistory
+                    DisposableEffect(incognito) {
+                        model.privacy.privateReader = incognito
+                        onDispose {
+                            model.privacy.privateReader = false
+                            if (incognito) model.images.clear()
+                        }
+                    }
                     BookContent(model, entry.arguments!!.getString("key")!!, ::back) { volume ->
-                        Reader(model, volume, entry.arguments!!.getInt("page"), ::back)
+                        Reader(model, volume, entry.arguments!!.getInt("page"), opening, incognito, ::back)
                     }
                 }
             }
@@ -104,7 +215,7 @@ private fun App(model: ShelfModel) {
 private fun BookContent(
     model: ShelfModel, id: String, back: () -> Unit, content: @Composable (Volume) -> Unit
 ) {
-    val existing = model.books?.firstOrNull { it.id == id }
+    val existing = model.visibleBooks.firstOrNull { it.id == id }
     var volume by remember(id) { mutableStateOf<Volume?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }

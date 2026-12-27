@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +22,23 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
     private val library = Library(app)
     private val catalog = Catalog(app.cacheDir)
     val images = Images(library, catalog)
+    val privacy = Privacy(app)
+    val visibleBooks: List<Book>
+        get() = if (!privacy.options.privateMode) books.orEmpty() else
+            books.orEmpty().filterNot { it.online }.map { it.copy(page = 0, opened = 0) }
+    var displaySession by mutableIntStateOf(0)
+        private set
+
+    fun setPrivacy(options: PrivacyOptions) {
+        val changed = options.privateMode != privacy.options.privateMode
+        privacy.preferences(options)
+        if (changed) {
+            clearSearch()
+            images.clear()
+            loaded = null
+            displaySession++
+        }
+    }
     private val writer = Dispatchers.IO.limitedParallelism(1)
     private val channel = Channel<String>(Channel.BUFFERED)
     val notices = channel.receiveAsFlow()
@@ -81,7 +99,8 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 books = listOf(book) + books.orEmpty()
-                notify("已导入《${book.title}》 · ${book.count} 页")
+                notify(if (privacy.options.redactNotices) "已导入作品 · ${book.count} 页"
+                    else "已导入《${book.title}》 · ${book.count} 页")
             } catch (_: CancellationException) {
                 // The file might have been committed immediately before cancellation.
                 val previous = books.orEmpty().map { it.id }.toSet()
@@ -104,6 +123,7 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
     fun cancelImport() { importJob?.cancel() }
 
     fun record(book: Book, page: Int) {
+        if (privacy.options.skipHistory || privacy.privateReader || privacy.locked) return
         val value = book.copy(page = page.coerceIn(1, book.count), opened = System.currentTimeMillis())
         val previous = books.orEmpty()
         books = if (previous.any { it.id == value.id })
@@ -166,7 +186,7 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun volume(id: String): Volume {
-        val saved = books.orEmpty().firstOrNull { it.id == id }
+        val saved = visibleBooks.firstOrNull { it.id == id }
         if (!id.startsWith("site-")) return Volume(saved ?: problem("在本机找不到这本书"))
         if (!guest) problem("请先进入在线目录")
         val result = loaded?.takeIf { it.book.id == id }

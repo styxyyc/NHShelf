@@ -52,9 +52,17 @@ internal class Images(private val library: Library, private val catalog: Catalog
     private val remotes = Semaphore(3)
     private val locks = List(37) { Mutex() }
 
-    fun clear() = cache.evictAll()
+    private val generation = java.util.concurrent.atomic.AtomicLong()
+
+    fun clear() {
+        synchronized(cache) {
+            generation.incrementAndGet()
+            cache.evictAll()
+        }
+    }
 
     suspend fun get(volume: Volume, index: Int, kind: Artwork): Bitmap = withContext(Dispatchers.IO) {
+        val ticket = generation.get()
         val book = volume.book
         val remote = volume.pages.getOrNull(index)
         val isPoster = kind == Artwork.Hero || kind == Artwork.Cover
@@ -91,7 +99,9 @@ internal class Images(private val library: Library, private val catalog: Catalog
                 problem("内存不足，请关闭其他应用后重试")
             }
             currentCoroutineContext().ensureActive()
-            cache.put(key, bitmap)
+            synchronized(cache) {
+                if (ticket == generation.get()) cache.put(key, bitmap)
+            }
             bitmap
         }
     }

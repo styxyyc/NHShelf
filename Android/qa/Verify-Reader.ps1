@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Use a portrait test emulator, offline, with only a fresh Pages-100.cbz on the shelf.
-# This test changes that sample's progress and twice force-stops the debug app.
+# This test changes that sample's progress and force-stops the debug app.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string]$Serial,
@@ -54,13 +54,13 @@ function Confirm-VisiblePage([int]$Number, [string]$Prefix = 'page') {
     Confirm-PageNumber (Read-Screen "$Prefix-$Number") $Number
 }
 
-function Set-Page([int]$Number) {
+function Set-Page([int]$Number, [string]$Prefix = 'page') {
     Select-Control '跳页'
     Invoke-TestDevice shell input text $Number
     Start-Sleep -Milliseconds 140
     Invoke-TestDevice shell input keyevent ENTER
     Start-Sleep -Milliseconds 830
-    Confirm-VisiblePage $Number
+    Confirm-VisiblePage $Number $Prefix
 }
 
 function Show-NextPage([int]$Expected) {
@@ -78,7 +78,7 @@ function Start-ReaderTestApp {
     Start-Sleep -Milliseconds 830
 }
 
-function Confirm-OfflineResume([int]$Number) {
+function Confirm-OfflineResume([int]$Number, [string]$Suffix = '') {
     $previous = Invoke-TestDevice shell pidof $package
     Invoke-TestDevice shell am force-stop $package
     $network = Invoke-TestDevice shell dumpsys connectivity | Select-String 'Active default network: none'
@@ -88,9 +88,9 @@ function Confirm-OfflineResume([int]$Number) {
     $next = Invoke-TestDevice shell pidof $package
     if (!$next -or $next -eq $previous) { throw 'Expected a fresh process' }
     "PID $previous -> $next"
-    Read-Screen "shelf-$Number" | Out-Null
+    Read-Screen "shelf$Suffix-$Number" | Out-Null
     Select-Control "第 $Number 页 · 共 100 页"
-    Confirm-VisiblePage $Number 'restored'
+    Confirm-VisiblePage $Number "restored$Suffix"
 }
 
 if ((Invoke-TestDevice shell getprop ro.kernel.qemu) -ne '1') { throw 'Use a dedicated emulator' }
@@ -107,11 +107,17 @@ Show-NextPage 2
 Set-Page 10
 Set-Page 100
 Set-Page 68
+Select-Control '从此页继续'
 Invoke-TestDevice shell input keyevent BACK
 Start-Sleep -Milliseconds 550
 Invoke-TestDevice shell input keyevent BACK
 Start-Sleep -Milliseconds 550
 Confirm-OfflineResume 68
+Set-Page 5 'look'
+Select-Control '返回第 68 页'
+Confirm-VisiblePage 68 'back'
+Set-Page 5 'unconfirmed'
+Confirm-OfflineResume 68 '-after-look'
 Set-Page 5
 Show-NextPage 6
 Confirm-OfflineResume 6

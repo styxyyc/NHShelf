@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,18 +53,58 @@ import kotlin.math.roundToInt
 
 private val ToolBackground = Color(0xE62A292C)
 
+private val VisitSaver = Saver<ReadingVisit, IntArray>(
+    save = { intArrayOf(it.page, if (it.preview) 1 else 0, it.anchor ?: 0) },
+    restore = { ReadingVisit(it[0], it[1] == 1, it[2].takeIf { n -> n > 0 }) }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> Unit) {
+internal fun Reader(
+    model: ShelfModel, volume: Volume, start: Int, opening: Opening, incognito: Boolean, exit: () -> Unit
+) {
     val book = volume.book
-    val pager = rememberPagerState(initialPage = start.coerceIn(1, book.count) - 1) { book.count }
+    var visit by rememberSaveable(book.id, stateSaver = VisitSaver) {
+        mutableStateOf(ReadingVisit(start.coerceIn(1, book.count), opening == Opening.Preview))
+    }
+    val pager = rememberPagerState(initialPage = visit.page.coerceIn(1, book.count) - 1) { book.count }
+    var decoded by remember { mutableStateOf<Int?>(null) }
+    var recorded by rememberSaveable(book.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var controls by rememberSaveable { mutableStateOf(true) }
     var jumping by rememberSaveable { mutableStateOf(false) }
     var slider by remember { mutableStateOf<Float?>(null) }
     val page = pager.settledPage + 1
     val selected = slider?.roundToInt() ?: page
+    val ready = decoded == page && visit.page == page && !pager.isScrollInProgress
+    val temporary = visit.preview || visit.anchor != null
+    // A seek updates the visit before requesting a remeasure. Only a different settled
+    // page is a turn. Never let an offscreen page or a stale decode commit a jump.
+    LaunchedEffect(page) {
+        if (page != visit.page) visit = visit.turn(page)
+    }
+    LaunchedEffect(page, ready, visit, incognito) {
+        if (ready && visit.canRecord(decoded, incognito) && recorded != page) {
+            model.record(book, page)
+            recorded = page
+        }
+    }
     val zoom = remember(page) { Zoom() }
+    val activeZoom by rememberUpdatedState(zoom)
+    fun navigate(next: ReadingVisit) {
+        if (next.page !in 1..book.count) return
+        activeZoom.reset()
+        slider = null
+        visit = next
+        // A slider gesture can retain its initial callback until release. Always read
+        // the pager itself here, including when dragging back to the starting page.
+        if (pager.settledPage + 1 != next.page || pager.isScrollInProgress) {
+            pager.requestScrollToPage(next.page - 1)
+        }
+    }
+    fun seek(n: Int) {
+        if (n in 1..book.count) navigate(visit.seek(n))
+    }
     fun go(n: Int) {
         if (n !in 1..book.count) return
         zoom.reset()
@@ -81,7 +122,8 @@ internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> U
             userScrollEnabled = zoom.scale <= 1f, key = { it }
         ) { index ->
             val active = pager.settledPage == index
-            PageSurface(model, volume, index, active, if (active) zoom else remember(index) { Zoom() }) { fraction ->
+            PageSurface(model, volume, index, active, if (active) zoom else remember(index) { Zoom() },
+                { decoded = it }) { fraction ->
                 when {
                     zoom.scale > 1f -> controls = !controls
                     fraction < .23f && page > 1 -> go(page - 1)
@@ -93,7 +135,7 @@ internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> U
         if (controls) {
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(114.dp)
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(.6f), Color.Transparent))))
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(226.dp)
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (temporary) 305.dp else 226.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.74f)))))
             // Three-button navigation follows the system theme on some launchers.
             // Gesture navigation has no bottom tappable elements and keeps the black canvas.
@@ -102,14 +144,23 @@ internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> U
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()
                 .displayCutoutPadding().padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundAction("退出阅读", exit, background = ToolBackground, tint = Color.White) {
+                RoundAction(if (visit.preview) "退出试读" else "退出阅读", exit, background = ToolBackground, tint = Color.White) {
                     Icon(Icons.Default.Close, null)
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(book.title, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 15.sp,
-                        modifier = Modifier.background(Color.Black.copy(alpha = .58f), CircleShape)
-                            .padding(horizontal = 12.dp, vertical = 6.dp))
+                    Row(Modifier.background(Color.Black.copy(alpha = .68f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (incognito) PrivateIcon(Color.White)
+                        Text(when {
+                            incognito && visit.preview -> "无痕试读"
+                            incognito -> "无痕阅读"
+                            visit.preview -> "试读 · ${book.title}"
+                            else -> book.title
+                        }, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 15.sp)
+                    }
                 }
                 RoundAction(if (zoom.scale > 1f) "恢复原比例" else "放大",
                     { zoom.toggle() }, background = ToolBackground, tint = Color.White) {
@@ -121,13 +172,16 @@ internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> U
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
+                if (temporary) {
+                    VisitActions(visit, incognito, ready, { navigate(visit.resume()) }, { navigate(visit.confirm()) })
+                }
                 if (book.count > 1) {
                     if (!book.online || volume.pages.getOrNull(page - 1)?.thumb != null) {
-                        Filmstrip(model.images, volume, selected, ::go)
+                        Filmstrip(model.images, volume, selected, ::seek)
                     }
                     Slider(
                         value = slider ?: page.toFloat(), onValueChange = { slider = it },
-                        onValueChangeFinished = { slider?.roundToInt()?.let(::go) },
+                        onValueChangeFinished = { slider?.roundToInt()?.let(::seek) },
                         valueRange = 1f..book.count.toFloat(),
                         thumb = {
                             Box(Modifier.width(17.dp).height(48.dp), contentAlignment = Alignment.Center) {
@@ -166,7 +220,40 @@ internal fun Reader(model: ShelfModel, volume: Volume, start: Int, exit: () -> U
             }
         }
     }
-    if (jumping) JumpDialog(page, book.count, { jumping = false }) { jumping = false; go(it) }
+    if (jumping) JumpDialog(page, book.count, { jumping = false }) { jumping = false; seek(it) }
+}
+
+@Composable
+private fun VisitActions(
+    visit: ReadingVisit, incognito: Boolean, ready: Boolean, back: () -> Unit, accept: () -> Unit
+) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (visit.anchor != null) {
+            Button(back, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = ToolBackground, contentColor = Color.White),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 7.dp)) {
+                Chevron(false, Color.White)
+                Text("返回第 ${visit.anchor} 页", fontSize = 14.sp, textAlign = TextAlign.Center)
+            }
+        }
+        val label = when {
+            visit.preview && incognito -> "从此页无痕阅读"
+            visit.preview -> "从此页开始阅读"
+            incognito -> "留在此页"
+            else -> "从此页继续"
+        }
+        Button(accept, modifier = Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready,
+            colors = ButtonDefaults.buttonColors(containerColor = Berry, contentColor = Color.White,
+                disabledContainerColor = ToolBackground, disabledContentColor = Color.LightGray),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)) {
+            if (visit.preview) {
+                OpenBook(Color.White)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        }
+    }
 }
 
 @Composable
@@ -179,8 +266,8 @@ private fun ReaderBars(visible: Boolean) {
     }
     DisposableEffect(controller, useLightNavigation) {
         val window = (view.context as Activity).window
-        val contrast = if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced else false
-        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        val contrast = window.isNavigationBarContrastEnforced
+        window.isNavigationBarContrastEnforced = false
         val previous = controller.systemBarsBehavior
         val lightStatus = controller.isAppearanceLightStatusBars
         val lightNavigation = controller.isAppearanceLightNavigationBars
@@ -192,7 +279,7 @@ private fun ReaderBars(visible: Boolean) {
             controller.isAppearanceLightStatusBars = lightStatus
             controller.isAppearanceLightNavigationBars = lightNavigation
             controller.systemBarsBehavior = previous
-            if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = contrast
+            window.isNavigationBarContrastEnforced = contrast
         }
     }
     LaunchedEffect(visible) {
@@ -214,14 +301,15 @@ private fun ZoomIcon(enlarged: Boolean) {
 
 @Composable
 private fun PageSurface(
-    model: ShelfModel, volume: Volume, index: Int, active: Boolean, zoom: Zoom, tap: (Float) -> Unit
+    model: ShelfModel, volume: Volume, index: Int, active: Boolean, zoom: Zoom,
+    displayed: (Int?) -> Unit, tap: (Float) -> Unit
 ) {
     var retry by remember { mutableIntStateOf(0) }
     val state = picture(model.images, volume, index, Artwork.Reader, retry)
     val currentTap by rememberUpdatedState(tap)
     // Offscreen pages are prefetched by HorizontalPager. Only record a displayed, decoded page.
     LaunchedEffect(active, state.bitmap) {
-        if (active && state.bitmap != null) model.record(volume.book, index + 1)
+        if (active) displayed(if (state.bitmap != null) index + 1 else null)
     }
     val bitmap = state.bitmap
     Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape)

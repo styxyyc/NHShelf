@@ -42,11 +42,14 @@ internal val tones @Composable get() = MaterialTheme.colorScheme
 
 @Composable
 internal fun Header(
-    title: String, back: (() -> Unit)? = null, end: @Composable () -> Unit = {}
+    title: String, back: (() -> Unit)? = null, start: (@Composable () -> Unit)? = null,
+    end: @Composable () -> Unit = {}
 ) {
     Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
         if (back != null) {
             RoundAction("返回", back, Modifier.align(Alignment.CenterStart)) { Chevron(false) }
+        } else if (start != null) {
+            Box(Modifier.align(Alignment.CenterStart)) { start() }
         }
         Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.padding(horizontal = 54.dp), overflow = TextOverflow.Ellipsis)

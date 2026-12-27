@@ -17,7 +17,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="下载 Windows x64 免安装 ZIP"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
 </p>
-<p align="center">Windows x64 · EXE 安装版或 ZIP 免安装版<br>iOS / iPadOS 27+ · IPA 未签名，须自行重签后侧载。</p>
+<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk"><b>Android 11+ · 下载测试版 APK</b></a><br>Windows x64 · EXE 安装版或 ZIP 免安装版<br>iOS / iPadOS 27+ · IPA 未签名，须自行重签后侧载。</p>
 
 [![Windows 最新上架、iPad 横屏探索和 iPhone 作品详情](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
@@ -72,9 +72,9 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 | --- | --- | --- |
 | Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
 | iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
-| Android 手机 | [1.0.0 · 源码测试版](Android/) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
+| Android 手机 | [1.1.0 · 下载 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
 
-应用界面均为简体中文。Android 版支持 Android 8.0 及以上，首次打开进入空书架。Apple 移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行，首次打开进入离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
+应用界面均为简体中文。Android 版支持 Android 11 及以上，首次打开进入空书架。Apple 移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行，首次打开进入离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
 
 **iPhone / iPad**　[1.5.0 (6) · 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
 
