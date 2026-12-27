@@ -153,7 +153,7 @@ internal fun SearchBox(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); submit() }),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .background(tones.surface, CircleShape).border(1.dp, tones.outlineVariant, CircleShape),
+            .background(tones.surfaceVariant, RoundedCornerShape(16.dp)),
         decorationBox = { input ->
             Row(Modifier.padding(start = 14.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Search, null, tint = tones.onSurfaceVariant)
@@ -215,7 +215,11 @@ internal fun Poster(
     radius: Int = 10, scale: ContentScale = ContentScale.Crop
 ) {
     val shape = RoundedCornerShape(radius.dp)
-    val photo = picture(images, volume, index, kind)
+    val cover = volume.book.notes.coverPage
+    val custom = cover in 1..volume.book.count && kind in setOf(Artwork.Cover, Artwork.Hero) &&
+        (!volume.book.online || volume.pages.isNotEmpty())
+    val photo = if (custom) picture(images,volume,cover-1,if(kind == Artwork.Hero) Artwork.Reader else Artwork.Preview)
+        else picture(images, volume, index, kind)
     Box(modifier.clip(shape).background(tones.surfaceVariant)
         .border(.7.dp, tones.onSurface.copy(alpha = .075f), shape),
         contentAlignment = Alignment.Center) {

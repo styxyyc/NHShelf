@@ -1,6 +1,5 @@
 package io.github.styxyyc.nhshelf
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -188,8 +187,7 @@ internal fun PrivacyScreen(model: ShelfModel, back: () -> Unit, request: (AuthAc
                     model.setPrivacy(options.copy(cover = it))
                 }
             }
-            Note("应用锁使用系统身份验证，每次重新启动都需解锁。开启应用锁或隐私模式后，最近任务中始终隐藏书库。" +
-                if (Build.VERSION.SDK_INT < 33) "当前系统开启遮盖时也会限制截屏和投屏。" else "")
+            Note("应用锁使用系统身份验证，每次重新启动都需解锁。开启应用锁或隐私模式后，最近任务中始终隐藏书库。")
             Note("应用锁只限制进入应用，不加密文件管理器中的原件。无痕阅读时会限制截屏和投屏。")
         }
     }

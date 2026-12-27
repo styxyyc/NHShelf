@@ -23,6 +23,7 @@ internal class Privacy(context: Context) {
     var locked by mutableStateOf(options.lockedOnLaunch)
         private set
     var privateReader by mutableStateOf(false)
+    var credentials by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
         private set
     var checking by mutableStateOf(false)
@@ -36,8 +37,8 @@ internal class Privacy(context: Context) {
         if (initial.privateMode != options.privateMode) store.edit().putBoolean("private", false).apply()
     }
 
-    val sensitive get() = privateReader || options.privateMode
-    val coverWindow get() = options.effectiveCover || privateReader || locked
+    val sensitive get() = privateReader || options.privateMode || credentials
+    val coverWindow get() = options.effectiveCover || privateReader || credentials || locked
 
     fun preferences(value: PrivacyOptions) {
         // Only a successful OS challenge may toggle the lock.

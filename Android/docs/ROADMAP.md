@@ -2,22 +2,23 @@
 
 以 [iOS 1.5.0 构建 6](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/README.md) 为对照。原始差异有 40 组，[1.0 基线](https://github.com/styxyyc/NHShelf/blob/72558fa642e2dbff67ad6f5c16af7028858d9ba9/Android/docs/ROADMAP.md)保留全部差异与源码依据。Android 本阶段只做 P0、P1、P2 共 33 组，按依赖和使用频率排序。
 
-**1.1.0 完成 01–04，剩 29 组。** 下一项是本地备份和恢复，再做书架整理、日常阅读与搜索。最低版本为 Android 11。下文“完成”表示主流程已在 Android 实现，不代表所有平台细节都相同。
+**Android 1.2.0 面向 Android 14 及以上手机。** 1.0 与 iPhone 对照有 25 组缺失、15 组部分可用。本轮选定 33 组，1.1 已完成 01–04，1.2 补齐 05–33 的主要操作。27–30 已接入账号及下载逻辑，受保护的站点接口仍待使用真实账号验证。
 
-| 顺序 | 完成 | 仍缺失 | 部分可用 | 范围 |
-| --- | ---: | ---: | ---: | --- |
-| P0 | 4 | 1 | 0 | 试读、回看、隐私、应用锁、备份与恢复 |
-| P1 | 0 | 8 | 8 | 书架、书签、阅读设置、条漫、发现 |
-| P2 | 0 | 8 | 4 | 文件来源、账号、下载、双页和版本管理 |
-| **合计** | **4** | **17** | **12** | **33 组** |
+| 优先级 | 1.0 缺失 | 1.0 部分 | 1.2 已实现 | 其中待账号实测 | 范围 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| P0 | 3 | 2 | 5 | 0 | 进度、试读、回看、隐私、备份恢复 |
+| P1 | 8 | 8 | 16 | 0 | 书架、书单、阅读器、发现 |
+| P2 | 8 | 4 | 12 | 4 | 文件、账号和离线、双页、版本管理 |
+| **合计** | **19** | **14** | **33** | **4** | 手机主要操作 |
 
 P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。跨端同步、推荐探索、离线演示、完整设置检索和个性化也不在本轮范围。
 
 ## 统计范围
 
-- 对照 [iPhone 使用指南](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/Docs/GUIDE.zh-CN.md)、[1.5 阅读与书库说明](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/Docs/1.5-阅读与书库.md)及表内 Swift 源码，基准提交为 [2e396c6](https://github.com/styxyyc/NHShelf/commit/2e396c675be1709a78eb8f0dbaa56204588d239e)。Android 侧基于源码、单元测试和 Android 11、15 模拟器记录。没有在 iPhone 真机上复测。
-- 每行代表一组可以单独验收的用户操作。**缺失**表示当前没有该能力，**部分**表示已有入口或基础行为，仍缺表中能力。同一操作在多处的入口只算一次。统计只列差距，无法据此换算整个应用的完成百分比。
-- 已跑通的主流程包括 CBZ 和图片 ZIP 导入、自然排序、本机离线阅读、独立续读进度、单页滑动和缩放、书名搜索，以及在线访客搜索、详情和阅读。在线测试要求可用网络。下表只统计这些流程中还欠缺的部分。
+- 对照 [iPhone 使用指南](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/Docs/GUIDE.zh-CN.md)、[1.5 阅读与书库说明](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/Docs/1.5-阅读与书库.md)及表内 Swift 源码，基准提交为 [2e396c6](https://github.com/styxyyc/NHShelf/commit/2e396c675be1709a78eb8f0dbaa56204588d239e)。Android 侧核对源码、单元测试与 Android 14、15 模拟器的运行结果。没有在 iPhone 真机上复测。
+- 每行代表一组独立的用户操作。“已实现”统计 Android 工程中可使用的主要流程。同一操作在多个界面的入口只算一次，功能组数不能换算成全平台完成百分比。
+- **待账号实测** 的 4 组均已编码。测试使用临时账号及模拟响应，检查本地凭据、数据隔离、收藏确认、离线中断与修复、导出再导入。未用真实密钥登录、写入网站收藏或领取下载授权。
+- 公开接口按访客身份验证。1.2 已测试标签、榜单返回格式、空搜索、筛选和关注。前版验证了在线作品搜索、详情和翻页。访问仍取决于手机网络和站点授权。
 - 范围限手机。iPad 专用分栏和窗口、Apple 签名和系统框架、Windows 局域网浏览器配对都未计入。Android 可以选用本平台的等效实现。
 
 ## 按依赖展开的开发顺序
@@ -26,13 +27,13 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 先区分正式阅读、试读、临时跳看和无痕，再改所有写进度的入口。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 01 | 详情试读 | 完成 | 详情试读保留原有进度，支持从当前页转为正式阅读。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L288) |
-| 02 | 跨页回看 | 完成 | 跳页、进度条和缩略图共用回看位置，确认或接着翻页后写入。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L315) |
-| 03 | 无痕与记录开关 | 完成 | 支持单次无痕、全局隐私、暂停记录、退出后恢复原进度。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L155) |
-| 04 | 应用锁和后台遮盖 | 完成 | 支持系统身份验证、最近任务遮盖、离开后重锁和隐藏提示中的书名。 | [PrivacyAccess](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/PrivacyAccess.swift) |
-| 05 | 本地备份与恢复 | 缺失 | 先能导出、验证并预览恢复进度和导入副本。再做增量自动备份、加密记录和恢复码。 | [BackupSheet](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/BackupSheet.swift) |
+| 01 | 详情试读 | 已实现 | 详情缩略图默认试读，仅确认继续时变更正式进度。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L288) |
+| 02 | 跨页回看 | 已实现 | 跳页、拖动进度条和缩略图共用一个返回位置，确认继续或接着翻页后写入。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L315) |
+| 03 | 无痕与记录开关 | 已实现 | 支持单次无痕、全局隐私和暂停记录，退出后恢复原进度。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L155) |
+| 04 | 应用锁和后台遮盖 | 已实现 | 使用系统身份验证，可设重锁延迟、后台遮盖和隐藏书名。 | [PrivacyAccess](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/PrivacyAccess.swift) |
+| 05 | 本地备份与恢复 | 已实现 | 可导出 ZIP，预览冲突后合并恢复。手动备份支持恢复码加密记录。增量目录只写新副本及变化的记录，未加密。 | [BackupSheet](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/BackupSheet.swift) |
 
 **验收示例**　在第 68 页试读到末页或用无痕模式阅读，退出后仍为 68。跳到第 5 页可返回 68，翻到 6 后离线重启恢复 6。恢复备份前能核对书目和页码。
 
@@ -40,14 +41,14 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 先保留页和书，再扩展整理入口。收藏与待读先存在本机。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 06 | 逐页书签 | 缺失 | 阅读器、详情预览均可添加或移除，在书架按书汇总，点按直达。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L377) |
-| 07 | 本机收藏与待读 | 缺失 | 添加或移除作品并按分类浏览。待读与进度分离，官网收藏单独处理。 | [Detail](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Detail.swift#L216) |
-| 08 | 继续阅读卡片 | 部分 | 现为整卡续读。区分进详情和直接续读，补置顶、隐藏、恢复和上次书页封面。 | [BookshelfViews](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Design/BookshelfViews.swift#L380) |
-| 09 | 阅读历史与统计 | 部分 | 已有标记页、上次打开时间和在线最近读过。补按日期查看、批量清理、前台时长和完读次数。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L21) |
-| 10 | 书架分栏与浏览 | 部分 | 已有本机进度筛选和网格。补分栏状态记忆、排序、列表、封面密度、随机读与批量标记。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L175) |
-| 11 | 自建与智能书单 | 缺失 | 新建、重命名、批量加入及移出，按收藏未读、久未继续等条件自动归集。 | [BookLists](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/BookLists.swift) |
+| 06 | 逐页书签 | 已实现 | 阅读器或详情长按缩略图标记，按作品汇总，点书签直达。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L377) |
+| 07 | 本机收藏与待读 | 已实现 | 本机收藏、待读各自独立，官网收藏单独同步。 | [Detail](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Detail.swift#L216) |
+| 08 | 继续阅读卡片 | 已实现 | 点小封面看详情，点卡片继续阅读。本机支持上次书页预览，可置顶、隐藏和恢复。 | [BookshelfViews](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Design/BookshelfViews.swift#L380) |
+| 09 | 阅读历史与统计 | 已实现 | 按日期查看和批量清理记录，统计前台阅读时长与完读次数。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L21) |
+| 10 | 书架分栏与浏览 | 已实现 | 记住书架分栏、排序和显示方式，可切换封面密度、列表、随机读及批量管理。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L175) |
+| 11 | 自建与智能书单 | 已实现 | 可创建、重命名和批量编辑书单。智能书单按收藏未读、久未继续等条件汇总。 | [BookLists](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/BookLists.swift) |
 
 **验收示例**　一本书加两个书签并加入待读。重启后均能准确打开，移出书单或清除历史不删除原书。
 
@@ -55,13 +56,13 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 先做阅读方向和单书偏好，再引入新的排版方式。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 12 | 阅读方向与手势 | 部分 | 能滑动、点两侧和缩放。补右起阅读、点击区大小、工具栏横滑、下拉或双指退出及手势引导。 | [InteractionPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/InteractionPreferences.swift#L32) |
-| 13 | 默认和单书设置 | 部分 | 现为固定黑底、适配整页、前后各预载一页。补按书覆盖、命名方案、适宽、亮度、常亮、工具栏及预载 0–3 页。 | [ReaderPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReaderPreferences.swift#L108) |
-| 14 | 选页与读完衔接 | 部分 | 详情可展开全部缩略图，阅读器有底部缩略图，完读可重读。还缺阅读器全页总览、结束面板、下一本和返回来源列表。 | [ReaderScreen](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReaderScreen.swift#L831) |
-| 15 | 纵向连续阅读 | 缺失 | 增加条漫布局和可见区域按需加载，续读时恢复页内位置。 | [StripSurface](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/StripSurface.swift) |
-| 16 | 本页操作 | 缺失 | 长按复制、保存或分享原图，选择书籍封面。 | [PageActions](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/PageActions.swift) |
+| 12 | 阅读方向与手势 | 已实现 | 可右起翻页、调整点击区、横滑工具栏和下拉退出。阅读偏好中提供手势说明。 | [InteractionPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/InteractionPreferences.swift#L32) |
+| 13 | 默认和单书设置 | 已实现 | 全局或单书设置，可命名保存方案，支持适宽、亮度、常亮、工具栏和预载 0–3 页。 | [ReaderPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReaderPreferences.swift#L108) |
+| 14 | 选页与读完衔接 | 已实现 | 全页总览支持跳转。到达末页可重读、读下一本或返回来源列表。 | [ReaderScreen](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReaderScreen.swift#L831) |
+| 15 | 纵向连续阅读 | 已实现 | 条漫连续滚动，按需解码，续读时恢复页内位置。 | [StripSurface](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/StripSurface.swift) |
+| 16 | 本页操作 | 已实现 | 长按原图可复制、保存、分享或设为本书封面。 | [PageActions](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/PageActions.swift) |
 
 **验收示例**　一本书从右向左读，另一本保留默认方向。切换书籍、重启和换布局都能找回对应的页。
 
@@ -69,13 +70,13 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 沿用公开访客能力。标签先统一，再接筛选、榜单和关注。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 17 | 搜索与翻页 | 部分 | 支持标题、关键词、编号、最新和手动翻页。补作品和页码链接、最近搜索、自动续页、下拉刷新与排队提示。 | [Discovery](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Discovery.swift) |
-| 18 | 详情信息与关联 | 部分 | 已显示标题、首位作者、页数和缩略图。补语言标记、可展开分类标签、相关作品、复制编号和分享链接。 | [Detail](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Detail.swift#L46) |
-| 19 | 条件筛选 | 缺失 | 按语言、作者、页数、收藏数、标签包含或排除、书库状态及阅读进度组合筛选。 | [FilterSheet](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/FilterSheet.swift#L19) |
-| 20 | 热门与排行榜 | 缺失 | 今日热门及日、周、月、总榜，保留原名次，支持筛选、缓存和刷新。 | [Discovery](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Discovery.swift#L216) |
-| 21 | 标签目录与关注 | 缺失 | 按分类查标签、置顶、排除、关注组合条件、去重新作及新内容提示。 | [TagDirectory](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/TagDirectory.swift) |
+| 17 | 搜索与翻页 | 已实现 | 支持作品编号、作品和具体页链接、最近搜索、续页、下拉刷新与请求状态。 | [Discovery](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Discovery.swift) |
+| 18 | 详情信息与关联 | 已实现 | 显示语言、分组标签和相关作品。更多菜单可复制编号、分享链接。 | [Detail](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Detail.swift#L46) |
+| 19 | 条件筛选 | 已实现 | 按语言、作者、页数、收藏数、包含或排除标签、本机状态和阅读进度组合筛选已载入的作品。 | [FilterSheet](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/FilterSheet.swift#L19) |
+| 20 | 热门与排行榜 | 已实现 | 今日热门和日、周、月、总榜，保留原名次，可筛选、短时缓存和刷新。 | [Discovery](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Discovery.swift#L216) |
+| 21 | 标签目录与关注 | 已实现 | 按分类查看标签，按页查找，可置顶或排除。关注组合条件，合并各项首页、去重并标记新作。 | [TagDirectory](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/TagDirectory.swift) |
 
 **验收示例**　作品链接可定位目标页。按语言、页数和排除标签缩小结果，进入详情再返回仍保留位置与筛选。
 
@@ -83,13 +84,13 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 先加只读文件来源，再处理重复、失效和授权变化。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 22 | 导入入口与格式 | 部分 | 现限单个 CBZ 或图片 ZIP。补多选、散图、图片目录、从文件管理器或分享入口打开，并实测大书上限。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L466) |
-| 23 | 只读挂载 | 缺失 | 按原位置访问单本或目录，浏览子目录，刷新、重新授权及卸载。 | [MountedBooks](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Storage/MountedBooks.swift) |
-| 24 | 本机元数据与检索 | 部分 | 已读 ComicInfo 书名。补作者、系列、语言与标签，支持编辑展示信息、按编号和标签检索。 | [ComicMetadata](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Storage/ComicMetadata.swift#L22) |
-| 25 | 重复、失联和修复 | 部分 | 现按整个文件摘要拦截相同副本。补内容重复、失效文件检查、重关联和修复。 | [FilesReview](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/FilesReview.swift) |
-| 26 | 存储与缓存管理 | 部分 | 已有解码上限和内存缓存。增加占用明细、可调缓存上限和手动清理，保留离线书及进度。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L86) |
+| 22 | 导入入口与格式 | 已实现 | 系统文件选择器多选、散图合订、图片目录、外部打开和系统分享。已验证 4096 页和 4097 页边界。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L466) |
+| 23 | 只读挂载 | 已实现 | 通过系统目录授权浏览子目录，挂载单本或当前目录，支持刷新、重新授权和卸载。部分提供方需临时副本。 | [MountedBooks](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Storage/MountedBooks.swift) |
+| 24 | 本机元数据与检索 | 已实现 | 读取 ComicInfo 中的作者、系列、语言、编号及标签，可编辑本机展示信息并检索。 | [ComicMetadata](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Storage/ComicMetadata.swift#L22) |
+| 25 | 重复、失联和修复 | 已实现 | 整包摘要去重，页内容特征提示疑似重复。可检查失联、重连外部文件或用原文件修复副本。 | [FilesReview](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/FilesReview.swift) |
+| 26 | 存储与缓存管理 | 已实现 | 显示副本、下载、临时文件及图片内存用量。缓存上限可调，清理保留离线作品和记录。 | [LibraryPreferences](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/LibraryPreferences.swift#L86) |
 
 **验收示例**　撤销目录权限后能重新授权。重命名或移动文件时先让用户确认匹配，保留进度且不改外部文件。
 
@@ -97,12 +98,12 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 先隔离账号书库和凭据，再做站点写入与下载。访客阅读保持独立。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 27 | 账号与书库隔离 | 缺失 | 支持官网授权或手动连接 API Key、验证、安全保存、切换与移除账号、独立书库及头像。 | [Accounts](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/Accounts.swift) |
-| 28 | 官网收藏同步 | 缺失 | 按账号同步，处理确认失败、重试、站点收藏顺序和浏览时的列表稳定性。 | [ShelfStore](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/ShelfStore.swift#L624) |
-| 29 | 授权下载与队列 | 缺失 | 登录后按权限保存整本或从当前页到结尾，支持队列、优先级、暂停、恢复、失败重试和仅 Wi-Fi。 | [Transfers](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/Transfers.swift#L4) |
-| 30 | 离线检查与导出 | 缺失 | 显示已存范围、检查坏页、补齐缺页、移除下载及导出完整 CBZ。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L649) |
+| 27 | 账号与书库隔离 | 待账号实测 | 在应用内手动连接 API Key，验证后由系统密钥库保护凭据。支持头像、账号切换和移除，每个账号及访客分别保存书库。 | [Accounts](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/Accounts.swift) |
+| 28 | 官网收藏同步 | 待账号实测 | 按站点顺序同步，完整取回后再替换列表。写入未确认时重查状态，保留本机收藏。 | [ShelfStore](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/ShelfStore.swift#L624) |
+| 29 | 授权下载与队列 | 待账号实测 | 整本走站点 CBZ 授权，从本页到结尾按页保存。前台队列支持优先、暂停、恢复、重试和仅 Wi-Fi。 | [Transfers](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/State/Transfers.swift#L4) |
+| 30 | 离线检查与导出 | 待账号实测 | 显示可读页段，支持图片校验、补齐、移除、完整 CBZ 导出和重新导入。 | [Shelf](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/Shelf.swift#L649) |
 
 **验收示例**　切换账号不串书。断网后只显示实际可读的页段，重连可补齐和校验，导出后能重新导入。
 
@@ -110,10 +111,10 @@ P3 的七组差异不进入开发计划。OCR、翻译和嵌字明确不做。�
 
 处理横屏配对、辅助显示和多版本切换。只在能确定对应关系时迁移位置。
 
-| 编号 | 功能组 | Android 1.1.0 | 范围与进展 | iOS 源码 |
+| 编号 | 功能组 | Android 1.2.0 | 主要操作与限制 | iOS 源码 |
 | --- | --- | --- | --- | --- |
-| 31 | 双页与自动布局 | 缺失 | 横屏自动或手动双页，处理封面、跨页图、配对起点与左右顺序。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L119) |
-| 32 | 画面与阅读辅助 | 缺失 | 裁白边或黑边、逐格分镜、黑白和彩色夜间效果、亮白压暗及休息提醒。 | [ReadingAids](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReadingAids.swift#L69) |
-| 33 | 多版本与来源切换 | 缺失 | 关联和拆分不同版本、折叠同作品，保留各自进度并支持手动页码对齐。 | [VersionPicker](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/VersionPicker.swift) |
+| 31 | 双页与自动布局 | 已实现 | 单页、手动双页及横屏双页，支持封面独立、跨页图、配对起点与左右顺序。 | [Reading](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Core/Reading.swift#L119) |
+| 32 | 画面与阅读辅助 | 已实现 | 支持纯色边裁切、按明显分隔带逐格阅读、黑白或彩色夜间效果、压暗亮白和休息提醒。 | [ReadingAids](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Reader/ReadingAids.swift#L69) |
+| 33 | 多版本与来源切换 | 已实现 | 关联和拆分版本，按手动对齐的页码试读另一来源。书架可折叠，各版本保留各自进度和书签。 | [VersionPicker](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/NHShelf/Features/VersionPicker.swift) |
 
 **验收示例**　同书两个译本在拆分前后分别保留书签与原有进度。横竖屏切换不因配入末页而误判读完。

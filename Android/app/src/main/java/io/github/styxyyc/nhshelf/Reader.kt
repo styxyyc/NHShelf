@@ -6,6 +6,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,7 +53,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val ToolBackground = Color(0xE62A292C)
+internal val ToolBackground = Color(0xE62A292C)
 
 private val VisitSaver = Saver<ReadingVisit, IntArray>(
     save = { intArrayOf(it.page, if (it.preview) 1 else 0, it.anchor ?: 0) },
@@ -61,74 +63,149 @@ private val VisitSaver = Saver<ReadingVisit, IntArray>(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun Reader(
-    model: ShelfModel, volume: Volume, start: Int, opening: Opening, incognito: Boolean, exit: () -> Unit
+    model: ShelfModel, volume: Volume, start: Int, opening: Opening, incognito: Boolean, exit: () -> Unit, toList: () -> Unit, nextBook: (Book) -> Unit
 ) {
     val book = volume.book
     var visit by rememberSaveable(book.id, stateSaver = VisitSaver) {
         mutableStateOf(ReadingVisit(start.coerceIn(1, book.count), opening == Opening.Preview))
     }
-    val pager = rememberPagerState(initialPage = visit.page.coerceIn(1, book.count) - 1) { book.count }
-    var decoded by remember { mutableStateOf<Int?>(null) }
+    var style by remember(book.id) { mutableStateOf(model.styleFor(book)) }
+    val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+    val landscape = orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val dual = style.dual(landscape)
+    val vertical = style.vertical
+    var wide by remember(book.id) { mutableStateOf(emptySet<Int>()) }
+    val frames = remember(book.count,dual,style.coverAlone,style.pairStart,wide) {
+        readingSpreads(book.count,dual,style,wide)
+    }
+    val pager = key(frames,vertical) {
+        rememberPagerState(initialPage = frames.positionOf(visit.page)) { frames.size }
+    }
+    val scroll = key(vertical) { rememberLazyListState(initialFirstVisibleItemIndex = visit.page-1) }
+    val frame = frames[pager.settledPage.coerceIn(frames.indices)]
+    val first = remember(scroll) { derivedStateOf { scroll.firstVisibleItemIndex } }
+    val page = if(vertical) (first.value+1).coerceAtMost(book.count)
+        else if(visit.page in frame) visit.page else frame.first
+    val restore = remember(book.id,vertical) {
+        if (page == book.page && !visit.preview && !incognito) book.notes.offset else 0f
+    }
+    var decoded by remember(vertical,dual) { mutableStateOf<Int?>(null) }
     var recorded by rememberSaveable(book.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    var controls by rememberSaveable { mutableStateOf(true) }
+    var controls by rememberSaveable { mutableStateOf(style.controls) }
     var jumping by rememberSaveable { mutableStateOf(false) }
     var slider by remember { mutableStateOf<Float?>(null) }
-    val page = pager.settledPage + 1
+    var sheet by remember { mutableStateOf<ReaderPanel?>(null) }
+    var actionPage by remember { mutableIntStateOf(0) }
+    var part by remember(page,style.panel) { mutableIntStateOf(0) }
+    var parts by remember(page,style.panel) { mutableIntStateOf(1) }
     val selected = slider?.roundToInt() ?: page
-    val ready = decoded == page && visit.page == page && !pager.isScrollInProgress
+    val moving = if(vertical) scroll.isScrollInProgress else pager.isScrollInProgress
+    val ready = decoded == page && visit.page == page && !moving
     val temporary = visit.preview || visit.anchor != null
-    // A seek updates the visit before requesting a remeasure. Only a different settled
-    // page is a turn. Never let an offscreen page or a stale decode commit a jump.
     LaunchedEffect(page) {
         if (page != visit.page) visit = visit.turn(page)
     }
-    LaunchedEffect(page, ready, visit, incognito) {
-        if (ready && visit.canRecord(decoded, incognito) && recorded != page) {
-            model.record(book, page)
+    LaunchedEffect(page, ready, visit, incognito, vertical) {
+        if (ready && visit.canRecord(decoded, incognito) && (vertical || recorded != page)) {
+            val offset = if(vertical) {
+                val h = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.index==page-1 }?.size ?: 1
+                (scroll.firstVisibleItemScrollOffset.toFloat()/h.coerceAtLeast(1)).coerceIn(0f,.999f)
+            } else 0f
+            model.record(book, page, offset)
             recorded = page
         }
     }
-    val zoom = remember(page) { Zoom() }
+    ReadingTime(model,book.id,visit.canRecord(page,incognito) && decoded == page && sheet==null)
+    ReadingDisplay(style)
+    val zoom = remember(page,style,part) { Zoom() }
     val activeZoom by rememberUpdatedState(zoom)
     fun navigate(next: ReadingVisit) {
         if (next.page !in 1..book.count) return
         activeZoom.reset()
         slider = null
         visit = next
-        // A slider gesture can retain its initial callback until release. Always read
-        // the pager itself here, including when dragging back to the starting page.
-        if (pager.settledPage + 1 != next.page || pager.isScrollInProgress) {
-            pager.requestScrollToPage(next.page - 1)
+        part=0
+        if(vertical) scroll.requestScrollToItem(next.page - 1)
+        else {
+            val target = frames.positionOf(next.page)
+            if(pager.settledPage != target || pager.isScrollInProgress) pager.requestScrollToPage(target)
         }
     }
     fun seek(n: Int) {
         if (n in 1..book.count) navigate(visit.seek(n))
     }
-    fun go(n: Int) {
-        if (n !in 1..book.count) return
+    fun openMenu(which: ReaderPanel, number: Int = page) {
+        actionPage = number
+        sheet = which
+    }
+    fun turn(direction: Int) {
+        if (part+direction in 0 until parts) { part+=direction;return }
+        if (direction>0 && !vertical && frame.last==book.count) {
+            if(page<book.count) navigate(visit.turn(book.count))
+            else openMenu(ReaderPanel.End)
+            return
+        }
+        val n = if (vertical) page+direction else if(direction>0) frame.last+1 else frame.first-1
+        if (n !in 1..book.count) {
+            if(direction>0) openMenu(ReaderPanel.End)
+            return
+        }
         zoom.reset()
-        slider = null
+        slider=null
         scope.launch {
-            if (abs(n - page) == 1) pager.animateScrollToPage(n - 1)
-            else pager.scrollToPage(n - 1)
+            if(vertical) scroll.animateScrollToItem(n-1)
+            else pager.animateScrollToPage(frames.positionOf(n))
         }
     }
-    ReaderBars(controls || jumping)
-    BackHandler(zoom.scale > 1f && !jumping) { zoom.reset() }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HorizontalPager(
-            state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1,
-            userScrollEnabled = zoom.scale <= 1f, key = { it }
-        ) { index ->
-            val active = pager.settledPage == index
-            PageSurface(model, volume, index, active, if (active) zoom else remember(index) { Zoom() },
-                { decoded = it }) { fraction ->
-                when {
-                    zoom.scale > 1f -> controls = !controls
-                    fraction < .23f && page > 1 -> go(page - 1)
-                    fraction > .77f && page < book.count -> go(page + 1)
-                    else -> controls = !controls
+    val gestureBack by rememberUpdatedState(exit)
+    val toolbarTurn by rememberUpdatedState<(Int)->Unit> { turn(if(style.right) -it else it) }
+    fun tap(fraction:Float) {
+        val x = if(style.right) 1f-fraction else fraction
+        when {
+            zoom.scale>1f -> controls=!controls
+            x < style.edge && (page>1 || part>0) -> turn(-1)
+            x > 1f-style.edge -> turn(1)
+            else -> controls=!controls
+        }
+    }
+    ReaderBars(controls || jumping || sheet!=null)
+    BackHandler(zoom.scale > 1f && !jumping && sheet==null) { zoom.reset() }
+    val paperColor = listOf(Color.Black,Color(0xFFFAFAFC),Color(0xFFE2DAD2))[style.background]
+    Box(Modifier.fillMaxSize().background(paperColor)) {
+        if(vertical) {
+            ContinuousPages(model,volume,scroll,style,page,restore,{decoded=it},{controls=!controls},
+                { openMenu(ReaderPanel.More,it) })
+        } else HorizontalPager(
+            state = pager, modifier = Modifier.fillMaxSize().pointerInput(style.pullExit,zoom) {
+                if (style.pullExit) {
+                    var dy=0f
+                    detectVerticalDragGestures(onDragStart={dy=0f},onDragEnd={
+                        if(dy>110.dp.toPx() && zoom.scale<=1f) gestureBack()
+                    }) { change,delta ->
+                        if(zoom.scale<=1f) {dy+=delta;change.consume()}
+                    }
+                }
+            },
+            beyondViewportPageCount = minOf(style.prefetch,frames.size-1),
+            reverseLayout = style.right, userScrollEnabled = zoom.scale<=1f, key = { frames[it].first }
+        ) { slot ->
+            val range=frames[slot]
+            val pair = range.first!=range.last
+            Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically) {
+                for (number in if (style.right) range.reversed() else range) {
+                    key(number) {
+                        val active = pager.settledPage == slot && page == number
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            PageSurface(model,volume,number-1,active,if(active) zoom else remember(number) { Zoom() },
+                                style, if(active) part else 0, { parts=it },{ decoded=it },
+                                { if (dual && number !in wide) wide=wide+number },
+                                { openMenu(ReaderPanel.More,number) }) { x ->
+                                val firstHalf = number == if(style.right) range.last else range.first
+                                tap(if(!pair) x else (if(firstHalf) 0f else .5f)+x*.5f)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -142,7 +219,13 @@ internal fun Reader(
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .windowInsetsBottomHeight(WindowInsets.tappableElement).background(tones.surface))
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding()
-                .displayCutoutPadding().padding(horizontal = 14.dp, vertical = 9.dp),
+                .displayCutoutPadding().padding(horizontal = 12.dp, vertical = 7.dp)
+                .pointerInput(Unit) {
+                    var drag=0f
+                    detectHorizontalDragGestures(onDragStart={drag=0f},onDragEnd={
+                        if (abs(drag)>55.dp.toPx()) toolbarTurn(if(drag<0) 1 else -1)
+                    }) { change,dx-> drag+=dx;change.consume() }
+                },
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundAction(if (visit.preview) "退出试读" else "退出阅读", exit, background = ToolBackground, tint = Color.White) {
                     Icon(Icons.Default.Close, null)
@@ -157,14 +240,25 @@ internal fun Reader(
                             incognito && visit.preview -> "无痕试读"
                             incognito -> "无痕阅读"
                             visit.preview -> "试读 · ${book.title}"
+                            parts>1 -> "分镜 ${part+1} / $parts"
                             else -> book.title
                         }, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                             fontWeight = FontWeight.SemiBold, color = Color.White, fontSize = 15.sp)
                     }
                 }
-                RoundAction(if (zoom.scale > 1f) "恢复原比例" else "放大",
+                if (!model.privacy.options.privateMode) {
+                    val marked = page in book.notes.bookmarks
+                    RoundAction(if (marked) "移除书签" else "添加书签", { model.markPage(book,page) },
+                        background = if (marked) Berry else ToolBackground, tint = Color.White) {
+                        Symbol(Glyph.Mark,Color.White,filled=marked)
+                    }
+                }
+                if (!vertical) RoundAction(if (zoom.scale > 1f) "恢复原比例" else "放大",
                     { zoom.toggle() }, background = ToolBackground, tint = Color.White) {
                     ZoomIcon(zoom.scale > 1f)
+                }
+                RoundAction("阅读选项",{openMenu(ReaderPanel.More)},background=ToolBackground,tint=Color.White) {
+                    Icon(Icons.Default.MoreVert,null)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -176,7 +270,7 @@ internal fun Reader(
                     VisitActions(visit, incognito, ready, { navigate(visit.resume()) }, { navigate(visit.confirm()) })
                 }
                 if (book.count > 1) {
-                    if (!book.online || volume.pages.getOrNull(page - 1)?.thumb != null) {
+                    if (!landscape && style.strip && (!book.online || volume.pages.getOrNull(page - 1)?.thumb != null)) {
                         Filmstrip(model.images, volume, selected, ::seek)
                     }
                     Slider(
@@ -206,126 +300,71 @@ internal fun Reader(
                 Row(Modifier.fillMaxWidth().background(ToolBackground, CircleShape)
                     .padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton({ go(page - 1) }, enabled = page > 1, modifier = Modifier.actionLabel("上一页")) {
-                        Chevron(false, Color.White.copy(if (page > 1) 1f else .33f))
+                    val invert = style.right && !vertical
+                    val previous = if(invert) 1 else -1
+                    IconButton({turn(previous)},enabled=invert || page>1 || part>0, modifier = Modifier.actionLabel(if(invert) "下一页" else "上一页")) {
+                        Chevron(false, Color.White.copy(if (invert || page>1 || part>0) 1f else .33f))
                     }
                     TextButton({ jumping = true }, modifier = Modifier.heightIn(min = 48.dp).actionLabel("跳页")) {
-                        Text("$selected / ${book.count}", color = Color.White, fontSize = 16.sp,
+                        val text = if(dual && slider==null && frame.first!=frame.last)
+                            "${frame.first}–${frame.last} / ${book.count}" else "$selected / ${book.count}"
+                        Text(text, color = Color.White, fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
-                    IconButton({ go(page + 1) }, enabled = page < book.count, modifier = Modifier.actionLabel("下一页")) {
-                        Chevron(true, Color.White.copy(if (page < book.count) 1f else .33f))
+                    IconButton({turn(-previous)}, enabled=!invert || page>1 || part>0, modifier=Modifier.actionLabel(
+                        if(invert) "上一页" else if(page==book.count) "读完" else "下一页")) {
+                        Chevron(true,Color.White.copy(if (!invert || page>1 || part>0) 1f else .33f))
                     }
                 }
             }
         }
     }
+    sheet?.let { current ->
+        ReaderSheet(model,volume,actionPage.coerceIn(1,book.count),current,{sheet=it},::seek,
+            { style=it; controls=it.controls; part=0; parts=1 },toList,nextBook)
+    }
     if (jumping) JumpDialog(page, book.count, { jumping = false }) { jumping = false; seek(it) }
-}
-
-@Composable
-private fun VisitActions(
-    visit: ReadingVisit, incognito: Boolean, ready: Boolean, back: () -> Unit, accept: () -> Unit
-) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (visit.anchor != null) {
-            Button(back, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ToolBackground, contentColor = Color.White),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 7.dp)) {
-                Chevron(false, Color.White)
-                Text("返回第 ${visit.anchor} 页", fontSize = 14.sp, textAlign = TextAlign.Center)
-            }
-        }
-        val label = when {
-            visit.preview && incognito -> "从此页无痕阅读"
-            visit.preview -> "从此页开始阅读"
-            incognito -> "留在此页"
-            else -> "从此页继续"
-        }
-        Button(accept, modifier = Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready,
-            colors = ButtonDefaults.buttonColors(containerColor = Berry, contentColor = Color.White,
-                disabledContainerColor = ToolBackground, disabledContentColor = Color.LightGray),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)) {
-            if (visit.preview) {
-                OpenBook(Color.White)
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun ReaderBars(visible: Boolean) {
-    val view = LocalView.current
-    val useLightNavigation = !isSystemInDarkTheme() &&
-        WindowInsets.tappableElement.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-    val controller = remember(view) {
-        WindowCompat.getInsetsController((view.context as Activity).window, view)
-    }
-    DisposableEffect(controller, useLightNavigation) {
-        val window = (view.context as Activity).window
-        val contrast = window.isNavigationBarContrastEnforced
-        window.isNavigationBarContrastEnforced = false
-        val previous = controller.systemBarsBehavior
-        val lightStatus = controller.isAppearanceLightStatusBars
-        val lightNavigation = controller.isAppearanceLightNavigationBars
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = useLightNavigation
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            controller.isAppearanceLightStatusBars = lightStatus
-            controller.isAppearanceLightNavigationBars = lightNavigation
-            controller.systemBarsBehavior = previous
-            window.isNavigationBarContrastEnforced = contrast
-        }
-    }
-    LaunchedEffect(visible) {
-        if (visible) controller.show(WindowInsetsCompat.Type.systemBars())
-        else controller.hide(WindowInsetsCompat.Type.systemBars())
-    }
-}
-
-@Composable
-private fun ZoomIcon(enlarged: Boolean) {
-    Canvas(Modifier.size(24.dp)) {
-        val u = size.width / 24
-        drawCircle(Color.White, 7*u, Offset(10*u, 10*u), style = Stroke(2*u))
-        drawLine(Color.White, Offset(15*u, 15*u), Offset(21*u, 21*u), 2*u, StrokeCap.Round)
-        drawLine(Color.White, Offset(7*u, 10*u), Offset(13*u, 10*u), 1.7f*u, StrokeCap.Round)
-        if (!enlarged) drawLine(Color.White, Offset(10*u, 7*u), Offset(10*u, 13*u), 1.7f*u, StrokeCap.Round)
-    }
 }
 
 @Composable
 private fun PageSurface(
     model: ShelfModel, volume: Volume, index: Int, active: Boolean, zoom: Zoom,
-    displayed: (Int?) -> Unit, tap: (Float) -> Unit
+    style: ReaderStyle, part: Int, sections: (Int) -> Unit, displayed: (Int?) -> Unit,
+    wide: () -> Unit, more: () -> Unit, tap: (Float) -> Unit
 ) {
     var retry by remember { mutableIntStateOf(0) }
     val state = picture(model.images, volume, index, Artwork.Reader, retry)
     val currentTap by rememberUpdatedState(tap)
-    // Offscreen pages are prefetched by HorizontalPager. Only record a displayed, decoded page.
-    LaunchedEffect(active, state.bitmap) {
-        if (active) displayed(if (state.bitmap != null) index + 1 else null)
+    val currentMore by rememberUpdatedState(more)
+    val sheet = paper(state.bitmap,style,part,true)
+    val bitmap=sheet.bitmap
+    val filter=remember(style) {style.filter()}
+    LaunchedEffect(active,bitmap,sheet.count,style.layout) {
+        if (bitmap!=null && bitmap.width>bitmap.height) wide()
+        if (active) {
+            displayed(if (bitmap != null) index + 1 else null)
+            sections(sheet.count)
+        }
     }
-    val bitmap = state.bitmap
     Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape)
         .pointerInput(zoom) {
             detectTapGestures(
                 onDoubleTap = { zoom.toggle(it - Offset(size.width / 2f, size.height / 2f)) },
+                onLongPress = { currentMore() },
                 onTap = { currentTap(it.x / size.width) }
             )
         }, contentAlignment = Alignment.Center) {
         when {
             bitmap != null -> {
-                Image(bitmap.asImageBitmap(), "第 ${index + 1} 页", contentScale = ContentScale.Fit,
+                Image(bitmap.asImageBitmap(), "第 ${index + 1} 页", contentScale = ContentScale.Fit,colorFilter = filter,
                     modifier = Modifier.fillMaxSize()
                         .pointerInput(zoom, bitmap) {
                             zoom.viewport = size
                             zoom.aspect = bitmap.width.toFloat() / bitmap.height
+                            if (style.fitWidth && zoom.scale==1f && size.height>0) {
+                                val target = (size.width.toFloat()/size.height/zoom.aspect).coerceIn(1f,5f)
+                                if (target>1.01f) zoom.apply(target,Offset(0f,size.height.toFloat()*3),Offset.Zero)
+                            }
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 var panning = false
@@ -387,47 +426,4 @@ private class Zoom {
         scale = newScale
         offset = Offset(result.x.coerceIn(-limitX, limitX), result.y.coerceIn(-limitY, limitY))
     }
-}
-
-@Composable
-private fun Filmstrip(images: Images, volume: Volume, page: Int, select: (Int) -> Unit) {
-    val first = (page - 2).coerceIn(1, maxOf(1, volume.book.count - 4))
-    Row(Modifier.height(68.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        for (n in first..minOf(volume.book.count, first + 4)) {
-            key(n) {
-                val chosen = n == page
-                Box(Modifier.width(49.dp).height(68.dp).clip(RoundedCornerShape(9.dp))
-                    .clickable { select(n) }.actionLabel("预览第 $n 页"), contentAlignment = Alignment.Center) {
-                    val width = if (chosen) 46.dp else 36.dp
-                    Poster(images, volume, Modifier.width(width).aspectRatio(.72f)
-                        .shadow(4.dp, RoundedCornerShape(6.dp))
-                        .border(if (chosen) 2.dp else .5.dp, if (chosen) Color.White else Color.Gray,
-                            RoundedCornerShape(6.dp)), n - 1, Artwork.Strip, 6)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun JumpDialog(page: Int, total: Int, close: () -> Unit, jump: (Int) -> Unit) {
-    val start = page.toString()
-    var field by remember { mutableStateOf(TextFieldValue(start, TextRange(0, start.length))) }
-    val focus = remember { FocusRequester() }
-    val value = field.text.toIntOrNull()?.takeIf { it in 1..total }
-    AlertDialog(onDismissRequest = close, containerColor = tones.surface, title = { Text("跳到指定页") }, text = {
-        OutlinedTextField(
-            value = field, onValueChange = { if (it.text.length <= 6 && it.text.all(Char::isDigit)) field = it },
-            label = { Text("页码（1 – $total）") }, singleLine = true, isError = field.text.isNotBlank() && value == null,
-            supportingText = if (field.text.isNotBlank() && value == null) {
-                { Text("请输入 1 到 $total 之间的页码") }
-            } else null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { value?.let(jump) }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus)
-        )
-        LaunchedEffect(Unit) { focus.requestFocus() }
-    }, confirmButton = {
-        TextButton({ value?.let(jump) }, enabled = value != null) { Text("跳转") }
-    }, dismissButton = { TextButton(close) { Text("取消") } })
 }

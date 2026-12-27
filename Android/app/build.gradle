@@ -10,11 +10,11 @@ android {
 
     defaultConfig {
         applicationId 'io.github.styxyyc.nhshelf'
-        minSdk 30
+        minSdk 34
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
     buildFeatures { compose true }
     // Keep the standalone debug APK small when distributing directly to test phones.

@@ -1,7 +1,8 @@
 package io.github.styxyyc.nhshelf
 
 import android.os.Bundle
-import android.os.Build
+import android.content.Intent
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -39,8 +40,28 @@ class MainActivity : ComponentActivity() {
     private var foreground = false
     private var renderedLock = false
 
+    private var incoming by mutableStateOf(emptyList<Uri>())
+    private fun receive(request:Intent) {
+        val values=runCatching {
+            when(request.action) {
+                Intent.ACTION_VIEW -> listOfNotNull(request.data)
+                Intent.ACTION_SEND -> listOfNotNull(request.getParcelableExtra(Intent.EXTRA_STREAM,Uri::class.java))
+                Intent.ACTION_SEND_MULTIPLE -> request.getParcelableArrayListExtra(Intent.EXTRA_STREAM,Uri::class.java).orEmpty()
+                else -> emptyList()
+            }
+        }.getOrDefault(emptyList())
+        if(values.size>ComicArchive.MAX_PAGES) {model.notify("选择的文件过多");return}
+        incoming=values.filter { it.scheme=="content" && it.authority!=packageName+".share" }.distinct()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if(savedInstanceState==null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY==0) receive(intent)
         enableEdgeToEdge()
         protectWindow(model.privacy.coverWindow, model.privacy.sensitive || model.privacy.locked)
         setContent {
@@ -48,12 +69,13 @@ class MainActivity : ComponentActivity() {
             val cover = privacy.coverWindow
             val secure = privacy.sensitive || privacy.locked
             val locked = privacy.locked
+            LaunchedEffect(locked,secure) {model.downloads.unlocked(!locked && !secure)}
             SideEffect {
                 protectWindow(cover, secure)
                 renderedLock = locked
                 if (foreground && locked == privacy.locked) curtain?.visibility = View.GONE
             }
-            val colors = if (isSystemInDarkTheme()) darkColorScheme(
+            val palette = if (isSystemInDarkTheme()) darkColorScheme(
                 primary = Color(0xFFFF89A3), onPrimary = Color(0xFF50001B),
                 background = Color(0xFF101012), surface = Color(0xFF1D1D21),
                 onSurface = Color(0xFFF6F5F6), onSurfaceVariant = Color(0xFFBDBBC3),
@@ -61,26 +83,36 @@ class MainActivity : ComponentActivity() {
                 primaryContainer = Color(0xFF482634), onPrimaryContainer = Color(0xFFFFBDCA)
             ) else lightColorScheme(
                 primary = Berry, onPrimary = Color.White,
-                background = Color.White, surface = Color.White,
+                background = Color(0xFFFFFDFE), surface = Color.White,
                 onSurface = Color(0xFF1A191D), onSurfaceVariant = Color(0xFF68676E),
-                surfaceVariant = Color(0xFFF3F3F6), outlineVariant = Color(0xFFE7E6EB),
+                surfaceVariant = Color(0xFFF5F4F7), outlineVariant = Color(0xFFE7E6EB),
                 primaryContainer = Color(0xFFFFEEF2), onPrimaryContainer = Berry
             )
+            val colors = palette.copy(secondary=palette.primary, onSecondary=palette.onPrimary,
+                secondaryContainer=palette.primaryContainer,onSecondaryContainer=palette.onPrimaryContainer,
+                surfaceContainerHighest=palette.surfaceVariant,surfaceContainer=palette.surface,
+                surfaceContainerHigh=palette.surface,surfaceContainerLow=palette.surfaceVariant)
             MaterialTheme(colorScheme = colors) {
                 val content = rememberSaveableStateHolder()
                 if (locked) {
                     LockScreen(privacy, { authentication.request(AuthAction.Unlock) }, { moveTaskToBack(true) })
                 } else {
                     content.SaveableStateProvider("library") { App(model, authentication::request) }
+                    if(incoming.isNotEmpty() && model.books!=null) {
+                        AlertDialog(onDismissRequest={incoming=emptyList()},title={Text("导入到当前书库？")},
+                            text={Text("收到 ${incoming.size} 个文件。压缩包将分别导入，多张图片会按文件名排序合成一本书。")},
+                            confirmButton={TextButton({model.files.add(incoming);incoming=emptyList()}) {Text("确认导入")}},
+                            dismissButton={TextButton({incoming=emptyList()}) {Text("取消")}})
+                    }
                 }
             }
         }
     }
 
     private fun protectWindow(cover: Boolean, secure: Boolean) {
-        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!cover)
+        setRecentsScreenshotEnabled(!cover)
         val flag = WindowManager.LayoutParams.FLAG_SECURE
-        if (secure || (Build.VERSION.SDK_INT < 33 && cover)) window.addFlags(flag)
+        if (secure) window.addFlags(flag)
         else window.clearFlags(flag)
     }
 
@@ -127,6 +159,17 @@ class MainActivity : ComponentActivity() {
         if (!isChangingConfigurations) model.privacy.leave()
     }
 
+    override fun onStart() {
+        super.onStart()
+        model.downloads.active(true)
+    }
+
+    override fun onStop() {
+        model.downloads.active(false)
+        super.onStop()
+        if (!isChangingConfigurations) model.vault.saveIncrement(automatic = true)
+    }
+
     override fun onPause() {
         leaveLibrary()
         super.onPause()
@@ -155,6 +198,7 @@ private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
     val nav = rememberNavController()
     val notices = remember { SnackbarHostState() }
     val importing by model.importing.collectAsStateWithLifecycle()
+    val task by model.tasks.label.collectAsStateWithLifecycle()
     LaunchedEffect(model) {
         model.notices.collectLatest { notices.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
@@ -176,7 +220,8 @@ private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
                 }
                 composable("detail/{key}") { entry ->
                     BookContent(model, entry.arguments!!.getString("key")!!, ::back) { volume ->
-                        Details(model, volume, ::back) { page, opening -> read(volume.book.id, page, opening) }
+                        Details(model, volume, ::back, { id -> nav.navigate("detail/$id") { launchSingleTop = true } },
+                            { id,page -> read(id,page,Opening.Preview) }) { page, opening -> read(volume.book.id, page, opening) }
                     }
                 }
                 composable("reader/{key}/{page}/{opening}", arguments = listOf(
@@ -192,12 +237,22 @@ private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
                         }
                     }
                     BookContent(model, entry.arguments!!.getString("key")!!, ::back) { volume ->
-                        Reader(model, volume, entry.arguments!!.getInt("page"), opening, incognito, ::back)
+                        Reader(model, volume, entry.arguments!!.getInt("page"), opening, incognito, ::back,
+                            { nav.popBackStack("shelf",false) }, { other ->
+                                nav.popBackStack("shelf",false)
+                                read(other.id,if(other.inProgress) other.page else 1,
+                                    if(incognito) Opening.Private else Opening.Normal)
+                            })
                     }
                 }
             }
             SnackbarHost(notices, Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding().imePadding().padding(bottom = 80.dp))
+            task?.let { label ->
+                AlertDialog(onDismissRequest = {},title = { Text(label) },
+                    text = { LinearProgressIndicator(Modifier.fillMaxWidth()) },
+                    confirmButton = { TextButton({ model.tasks.job?.cancel() }) { Text("取消") } })
+            }
             importing?.let { status ->
                 AlertDialog(onDismissRequest = {}, title = { Text("导入作品") }, text = {
                     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -234,7 +289,8 @@ private fun BookContent(
     }
     val result = volume
     if (result != null && !consent) {
-        val updated = existing?.let { result.book.copy(page = it.page.coerceAtMost(result.book.count), opened = it.opened) }
+        val updated = existing?.let { if (!it.online) it else result.book.copy(
+            page = it.page.coerceAtMost(result.book.count), opened = it.opened, notes = it.notes) }
         content(if (updated != null) result.copy(book = updated) else result)
     } else {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {

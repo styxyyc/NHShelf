@@ -49,11 +49,11 @@ internal object ComicArchive {
     const val MAX_PAGES = 4096
     private const val MAX_ENTRIES = 8192
     private const val METADATA = 256 * 1024
-    private val extensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "heif", "heic")
+    val extensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "heif", "heic")
     private const val corrupt = "压缩包已损坏，请检查文件后重新导入"
     private const val limited = "压缩包超出限制，最多 4096 页、单图 32 MB、图片合计 1 GB"
 
-    data class Index(val names: List<String>, val info: String?)
+    data class Index(val names: List<String>, val info: String?, val fingerprint:String)
 
     // Bound the directory before ZipFile allocates its index. Support single-disk ZIP32 only.
     private fun preflight(file: File): Int = RandomAccessFile(file, "r").use { f ->
@@ -147,7 +147,9 @@ internal object ComicArchive {
                 verify(it, bytes)
                 bytes.toString("UTF-8")
             } else null
-            return Index(entries.map { it.name }, info)
+            // A content hint for duplicate review. Never use CRCs to authorize replacing or deleting a book.
+            val fingerprint=sha256(entries.joinToString("|") { "${it.size}:${it.crc}" }.toByteArray())
+            return Index(entries.map { it.name }, info, fingerprint)
         }
     }
 

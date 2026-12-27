@@ -8,6 +8,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import org.junit.After
+import org.junit.Before
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
@@ -26,12 +29,34 @@ class ReaderGestureTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
 
+    // Re-query while the pager settles. A single accessibility idle wait can otherwise
+    // consume the entire assertion deadline even after the expected node appeared.
+    @Suppress("DEPRECATION")
+    private val config = Configurator.getInstance()
+    private val previousIdle = config.waitForIdleTimeout
+
+    @Before fun boundIdleWait() { config.waitForIdleTimeout = 600L }
+    @After fun restoreIdleWait() { config.waitForIdleTimeout = previousIdle }
+
     private fun waitFor(selector: BySelector) =
         checkNotNull(device.wait(Until.findObject(selector), 8000)) {
             val count = device.findObjects(By.textContains("/ 10")).map { it.text }
             val anchors = device.findObjects(By.textContains("返回第")).map { it.text }
             "Missing $selector, page=$count, return=$anchors"
         }
+
+    // API 34 can cache a TextView selector across Compose updates. Compare the displayed
+    // text of the counter itself so that page 1 and page 10 cannot satisfy each other.
+    private fun checkCounter(number: Int) {
+        val until = android.os.SystemClock.elapsedRealtime() + 8000
+        var counters: List<String?>
+        do {
+            counters = device.findObjects(By.textContains("/ 10")).map { it.text }
+            if ("$number / 10" in counters) return
+            android.os.SystemClock.sleep(80)
+        } while (android.os.SystemClock.elapsedRealtime() < until)
+        error("Expected $number / 10, found $counters")
+    }
 
     // SQLite writes are dispatched off the UI thread. An idle UI doesn't guarantee the
     // database executor has completed. Check the actual persisted page, with a deadline.
@@ -104,11 +129,11 @@ class ReaderGestureTest {
     @Test fun previewConfirmJumpAndReturn() = withBook { activity, page ->
         preview(2)
         turnForward()
-        waitFor(By.text("3 / 10"))
+        checkCounter(3)
         // Recreating an activity must not change a trial into a real reading session.
         activity.recreate()
         waitFor(By.text("从此页开始阅读"))
-        waitFor(By.text("3 / 10"))
+        checkCounter(3)
         assertEquals(0, page())
         waitFor(By.desc("退出试读")).click()
         waitFor(By.text("开始阅读"))
@@ -118,11 +143,11 @@ class ReaderGestureTest {
         awaitSaved(2, page)
         waitFor(By.desc("预览第 5 页")).click()
         waitFor(By.text("返回第 2 页"))
-        waitFor(By.text("5 / 10"))
+        checkCounter(5)
         assertEquals(2, page())
         activity.recreate()
         waitFor(By.text("返回第 2 页")).click()
-        waitFor(By.text("2 / 10"))
+        checkCounter(2)
         assertEquals(2, page())
         waitFor(By.desc("预览第 5 页")).click()
         waitFor(By.text("从此页继续")).click()
@@ -131,7 +156,7 @@ class ReaderGestureTest {
         waitFor(By.desc("预览第 7 页")).click()
         waitFor(By.text("返回第 5 页"))
         turnForward()
-        waitFor(By.text("8 / 10"))
+        checkCounter(8)
         device.waitForIdle(900)
         awaitSaved(8, page)
     }
@@ -141,13 +166,13 @@ class ReaderGestureTest {
         waitFor(By.text("无痕阅读")).click()
         waitFor(By.desc("第 1 页"))
         turnForward()
-        waitFor(By.text("2 / 10"))
+        checkCounter(2)
         activity.onActivity {
             assertTrue(it.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0)
         }
         waitFor(By.desc("预览第 4 页")).click()
         waitFor(By.text("留在此页")).click()
-        waitFor(By.text("4 / 10"))
+        checkCounter(4)
         device.waitForIdle(800)
         assertEquals(0, page())
         waitFor(By.desc("退出阅读")).click()
@@ -180,14 +205,14 @@ class ReaderGestureTest {
         device.click(slider.right - inset, slider.centerY())
         waitFor(By.desc("第 10 页"))
         waitFor(By.text("返回第 1 页"))
-        waitFor(By.text("10 / 10"))
+        checkCounter(10)
         val track = waitFor(By.desc("阅读进度")).visibleBounds
         device.swipe(track.right - inset, track.centerY(), track.left + inset / 2, track.centerY(), 65)
         waitFor(By.desc("第 1 页"))
-        waitFor(By.text("1 / 10"))
+        checkCounter(1)
         device.swipe(device.displayWidth * 4 / 5, y, device.displayWidth / 5, y, 28)
         waitFor(By.desc("第 2 页"))
-        waitFor(By.text("2 / 10"))
+        checkCounter(2)
         device.waitForIdle(1200)
         awaitSaved(2, progress)
     }

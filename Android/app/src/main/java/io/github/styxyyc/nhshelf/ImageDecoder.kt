@@ -43,7 +43,7 @@ internal enum class Artwork(val edge: Int) {
     Cover(520), Hero(1080), Preview(368), Strip(156), Reader(3000)
 }
 
-internal class Images(private val library: Library, private val catalog: Catalog) {
+internal class Images(private val library: Library, private val catalog: Catalog,private val offline:OfflineStore) {
     private val budget = minOf(64L * ComicArchive.MIB, Runtime.getRuntime().maxMemory() / 5).toInt()
     private val cache = object : LruCache<String, Bitmap>(budget) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
@@ -53,6 +53,12 @@ internal class Images(private val library: Library, private val catalog: Catalog
     private val locks = List(37) { Mutex() }
 
     private val generation = java.util.concurrent.atomic.AtomicLong()
+
+    fun resize(mb:Int) {
+        cache.resize(minOf(mb.coerceIn(8,96)*ComicArchive.MIB,(Runtime.getRuntime().maxMemory()/5).toInt()))
+    }
+    val usage get()=cache.size()
+    val limit get()=cache.maxSize()
 
     fun clear() {
         synchronized(cache) {
@@ -66,7 +72,9 @@ internal class Images(private val library: Library, private val catalog: Catalog
         val book = volume.book
         val remote = volume.pages.getOrNull(index)
         val isPoster = kind == Artwork.Hero || kind == Artwork.Cover
+        val local=if(book.online) offline.page(book.id,index+1,isPoster) else null
         val path = when {
+            local!=null -> local.name
             !book.online -> ""
             isPoster -> book.cover
             kind == Artwork.Reader -> remote?.image
@@ -78,7 +86,10 @@ internal class Images(private val library: Library, private val catalog: Catalog
         lock.withLock {
             cache.get(key)?.let { return@withLock it }
             val bitmap = try {
-                if (book.online) {
+                if(local!=null) decoders.withPermit {
+                    val size=local.inputStream().use(ImageDecoder::bounds)
+                    local.inputStream().use {ImageDecoder.decode(it,size,kind.edge)}
+                } else if (book.online) {
                     remotes.withPermit {
                         catalog.image(path, kind != Artwork.Reader) { file ->
                             decoders.withPermit {

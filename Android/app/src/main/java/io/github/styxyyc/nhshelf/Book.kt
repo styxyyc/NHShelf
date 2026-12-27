@@ -12,6 +12,8 @@ data class Book(
     val page: Int = 0,
     val opened: Long = 0,
     val bytes: Long = 0,
+    val info: Info = Info(),
+    val notes: Notes = Notes(),
 ) {
     val online get() = id.startsWith("site-")
     val current get() = page.coerceIn(1, count.coerceAtLeast(1))
@@ -23,12 +25,18 @@ data class Book(
         page >= count -> "已读完 · $count 页"
         else -> "$page / $count 页"
     }
-    fun matches(query: String) = title.contains(query.trim(), ignoreCase = true) ||
-        subtitle.contains(query.trim(), ignoreCase = true)
+    val mounted get() = id.startsWith("mount-")
+    val number get() = if (online) id.removePrefix("site-") else info.number
+    fun matches(query: String): Boolean {
+        val q = query.trim().removePrefix("#")
+        return q.isEmpty() || (listOf(title, subtitle, number, info.author, info.series, info.language) +
+            info.tags + notes.lists).any { it.contains(q, ignoreCase = true) }
+    }
 }
 
 data class RemotePage(val image: String, val thumb: String?)
-data class Volume(val book: Book, val pages: List<RemotePage> = emptyList())
+data class Volume(val book: Book, val pages: List<RemotePage> = emptyList(), val related: List<Book> = emptyList(),
+                  val siteFavorite: Boolean? = null)
 
 class ReadingError(message: String) : IOException(message)
 

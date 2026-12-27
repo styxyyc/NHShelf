@@ -17,15 +17,28 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class ShelfModel(app: Application) : AndroidViewModel(app) {
-    private val database = ShelfDatabase(app)
-    private val library = Library(app)
-    private val catalog = Catalog(app.cacheDir)
-    val images = Images(library, catalog)
+internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
+    val accounts=Accounts(app)
+    val profile=accounts.current
+    val space=ShelfSpace(app,profile?.id)
+    val database = ShelfDatabase(app,space.database)
+    val library = Library(app,space.files,space.cache)
+    val prefs = app.getSharedPreferences(space.settings, android.content.Context.MODE_PRIVATE)
+    val tasks = Operations(this)
+    val vault = Vault(this)
     val privacy = Privacy(app)
+    val signedIn get() = profile!=null && !privacy.options.privateMode
+    private val connectivity=app.getSystemService(android.net.ConnectivityManager::class.java)
+    val catalog = Catalog(space.cache,connected={connectivity.activeNetwork!=null}) {
+        if(signedIn) accounts.access(checkNotNull(profile)) else null
+    }
+    val offline=OfflineStore(java.io.File(space.files,"downloads"))
+    val images = Images(library, catalog,offline)
+    val downloads = Downloads(this)
+    val favorites = SiteFavorites(this)
     val visibleBooks: List<Book>
         get() = if (!privacy.options.privateMode) books.orEmpty() else
-            books.orEmpty().filterNot { it.online }.map { it.copy(page = 0, opened = 0) }
+            books.orEmpty().filterNot { it.online }.map { it.copy(page = 0, opened = 0, notes = it.notes.forPrivateMode()) }
     var displaySession by mutableIntStateOf(0)
         private set
 
@@ -33,13 +46,14 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
         val changed = options.privateMode != privacy.options.privateMode
         privacy.preferences(options)
         if (changed) {
-            clearSearch()
+            online.clear()
+            catalog.forget()
             images.clear()
             loaded = null
             displaySession++
         }
     }
-    private val writer = Dispatchers.IO.limitedParallelism(1)
+    val writer = Dispatchers.IO.limitedParallelism(1)
     private val channel = Channel<String>(Channel.BUFFERED)
     val notices = channel.receiveAsFlow()
     var books by mutableStateOf<List<Book>?>(null)
@@ -48,23 +62,17 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
         private set
 
     val importing = MutableStateFlow<ImportStatus?>(null)
-    private var importJob: Job? = null
-    var guest by mutableStateOf(false)
+    val files = BookFiles(this)
+    var guest by mutableStateOf(profile!=null)
         private set
-    var listing by mutableStateOf<Listing?>(null)
-        private set
-    var searching by mutableStateOf(false)
-        private set
-    var searchError by mutableStateOf<String?>(null)
-        private set
-    var searchTerm by mutableStateOf("")
-        private set
-    var requestedPage = 1
-        private set
-    private var searchJob: Job? = null
+    val online = Online(this)
     private var loaded: Volume? = null
 
-    init { reload() }
+    init {
+        images.resize(value("cacheMb",8..96,48))
+        downloads.initialize()
+        reload()
+    }
 
     fun notify(message: String) { channel.trySend(message) }
 
@@ -79,66 +87,66 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importFile(uri: Uri?) {
-        if (uri == null) {
-            notify("已取消导入")
-            return
-        }
-        if (importJob?.isActive == true || books == null) return
-        importing.value = ImportStatus("正在打开文件")
-        importJob = viewModelScope.launch {
-            try {
-                val book = withContext(writer) {
-                    val newBook = library.import(uri) { importing.value = it }
-                    try {
-                        database.add(newBook)
-                        newBook
-                    } catch (e: Exception) {
-                        library.discard(newBook.id)
-                        throw e
-                    }
-                }
-                books = listOf(book) + books.orEmpty()
-                notify(if (privacy.options.redactNotices) "已导入作品 · ${book.count} 页"
-                    else "已导入《${book.title}》 · ${book.count} 页")
-            } catch (_: CancellationException) {
-                // The file might have been committed immediately before cancellation.
-                val previous = books.orEmpty().map { it.id }.toSet()
-                val committed = withContext(kotlinx.coroutines.NonCancellable + writer) {
-                    runCatching { database.books() }.getOrNull()
-                }
-                if (committed != null) books = committed
-                notify(if (committed?.any { it.id !in previous } == true) "文件已导入" else "已取消导入")
-            } catch (_: OutOfMemoryError) {
-                images.clear()
-                notify("图片过大，内存不足，无法导入")
-            } catch (e: Exception) {
-                notify(e.explain("导入失败，请确认文件是完整、未加密的 CBZ 或 ZIP"))
-            } finally {
-                importing.value = null
-            }
-        }
+    fun cancelImport() { files.job?.cancel() }
+
+    fun booksAfterFiles(value:List<Book>) { books=value }
+
+    fun replaceBooks(value: List<Book>) {
+        library.mounts.track(value)
+        images.clear()
+        loaded = null
+        books = value
+        displaySession++
     }
 
-    fun cancelImport() { importJob?.cancel() }
+    private val partialTime = mutableMapOf<String,Long>()
+    fun addReadingTime(id: String, millis: Long) {
+        if (privacy.options.skipHistory || millis <= 0) return
+        val book = books.orEmpty().find { it.id == id } ?: return
+        val accumulated = (partialTime[id] ?: 0L) + millis
+        partialTime[id] = accumulated % 1000
+        if (accumulated < 1000 || book.page == 0) return
+        update(book) { it.visit(it.page,it.opened,seconds = accumulated / 1000,offset = it.notes.offset) }
+    }
 
-    fun record(book: Book, page: Int) {
+    fun record(book: Book, page: Int, offset: Float = 0f, seconds: Long = 0L) {
         if (privacy.options.skipHistory || privacy.privateReader || privacy.locked) return
-        val value = book.copy(page = page.coerceIn(1, book.count), opened = System.currentTimeMillis())
-        val previous = books.orEmpty()
-        books = if (previous.any { it.id == value.id })
-            previous.map { if (it.id == value.id) value else it }
-        else listOf(value) + previous
+        val previous = books.orEmpty().firstOrNull { it.id == book.id }
+        val source = if (previous == null) book else book.copy(notes = previous.notes, page = previous.page)
+        saveBooks(listOf(source.visit(page, System.currentTimeMillis(), seconds = seconds, offset = offset)))
+    }
+
+    fun update(book: Book, transform: (Book) -> Book) {
+        val current = books.orEmpty().firstOrNull { it.id == book.id } ?: book
+        saveBooks(listOf(transform(current)))
+    }
+
+    fun saveBooks(values: List<Book>) {
+        if (values.isEmpty()) return
+        if (privacy.options.privateMode && values.any { it.online }) {
+            notify("请先退出隐私模式再保存在线作品")
+            return
+        }
+        val byId = values.associateBy { it.id }
+        val old = books.orEmpty()
+        val ids = old.mapTo(mutableSetOf()) { it.id }
+        books = values.filterNot { it.id in ids } + old.map { byId[it.id] ?: it }
         viewModelScope.launch(writer) {
-            try {
-                database.mark(value)
-            } catch (_: Exception) {
-                notify("进度暂未保存，请检查手机存储空间")
+            try { database.saveAll(values) }
+            catch (_: Exception) {
+                notify("暂未保存，请检查手机存储空间")
+                withContext(Dispatchers.Main) { reload() }
             }
         }
     }
 
     fun remove(book: Book, done: () -> Unit) {
+        if (book.online && book.page>0) {
+            update(book) { it.copy(page=0,opened=0,notes=it.notes.cleanHistory()) }
+            notify("已清除阅读记录，书签与收藏保留")
+            done()
+            return
+        }
         viewModelScope.launch {
             try {
                 withContext(writer) {
@@ -156,42 +164,21 @@ internal class ShelfModel(app: Application) : AndroidViewModel(app) {
 
     fun enableGuest() { guest = true }
 
-    fun search(query: String, page: Int = 1) {
-        if (!guest) return
-        searchJob?.cancel()
-        requestedPage = page
-        searchTerm = query.trim().take(512)
-        searching = true
-        searchError = null
-        listing = null
-        searchJob = viewModelScope.launch {
-            try {
-                listing = catalog.listing(searchTerm, page)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                searchError = e.explain("无法加载在线目录，请检查网络后重试")
-            } finally {
-                if (coroutineContext[Job]?.isActive == true) searching = false
-            }
-        }
-    }
-
-    fun clearSearch() {
-        searchJob?.cancel()
-        searchTerm = ""
-        listing = null
-        searching = false
-        searchError = null
+    fun restart() {
+        app.startActivity(android.content.Intent(app,MainActivity::class.java).addFlags(
+            android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
     suspend fun volume(id: String): Volume {
         val saved = visibleBooks.firstOrNull { it.id == id }
         if (!id.startsWith("site-")) return Volume(saved ?: problem("在本机找不到这本书"))
         if (!guest) problem("请先进入在线目录")
-        val result = loaded?.takeIf { it.book.id == id }
+        val stored = if(signedIn && downloads.coverage[id]?.saved?.isNotEmpty()==true)
+            withContext(Dispatchers.IO) {offline.load(id)} else null
+        val result = stored ?: loaded?.takeIf { it.book.id == id }
             ?: catalog.detail(id.removePrefix("site-").toInt()).also { loaded = it }
         return result.copy(book = result.book.copy(
+            notes = saved?.notes ?: Notes(),
             page = minOf(saved?.page ?: 0, result.book.count),
             opened = saved?.opened ?: 0
         ))

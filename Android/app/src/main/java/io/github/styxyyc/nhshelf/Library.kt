@@ -6,70 +6,70 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
 import android.os.StatFs
-import android.provider.OpenableColumns
-import android.util.Xml
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import org.xmlpull.v1.XmlPullParser
 import java.io.File
 import java.io.FileOutputStream
-import java.io.StringReader
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
 /** One row per local archive or visited gallery. All writes run on one IO dispatcher. */
-internal class ShelfDatabase(context: Context) : SQLiteOpenHelper(context, "shelf.db", null, 1) {
+internal class ShelfDatabase(context: Context, name: String = "shelf.db") : SQLiteOpenHelper(context, name, null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE books(
                 id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, count INTEGER NOT NULL,
                 subtitle TEXT NOT NULL, cover TEXT NOT NULL,
                 page INTEGER NOT NULL CHECK(page BETWEEN 0 AND count),
-                opened INTEGER NOT NULL, bytes INTEGER NOT NULL, added INTEGER NOT NULL
+                opened INTEGER NOT NULL, bytes INTEGER NOT NULL, added INTEGER NOT NULL,
+                data TEXT NOT NULL DEFAULT '{}'
             )
         """.trimIndent())
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE books ADD COLUMN data TEXT NOT NULL DEFAULT '{}'")
+    }
 
     fun books(): List<Book> = readableDatabase.rawQuery(
-        "SELECT id,title,count,subtitle,cover,page,opened,bytes FROM books ORDER BY added DESC", null
+        "SELECT id,title,count,subtitle,cover,page,opened,bytes,data FROM books ORDER BY added DESC", null
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) {
-                add(Book(cursor.getString(0), cursor.getString(1), cursor.getInt(2),
+                add(Records.attach(Book(cursor.getString(0), cursor.getString(1), cursor.getInt(2),
                     cursor.getString(3), cursor.getString(4), cursor.getInt(5),
-                    cursor.getLong(6), cursor.getLong(7)))
+                    cursor.getLong(6), cursor.getLong(7)), org.json.JSONObject(cursor.getString(8))))
             }
         }
     }
 
+    private fun fields(book: Book) = ContentValues().apply {
+        put("id", book.id)
+        put("title", book.title)
+        put("count", book.count)
+        put("subtitle", book.subtitle)
+        put("cover", book.cover)
+        put("page", book.page)
+        put("opened", book.opened)
+        put("bytes", book.bytes)
+        put("data", Records.attributes(book).toString())
+    }
+
     fun add(book: Book) {
-        writableDatabase.insertOrThrow("books", null, ContentValues().apply {
-            put("id", book.id)
-            put("title", book.title)
-            put("count", book.count)
-            put("subtitle", book.subtitle)
-            put("cover", book.cover)
-            put("page", book.page)
-            put("opened", book.opened)
-            put("bytes", book.bytes)
-            put("added", System.currentTimeMillis())
-        })
+        writableDatabase.insertOrThrow("books", null, fields(book).apply { put("added", System.currentTimeMillis()) })
     }
 
     fun mark(book: Book) {
-        val rows = writableDatabase.update("books", ContentValues().apply {
-            put("page", book.page)
-            put("opened", book.opened)
-            if (book.online) {
-                put("title", book.title)
-                put("count", book.count)
-                put("subtitle", book.subtitle)
-                put("cover", book.cover)
-            }
-        }, "id=?", arrayOf(book.id))
-        if (rows == 0 && book.online) add(book)
+        if (writableDatabase.update("books", fields(book), "id=?", arrayOf(book.id)) == 0) add(book)
+    }
+
+    fun saveAll(books: List<Book>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            books.forEach(::mark)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
     }
 
     fun remove(id: String) {
@@ -79,18 +79,21 @@ internal class ShelfDatabase(context: Context) : SQLiteOpenHelper(context, "shel
 
 internal data class ImportStatus(val note: String, val progress: Float? = null)
 
-internal class Library(private val context: Context) {
-    private val folder = File(context.filesDir, "archives")
+internal class Library(private val context: Context, private val root: File = context.filesDir, cache: File = context.cacheDir) {
+    private val folder = File(root, "archives")
+    val mounts = Mounts(context,File(cache,"mounted"))
     private val resolver = context.contentResolver
     private val indexes = android.util.LruCache<String, List<String>>(6)
     private val keyFormat = Regex("local-[0-9a-f]{64}")
 
-    private fun archive(id: String): File {
+    fun archive(id: String): File {
         require(keyFormat.matches(id))
         return File(folder, "$id.cbz")
     }
 
     fun cleanup(books: List<Book>) {
+        mounts.track(books)
+        mounts.clear()
         val owned = books.mapTo(hashSetOf()) { it.id }
         folder.listFiles()?.forEach { file ->
             if (file.name.endsWith(".part") || (file.extension == "cbz" &&
@@ -103,95 +106,106 @@ internal class Library(private val context: Context) {
 
     fun discard(id: String) {
         indexes.remove(id)
-        archive(id).delete()
+        if(id.startsWith("mount-")) mounts.forget(id) else archive(id).delete()
     }
 
-    fun <T> page(id: String, index: Int, decode: (java.io.InputStream) -> T): T {
-        val file = archive(id)
-        if (!file.isFile) problem("本机副本丢失，请移除作品后重新导入")
-        val names = indexes.get(id) ?: ComicArchive.scan(file).names.also { indexes.put(id, it) }
-        val entry = names.getOrNull(index) ?: problem("未找到这一页，请检查原文件")
-        return ComicArchive.page(file, entry, decode)
-    }
-
-    suspend fun import(uri: Uri, notify: (ImportStatus) -> Unit): Book {
-        val job = currentCoroutineContext()
-        if (uri.scheme != "content") problem("请选择系统文件管理器中的文件")
-        val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
-        var name = "本机作品.cbz"
-        var size = -1L
-        resolver.query(uri, columns, null, null, null)?.use {
-            if (it.moveToFirst()) {
-                val column = it.getColumnIndex(columns[0])
-                if (column >= 0) name = it.getString(column)?.takeIf(String::isNotBlank) ?: name
-                val length = it.getColumnIndex(columns[1])
-                if (length >= 0 && !it.isNull(length)) size = it.getLong(length)
-            }
+    fun <T> page(id:String, index:Int, decode:(java.io.InputStream)->T):T {
+        fun from(file:File):T {
+            val names=indexes.get(id) ?: ComicArchive.scan(file).names.also {indexes.put(id,it)}
+            val entry=names.getOrNull(index) ?: problem("未找到这一页，请刷新文件")
+            return ComicArchive.page(file,entry,decode)
         }
-        if (name.substringAfterLast('.', "").lowercase() !in setOf("cbz", "zip"))
-            problem("请选择 .cbz 或 .zip 文件")
-        if (size > ComicArchive.ARCHIVE) problem("压缩包不能超过 1 GB")
+        if(id.startsWith("mount-")) return mounts.use(id,block=::from)
+        val file=archive(id)
+        if(!file.isFile) problem("本机副本丢失，请到文件管理重新关联原文件")
+        return from(file)
+    }
+
+    private suspend fun inspect(file:File, notify:(ImportStatus)->Unit):ComicArchive.Index {
+        val job=currentCoroutineContext()
+        return inspectNow(file,notify) {job.ensureActive()}
+    }
+
+    private fun inspectNow(file:File,notify:(ImportStatus)->Unit,check:()->Unit):ComicArchive.Index {
+        notify(ImportStatus("正在检查图片"))
+        val index=ComicArchive.scan(file,{ImageDecoder.bounds(it)},check) { n,total->
+            if(n==total || n%8==0) notify(ImportStatus("正在检查第 $n / $total 页",n.toFloat()/total))
+        }
+        val size=ComicArchive.page(file,index.names.first(),ImageDecoder::bounds)
+        ComicArchive.page(file,index.names.first()) {ImageDecoder.decode(it,size,288).recycle()}
+        check()
+        return index
+    }
+
+    fun storage():Long=folder.listFiles()?.filter {it.extension=="cbz"}?.sumOf {it.length()} ?: 0L
+
+    suspend fun mount(item:Incoming,old:Book?,notify:(ImportStatus)->Unit):Book {
+        if(!item.archive) problem("只读挂载支持 CBZ 和 ZIP")
+        val id=old?.id ?: "mount-"+sha256(item.uri.toString().toByteArray())
+        val job=currentCoroutineContext()
+        return mounts.use(id,item.uri,{job.ensureActive()}) {file->
+            val index=inspectNow(file,notify) {job.ensureActive()}
+            val result=comicBook(id,item.name,file.length(),index,item.uri.toString())
+            indexes.put(id,index.names)
+            result.keepReading(old)
+        }
+    }
+
+    suspend fun check(book:Book):Book {
+        if(book.mounted) return mount(resolver.describe(Uri.parse(book.info.source)),book) {}
+        val file=archive(book.id)
+        if(file.length()!=book.bytes) problem("副本大小有变化")
+        val index=inspect(file) {}
+        indexes.put(book.id,index.names)
+        val updated=comicBook(book.id,book.title+".cbz",file.length(),index)
+        return updated.keepReading(book)
+    }
+
+    // An original must match the entire archive digest before it can repair an imported copy.
+    suspend fun import(item:Incoming?,photos:List<Incoming> = emptyList(),repair:Book?=null,imageTitle:String="",
+                       notify:(ImportStatus)->Unit):Book {
+        val job=currentCoroutineContext()
+        if(item!=null && !item.archive) problem("请选择 .cbz 或 .zip 文件")
+        val size=item?.size ?: photos.sumOf {it.size.coerceAtLeast(0)}
+        if(size>ComicArchive.ARCHIVE) problem("文件不能超过 1 GB")
         folder.mkdirs()
-        fun space(required: Long) {
-            ensureSpace(StatFs(folder.absolutePath).availableBytes, required)
-        }
-        space(size.coerceAtLeast(0))
-        val partial = File.createTempFile("import-", ".part", folder)
+        ensureSpace(StatFs(folder.absolutePath).availableBytes,size.coerceAtLeast(0))
+        val partial=File.createTempFile("import-",".part",folder)
         try {
-            val sha = MessageDigest.getInstance("SHA-256")
-            val source = resolver.openInputStream(uri) ?: problem("无法打开文件，请确认文件已保存到手机")
-            val copied = DigestInputStream(source, sha).use { input ->
-                FileOutputStream(partial).use { out ->
-                    var next = 0L
-                    val written = copyBounded(input, out, ComicArchive.ARCHIVE) { bytes ->
-                        job.ensureActive()
-                        if (bytes >= next) {
-                            next = bytes + 2L * ComicArchive.MIB
-                            space(0)
-                            notify(ImportStatus("正在复制文件", if (size > 0) (bytes.toFloat() / size).coerceAtMost(1f) else null))
+            val sha=MessageDigest.getInstance("SHA-256")
+            val name=if(item==null) {
+                resolver.writeImages(photos,partial,{job.ensureActive()},notify)
+                val buffer=ByteArray(65536)
+                DigestInputStream(partial.inputStream(),sha).use {while(it.read(buffer)!=-1) job.ensureActive()}
+                if(imageTitle.isBlank()) photos.first().name else "$imageTitle.cbz"
+            } else {
+                val source=resolver.openInputStream(item.uri) ?: problem("无法打开文件，请确认文件已保存到手机")
+                DigestInputStream(source,sha).use { input ->
+                    FileOutputStream(partial).use { out ->
+                        var next=0L
+                        val written=copyBounded(input,out,ComicArchive.ARCHIVE) { bytes ->
+                            job.ensureActive()
+                            if(bytes>=next) {
+                                next=bytes+2L*ComicArchive.MIB
+                                ensureSpace(StatFs(folder.absolutePath).availableBytes,0)
+                                notify(ImportStatus("正在复制文件",if(size>0) (bytes.toFloat()/size).coerceAtMost(1f) else null))
+                            }
                         }
+                        if(size>0 && written!=size) problem("文件读取不完整，请重新选择")
+                        out.fd.sync()
                     }
-                    out.fd.sync()
-                    written
                 }
+                item.name
             }
-            if (size > 0 && copied != size) problem("文件读取不完整，请重新选择")
-            val key = "local-" + sha.digest().joinToString("") { "%02x".format(it) }
-            val target = archive(key)
-            if (target.exists()) problem("这本书已在书架中，原有阅读进度已保留")
-            notify(ImportStatus("正在检查图片"))
-            val index = ComicArchive.scan(partial, { ImageDecoder.bounds(it) }, { job.ensureActive() }) { n, total ->
-                if (n == total || n % 8 == 0) notify(ImportStatus("正在检查第 $n / $total 页", n.toFloat() / total))
-            }
-            // Decode a real thumbnail before committing the book, even for plausible but damaged headers.
-            val sizeHint = ComicArchive.page(partial, index.names.first(), ImageDecoder::bounds)
-            ComicArchive.page(partial, index.names.first()) { input ->
-                ImageDecoder.decode(input, sizeHint, 288).recycle()
-            }
-            job.ensureActive()
-            val title = name.substringBeforeLast('.').trim().take(300).ifBlank { "本机作品" }
-            val alt = comicTitle(index.info)?.takeUnless { it.equals(title, true) }.orEmpty()
-            val book = Book(key, title, index.names.size, subtitle = alt, bytes = copied)
-            if (!partial.renameTo(target)) problem("无法保存本机副本，请检查可用空间")
-            indexes.put(key, index.names)
+            val key="local-"+sha.digest().hex()
+            if(repair!=null && repair.id!=key) problem("原文件与这本书不一致，未替换副本")
+            val target=archive(key)
+            if(target.exists() && repair==null) problem("这本书已在书架中，原有阅读进度已保留")
+            val index=inspect(partial,notify)
+            val book=comicBook(key,name,partial.length(),index).keepReading(repair)
+            if(!partial.renameTo(target)) problem("无法保存本机副本，请检查可用空间")
+            indexes.put(key,index.names)
             return book
-        } finally {
-            partial.delete()
-        }
-    }
-
-    // ComicInfo is optional. Do not resolve URLs, DTDs, or external entities.
-    private fun comicTitle(xml: String?): String? {
-        if (xml == null || '\u0000' in xml || "<!DOCTYPE" in xml || "<!ENTITY" in xml) return null
-        return try {
-            val parser = Xml.newPullParser().apply { setInput(StringReader(xml)) }
-            if (parser.nextTag() != XmlPullParser.START_TAG || parser.name != "ComicInfo") return null
-            while (parser.next() != XmlPullParser.END_DOCUMENT) {
-                if (parser.depth > 12) return null
-                if (parser.eventType == XmlPullParser.START_TAG && parser.depth == 2 && parser.name == "Title")
-                    return parser.nextText().trim().take(300)
-            }
-            null
-        } catch (_: Exception) { null }
+        } finally {partial.delete()}
     }
 }
