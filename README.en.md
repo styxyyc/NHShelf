@@ -12,7 +12,12 @@
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
 
-<p align="center"><strong>Download · <a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">Installer</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">Portable ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>Re-sign the unsigned IPA before sideloading.</p>
+<p align="center">
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
+</p>
+<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.</p>
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 

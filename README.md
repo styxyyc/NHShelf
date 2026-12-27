@@ -12,7 +12,12 @@
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
-<p align="center"><strong>下载　<a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1">安装包</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1">免安装 ZIP</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>IPA 未签名，须自行重签后侧载。</p>
+<p align="center">
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="下载 Windows x64 免安装 ZIP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
+</p>
+<p align="center">Windows x64 · EXE 安装版或 ZIP 免安装版<br>iOS / iPadOS 27+ · IPA 未签名，须自行重签后侧载。</p>
 
 [![Windows 最新上架、iPad 横屏探索和 iPhone 作品详情](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
