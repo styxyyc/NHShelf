@@ -12,7 +12,7 @@
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
 
-<p align="center"><strong><a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Download for Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+ · Unsigned IPA</a></strong></p>
+<p align="center"><strong>Download · <a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>Re-sign the unsigned IPA before sideloading.</p>
 
 [![Guest search on Windows and iPad with METAL SHOT TRY 4 on iPhone](docs/images/guest-devices.webp)](docs/images/guest-devices.webp)
 

@@ -8,11 +8,11 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center">在 Windows、iPhone 和 iPad 上读漫画。打开 CBZ 或图片 ZIP，从上次读到的那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 使用说明</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 使用说明</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
-<p align="center"><strong><a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">下载 Windows x64 版</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+ · 未签名 IPA</a></strong></p>
+<p align="center"><strong>下载　<a href="https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2">Windows x64</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">iOS / iPadOS 27+</a></strong><br>IPA 未签名，须自行重签后侧载。</p>
 
 [![Windows 和 iPad 访客搜索，iPhone 展示 METAL SHOT TRY 4 详情](docs/images/guest-devices.webp)](docs/images/guest-devices.webp)
 
