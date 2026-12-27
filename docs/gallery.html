@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NHShelf · 18+ · Gallery</title>
+<style>
+:root {color-scheme: light dark; font: 16px system-ui}
+body {text-align:center;margin:0}
+header {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em;padding:1em}
+select,button {font:inherit;padding:.4em;border-radius:.65em;border:1px solid #8887}
+button {cursor:pointer}
+main {overflow:auto;height:78dvh}
+img {max-width:96%;max-height:96%;cursor:zoom-in}
+.full {max-width:none;max-height:none;cursor:zoom-out}
+</style>
+<header><strong>NHShelf · 18+</strong>
+<button id="prev" aria-label="Previous">←</button>
+<select id="scene" aria-label="场景 Scene">
+<option value="guest-grid.png">Windows · 网格 / Grid</option>
+<option value="guest-list.png">Windows · 列表 / List</option>
+<option value="guest-ipad.webp">iPad · 搜索 / Search</option>
+<option value="guest-phone.webp">iPhone · 搜索 / Search</option>
+<option value="guest-detail.webp">iPhone · 详情 / Detail</option>
+</select>
+<button id="next" aria-label="Next">→</button>
+<button id="zoom">1:1</button></header>
+<main><img id="shot" alt=""></main>
+<output id="size"></output>
+<script>
+const picker = document.querySelector('select'), picture = document.querySelector('img')
+function fit() {
+  picture.classList.remove('full')
+  document.querySelector('main').scrollTo(0,0)
+}
+function show(step) {
+  fit()
+  picker.selectedIndex = (picker.selectedIndex + step + picker.length) % picker.length
+  picture.alt = picker.selectedOptions[0].text
+  picture.src = 'images/' + picker.value
+}
+picture.onload = () => document.querySelector('output').textContent =
+  picture.naturalWidth + ' × ' + picture.naturalHeight
+picker.onchange = () => show(0)
+document.querySelector('#prev').onclick = () => show(-1)
+document.querySelector('#next').onclick = () => show(1)
+document.querySelector('#zoom').onclick = picture.onclick = () => picture.classList.toggle('full')
+document.onkeydown = e => {
+  if (e.key === 'Escape') fit()
+  if (e.target === picker) return
+  if (e.key === 'ArrowLeft') show(-1)
+  if (e.key === 'ArrowRight') show(1)
+}
+show(0)
+</script>
+</html>

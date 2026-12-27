@@ -16,11 +16,9 @@
 
 The app opens an offline demo library on first launch. No account is required. Tap the cover of 潮汐来信, preview a different page and close it. Return to Discover (发现) and tap the book button on the right of the same card. You will resume at your previous page. To make a preview page your new reading position, tap 从此页开始阅读.
 
-| Discover · Resume | Explore · Swipe | Me · Find a setting |
-|:---:|:---:|:---:|
-| ![Continue Reading with a separate book button](Docs/Screens/Discover.png) | ![A single cover with reading and feedback controls](Docs/Screens/Explore.png) | ![Settings search above the demo account and preferences](Docs/Screens/Profile.png) |
+The app works independently of Windows. Switch to the online library to search as a guest. These simulator captures show separate nHentai.net searches. [Sources](../docs/Gallery.md)
 
-These screenshots show the demo library in the simulator. The native app runs independently of the Windows client. Everyday reading does not require a computer.
+<p align="center"><img src="../docs/images/guest-ipad.webp" width="54%" alt="iPad">　<img src="../docs/images/guest-phone.webp" width="35%" alt="iPhone"></p>
 
 ## Read your own comics
 
