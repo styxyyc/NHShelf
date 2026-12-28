@@ -8,9 +8,19 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone, iPad, Android phones and HarmonyOS devices.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a> · <a href="Android/README.md#english">Android source and build</a> · <a href="HarmonyOS/README.md#english">HarmonyOS guide</a></p>
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
+
+<p align="center">
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
+  <br>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
+</p>
+<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 14+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
 
 ## Downloads by platform
 
