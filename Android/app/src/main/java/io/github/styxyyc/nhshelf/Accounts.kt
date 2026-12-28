@@ -15,8 +15,8 @@ internal data class Profile(val id:Long,val name:String,val avatar:String="") {
     init {require(id>0 && name.isNotBlank())}
 }
 
-internal class ShelfSpace(context:Context,owner:Long?) {
-    private val scope=owner?.also {require(it>0)}?.let {"account-$it"}
+internal class ShelfSpace(context:Context,owner:Long?,demo:Boolean=false) {
+    private val scope=if(demo && owner==null) "demo" else owner?.also {require(it>0)}?.let {"account-$it"}
     val database=scope?.let {"shelf-$it.db"} ?: "shelf.db"
     val settings=scope?.let {"shelf-options-$it"} ?: "shelf-options"
     val files=scope?.let {File(context.filesDir,it).apply {mkdirs()}} ?: context.filesDir
@@ -31,6 +31,13 @@ internal class Accounts(private val context:Context,private val name:String="acc
         if(id<=0 || name.isBlank()) null else Profile(id,name)
     }.sortedBy {it.name}
     val current=all.find {it.id==prefs.getLong("active",0L)}
+
+    // A legacy install already has a guest database. Never show sample data in place of it.
+    val demo get() = current == null && prefs.getBoolean("demo",
+        !context.getDatabasePath("shelf.db").exists() && all.isEmpty())
+    fun activateDemo() {
+        if(!prefs.edit().putBoolean("demo",true).remove("active").commit()) problem("无法切换演示书库")
+    }
 
     private fun alias(id:Long)="nhshelf.$name.api.$id"
     private fun vault()=KeyStore.getInstance("AndroidKeyStore").apply {load(null)}
@@ -66,7 +73,7 @@ internal class Accounts(private val context:Context,private val name:String="acc
     } catch(_:Exception) {problem("读取凭据失败，请在账号管理中重新连接")}
     fun activate(profile:Profile?) {
         if(profile!=null) access(profile)
-        if(!prefs.edit().putLong("active",profile?.id ?: 0L).commit()) problem("无法切换账号")
+        if(!prefs.edit().putBoolean("demo",false).putLong("active",profile?.id ?: 0L).commit()) problem("无法切换账号")
     }
     fun avatar(profile:Profile)=File(ShelfSpace(context,profile.id).files,"avatar.png")
     fun remove(profile:Profile) {

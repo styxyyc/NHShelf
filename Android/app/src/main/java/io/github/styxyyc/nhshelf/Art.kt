@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal enum class Glyph { Mark, Heart, Time, Folder, List, Shelf, Books, Save, Shield, Sun, Tune, File, Grid, User, Cloud, Eye, Link, Layers, Crop }
+internal enum class Glyph { Trophy, Tag, Mark, Heart, Time, Folder, List, Shelf, Books, Save, Shield, Sun, Tune, File, Grid, User, Cloud, Eye, Link, Layers, Crop }
 
 @Composable
 internal fun Symbol(glyph: Glyph, color: Color = LocalContentColor.current, modifier: Modifier = Modifier.size(22.dp),
@@ -42,6 +42,16 @@ internal fun Symbol(glyph: Glyph, color: Color = LocalContentColor.current, modi
             if (filled) drawPath(path,color) else drawPath(path,color,style = pen)
         }
         when(glyph) {
+            Glyph.Tag -> {
+                shape(2,13,13,2,21,2,22,10,11,21,9,21,2,14)
+                ellipse(17,7,1.1f)
+            }
+            Glyph.Trophy -> {
+                shape(6,3,18,3,17,11,14,15,10,15,7,11)
+                line(12,14,12,20);line(8,21,16,21)
+                line(6,5,2,5);line(2,5,3,10);line(3,10,8,12)
+                line(18,5,22,5);line(22,5,21,10);line(21,10,16,12)
+            }
             Glyph.Mark -> shape(5,3,19,3,19,21,12,16,5,21)
             Glyph.Heart -> {
                 val path = Path().apply {
@@ -113,29 +123,64 @@ internal val Amber = Color(0xFFB36019)
 internal val Plum = Color(0xFF8051BB)
 
 @Composable
-internal fun ProfileCard(books: List<Book>, reader: String, open: () -> Unit) {
-    val focus = tones.primary
-    val dark = isSystemInDarkTheme()
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-        .background(Brush.linearGradient(if(dark) listOf(Color(0xff42232D),Color(0xff291F2A))
-            else listOf(Color(0xffffe7ed), Color(0xfffff3e9))))
-        .clickable(onClick = open).padding(horizontal = 19.dp, vertical = 19.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            Image(painterResource(R.drawable.ic_launcher),null,Modifier.size(54.dp).clip(RoundedCornerShape(15.dp)))
-            Column(Modifier.weight(1f)) {
-                Text(reader,fontSize = 20.sp,fontWeight = FontWeight.Bold,lineHeight = 26.sp,maxLines = 1,overflow = TextOverflow.Ellipsis)
-                Text("NHShelf  ·  阅读概览",color = tones.onSurfaceVariant,fontSize = 13.sp)
+internal fun ProfileCard(model:ShelfModel, reader:String, open:()->Unit) {
+    val books=model.visibleBooks
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(tones.surface)){
+        Row(Modifier.fillMaxWidth().clickable(onClick=open).padding(15.dp),
+            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            Image(painterResource(R.drawable.nhshelf),null,Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+            Column(Modifier.weight(1f)){
+                Text(reader,fontSize=16.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
+                Text("管理书库与账号",color=tones.onSurfaceVariant,fontSize=13.sp)
             }
-            Chevron(true,focus)
+            Chevron(true,tones.onSurfaceVariant.copy(.5f))
         }
-        Spacer(Modifier.height(17.dp))
-        val stats = listOf(books.count { !it.online } to "本机作品",books.count { it.inProgress } to "在读",
-            books.sumOf { it.notes.bookmarks.size } to "书签",books.count { it.page == it.count } to "已读完")
-        Row(Modifier.fillMaxWidth()) {
-            for ((n,label) in stats) Column(Modifier.weight(1f),horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(n.toString(),fontWeight = FontWeight.Bold,fontSize = 22.sp, color = tones.onSurface)
-                Text(label,fontSize = 12.sp,color = tones.onSurfaceVariant)
+        HorizontalDivider(Modifier.padding(start=71.dp),color=tones.outlineVariant)
+        Row{
+            val stats=listOf(books.count{it.inProgress},books.count{it.notes.favorite||it.notes.siteOrder>=0},
+                books.count{it.notes.later},books.sumOf{it.notes.bookmarks.size})
+            stats.forEachIndexed{i,n->
+                Column(Modifier.weight(1f).clickable{model.ui.shelf(if(i==3)4 else i)}.padding(vertical=12.dp),
+                    horizontalAlignment=Alignment.CenterHorizontally){
+                    Text(n.toString(),fontWeight=FontWeight.SemiBold,fontSize=18.sp)
+                    Text(listOf("在读","收藏","待读","书签")[i],fontSize=13.sp,color=tones.onSurfaceVariant)
+                }
             }
         }
     }
+}
+
+@Composable
+internal fun LanguageBadge(book:Book){
+    val value=book.info.language.split('、',',').firstOrNull{it.isNotBlank() && it!="translated"}?.lowercase()?.trim() ?: return
+    val icon=when(value){
+        "zh-tw","zh-hk","zh-hant","zh-hant-tw","繁中","繁體","繁体中文","繁體中文" -> R.drawable.flag_tw
+        "zh","zh-cn","zh-hans","chinese","中文","简中","简体中文" -> R.drawable.flag_cn
+        "english", "en", "eng", "en-gb", "英文" -> R.drawable.flag_gb
+        "en-us" -> R.drawable.flag_us
+        "japanese", "jp", "ja", "ja-jp", "jpn", "日文" -> R.drawable.flag_jp
+        "korean", "ko", "ko-kr", "kor", "韩文" -> R.drawable.flag_kr
+        "spanish", "es", "es-es" -> R.drawable.flag_es
+        "french", "fr", "fr-fr" -> R.drawable.flag_fr
+        "portuguese", "pt", "pt-pt" -> R.drawable.flag_pt
+        "pt-br" -> R.drawable.flag_br
+        "german", "de", "de-de" -> R.drawable.flag_de
+        "russian", "ru", "ru-ru" -> R.drawable.flag_ru
+        "thai", "th" -> R.drawable.flag_th
+        "italian", "it" -> R.drawable.flag_it
+        "vietnamese", "vi" -> R.drawable.flag_vn
+        "indonesian", "id" -> R.drawable.flag_id
+        "ukrainian", "uk" -> R.drawable.flag_ua
+        "hebrew", "he" -> R.drawable.flag_il
+        "arabic", "ar" -> R.drawable.flag_sa
+        "sanskrit", "sa" -> R.drawable.flag_in
+        "khmer", "km" -> R.drawable.flag_kh
+        "romanian", "ro" -> R.drawable.flag_ro
+        "greek", "el" -> R.drawable.flag_gr
+        "turkish", "tr" -> R.drawable.flag_tr
+        "czech", "cs" -> R.drawable.flag_cz
+        else -> 0
+    }
+    if(icon!=0) Image(painterResource(icon),value,Modifier.padding(6.dp).width(23.dp).height(16.dp).clip(RoundedCornerShape(3.dp)))
+    else if(value in listOf("textless","textless narrative","无字")) Text("无字",color=Color.White,fontSize=10.sp,lineHeight=14.sp,modifier=Modifier.padding(5.dp).background(Color.Black.copy(.7f),CircleShape).padding(horizontal=5.dp,vertical=2.dp))
 }

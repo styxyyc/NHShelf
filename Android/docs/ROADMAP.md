@@ -1,4 +1,14 @@
-# Android 与 iPhone 的功能差距和开发顺序
+# Android 1.3.0 修正与后续顺序
+
+优先对照 [iPhone 界面](../../iOS/Docs/Screens) 和 [操作指南](../../iOS/Docs/GUIDE.zh-CN.md)，不再按功能组数判断两端是否一致。
+
+1. 日常浏览与阅读优先。已恢复离线演示、发现首页、五栏导航、六个书架分类、详情预览、续读卡分区操作和阅读底栏。已移除访客整页提示，图标使用原版 AppIcon。
+2. 继续验证真实账号、站点授权、在线收藏和断点续存。Android 目前手动连接 API Key，不自动提取网站密钥。
+3. 探索已有选书、相似标签和横滑浏览。完整推荐反馈、跨端同步与个性化仍有差距。OCR、翻译和嵌字不在计划内。
+
+## 1.2.0 历史评估
+
+以下记录为旧版开发时的归类，部分交互已在 1.3.0 被替换。历史状态不能代表与 iOS 等价或完整通过验收。
 
 以 [iOS 1.5.0 构建 6](https://github.com/styxyyc/NHShelf/blob/2e396c675be1709a78eb8f0dbaa56204588d239e/iOS/README.md) 为对照。原始差异有 40 组，[1.0 基线](https://github.com/styxyyc/NHShelf/blob/72558fa642e2dbff67ad6f5c16af7028858d9ba9/Android/docs/ROADMAP.md)保留全部差异与源码依据。Android 本阶段只做 P0、P1、P2 共 33 组，按依赖和使用频率排序。
 

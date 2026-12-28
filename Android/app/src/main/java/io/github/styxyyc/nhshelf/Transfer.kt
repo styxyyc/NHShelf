@@ -7,7 +7,7 @@ import java.io.File
 
 internal data class Transfer(val id:String,val from:Int=0,val paused:Boolean=false,val error:String="") {
     init {
-        require(Regex("site-[1-9][0-9]{0,9}").matches(id) && id.substringAfter('-').toIntOrNull()!=null)
+        require(DemoCatalog.card(id)!=null || (Regex("site-[1-9][0-9]{0,9}").matches(id) && id.substringAfter('-').toIntOrNull()!=null))
         require(from in 0..20000)
     }
     val runnable get()=!paused && error.isEmpty()

@@ -72,7 +72,7 @@ internal fun ReaderSheet(model: ShelfModel,volume: Volume,page: Int,panel: Reade
                             }
                         }
                     }
-                    if(book.online && model.signedIn && !hidden && model.downloads.coverage[book.id]?.complete!=true) {
+                    if((book.sample || book.online && model.signedIn) && !hidden && model.downloads.coverage[book.id]?.complete!=true) {
                         Panel {
                             MenuItem("从本页保存到结尾",Glyph.Save,Ocean,"第 $page 页起") {
                                 model.downloads.enqueue(book,page)
@@ -89,7 +89,8 @@ internal fun ReaderSheet(model: ShelfModel,volume: Volume,page: Int,panel: Reade
                 }
                 ReaderPanel.End -> Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=21.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val books = model.visibleBooks.filter { it.online == book.online }
+                    val books = if(book.sample)DemoCatalog.listing(Feed.Latest,"").books.map {b->model.visibleBooks.find{it.id==b.id}?:b}
+                        else model.visibleBooks.filter { it.online == book.online && !it.sample }
                     val next = books.drop(books.indexOfFirst { it.id == book.id } + 1).firstOrNull {it.id!=book.id}
                         ?: books.firstOrNull { it.id!=book.id && it.page<it.count }
                     if(next!=null) {

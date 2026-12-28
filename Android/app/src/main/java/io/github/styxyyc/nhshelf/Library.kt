@@ -80,6 +80,7 @@ internal class ShelfDatabase(context: Context, name: String = "shelf.db") : SQLi
 internal data class ImportStatus(val note: String, val progress: Float? = null)
 
 internal class Library(private val context: Context, private val root: File = context.filesDir, cache: File = context.cacheDir) {
+    val samples = SampleArt(context.assets)
     private val folder = File(root, "archives")
     val mounts = Mounts(context,File(cache,"mounted"))
     private val resolver = context.contentResolver
@@ -110,6 +111,7 @@ internal class Library(private val context: Context, private val root: File = co
     }
 
     fun <T> page(id:String, index:Int, decode:(java.io.InputStream)->T):T {
+        if (id.startsWith("demo-")) return samples.read(id,index,decode)
         fun from(file:File):T {
             val names=indexes.get(id) ?: ComicArchive.scan(file).names.also {indexes.put(id,it)}
             val entry=names.getOrNull(index) ?: problem("未找到这一页，请刷新文件")

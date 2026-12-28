@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
                     if(incoming.isNotEmpty() && model.books!=null) {
                         AlertDialog(onDismissRequest={incoming=emptyList()},title={Text("导入到当前书库？")},
                             text={Text("收到 ${incoming.size} 个文件。压缩包将分别导入，多张图片会按文件名排序合成一本书。")},
-                            confirmButton={TextButton({model.files.add(incoming);incoming=emptyList()}) {Text("确认导入")}},
+                            confirmButton={TextButton({model.files.add(incoming,openAfter=true);incoming=emptyList()}) {Text("确认导入")}},
                             dismissButton={TextButton({incoming=emptyList()}) {Text("取消")}})
                     }
                 }
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
                         android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
                     setBackgroundColor(if (day) 0xFFFAF9FB.toInt() else 0xFF141416.toInt())
                     isClickable = true
-                    addView(ImageView(this@MainActivity).apply { setImageResource(R.drawable.ic_launcher) },
+                    addView(ImageView(this@MainActivity).apply { setImageResource(R.drawable.nhshelf) },
                         FrameLayout.LayoutParams(size, size, Gravity.CENTER))
                 }
                 host.addView(sheet, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -202,6 +202,13 @@ private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
     LaunchedEffect(model) {
         model.notices.collectLatest { notices.showSnackbar(it, duration = SnackbarDuration.Short) }
     }
+    LaunchedEffect(model.ui.openImport) {
+        model.ui.openImport?.let {
+            model.ui.openImport=null
+            nav.popBackStack("shelf",false)
+            nav.navigate("reader/$it/1/Normal")
+        }
+    }
     fun back() {
         if (nav.previousBackStackEntry != null) nav.popBackStack()
     }
@@ -220,8 +227,8 @@ private fun App(model: ShelfModel, auth: (AuthAction) -> Unit) {
                 }
                 composable("detail/{key}") { entry ->
                     BookContent(model, entry.arguments!!.getString("key")!!, ::back) { volume ->
-                        Details(model, volume, ::back, { id -> nav.navigate("detail/$id") { launchSingleTop = true } },
-                            { id,page -> read(id,page,Opening.Preview) }) { page, opening -> read(volume.book.id, page, opening) }
+                        Details(model, volume, ::back, { id -> nav.navigate("detail/$id") },
+                            { id,page -> read(id,page,Opening.Preview) }, {tab->model.ui.select(tab);nav.popBackStack("shelf",false)}) { page, opening -> read(volume.book.id, page, opening) }
                     }
                 }
                 composable("reader/{key}/{page}/{opening}", arguments = listOf(
@@ -274,10 +281,9 @@ private fun BookContent(
     var volume by remember(id) { mutableStateOf<Volume?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
-    val consent = id.startsWith("site-") && !model.guest
     val ready = model.books != null
-    LaunchedEffect(id, retry, ready, consent) {
-        if (!ready || consent) return@LaunchedEffect
+    LaunchedEffect(id, retry, ready) {
+        if (!ready) return@LaunchedEffect
         error = null
         try {
             volume = model.volume(id)
@@ -288,7 +294,7 @@ private fun BookContent(
         }
     }
     val result = volume
-    if (result != null && !consent) {
+    if (result != null) {
         val updated = existing?.let { if (!it.online) it else result.book.copy(
             page = it.page.coerceAtMost(result.book.count), opened = it.opened, notes = it.notes) }
         content(if (updated != null) result.copy(book = updated) else result)
@@ -297,7 +303,6 @@ private fun BookContent(
             Header("作品详情", back)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 when {
-                    consent -> GuestNotice(model::enableGuest)
                     model.loadError != null -> Message(model.loadError!!, "重试", model::reload)
                     error != null -> Message(error!!, "重试", { retry++ })
                     else -> CircularProgressIndicator()

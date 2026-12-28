@@ -63,6 +63,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
     fun clear() {
         synchronized(cache) {
             generation.incrementAndGet()
+            library.samples.clear()
             cache.evictAll()
         }
     }
@@ -86,7 +87,8 @@ internal class Images(private val library: Library, private val catalog: Catalog
         lock.withLock {
             cache.get(key)?.let { return@withLock it }
             val bitmap = try {
-                if(local!=null) decoders.withPermit {
+                if (book.sample) decoders.withPermit { library.samples.bitmap(book.id,index,kind.edge) }
+                else if(local!=null) decoders.withPermit {
                     val size=local.inputStream().use(ImageDecoder::bounds)
                     local.inputStream().use {ImageDecoder.decode(it,size,kind.edge)}
                 } else if (book.online) {

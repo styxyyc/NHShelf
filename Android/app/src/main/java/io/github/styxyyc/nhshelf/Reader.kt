@@ -230,7 +230,7 @@ internal fun Reader(
                 RoundAction(if (visit.preview) "退出试读" else "退出阅读", exit, background = ToolBackground, tint = Color.White) {
                     Icon(Icons.Default.Close, null)
                 }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).padding(start=if(!model.privacy.options.privateMode) 52.dp else 0.dp), contentAlignment = Alignment.Center) {
                     Row(Modifier.background(Color.Black.copy(alpha = .68f), CircleShape)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -253,12 +253,10 @@ internal fun Reader(
                         Symbol(Glyph.Mark,Color.White,filled=marked)
                     }
                 }
-                if (!vertical) RoundAction(if (zoom.scale > 1f) "恢复原比例" else "放大",
-                    { zoom.toggle() }, background = ToolBackground, tint = Color.White) {
-                    ZoomIcon(zoom.scale > 1f)
-                }
+                if (!vertical && zoom.scale>1f) RoundAction("恢复原比例",
+                    {zoom.reset()},background=ToolBackground,tint=Color.White){ZoomIcon(true)}
                 RoundAction("阅读选项",{openMenu(ReaderPanel.More)},background=ToolBackground,tint=Color.White) {
-                    Icon(Icons.Default.MoreVert,null)
+                    Text("•••",color=Color.White)
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -294,26 +292,27 @@ internal fun Reader(
                         },
                         modifier = Modifier.fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
-                            .height(48.dp).actionLabel("阅读进度")
+                            .height(34.dp).actionLabel("阅读进度")
                     )
                 }
                 Row(Modifier.fillMaxWidth().background(ToolBackground, CircleShape)
                     .padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    val invert = style.right && !vertical
-                    val previous = if(invert) 1 else -1
-                    IconButton({turn(previous)},enabled=invert || page>1 || part>0, modifier = Modifier.actionLabel(if(invert) "下一页" else "上一页")) {
-                        Chevron(false, Color.White.copy(if (invert || page>1 || part>0) 1f else .33f))
+                    IconButton({openMenu(ReaderPanel.Pages)},modifier=Modifier.actionLabel("全部页面")){
+                        Symbol(Glyph.Grid,Color.White,Modifier.size(19.dp))
                     }
-                    TextButton({ jumping = true }, modifier = Modifier.heightIn(min = 48.dp).actionLabel("跳页")) {
+                    IconButton({model.annotate(book){it.copy(favorite=!it.favorite)}},modifier=Modifier.actionLabel(if(book.notes.favorite)"取消收藏" else "收藏")){
+                        Symbol(Glyph.Heart,if(book.notes.favorite)Coral else Color.White,Modifier.size(20.dp),book.notes.favorite)
+                    }
+                    TextButton({ jumping = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).actionLabel("跳页")) {
                         val text = if(dual && slider==null && frame.first!=frame.last)
                             "${frame.first}–${frame.last} / ${book.count}" else "$selected / ${book.count}"
                         Text(text, color = Color.White, fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
-                    IconButton({turn(-previous)}, enabled=!invert || page>1 || part>0, modifier=Modifier.actionLabel(
-                        if(invert) "上一页" else if(page==book.count) "读完" else "下一页")) {
-                        Chevron(true,Color.White.copy(if (!invert || page>1 || part>0) 1f else .33f))
+                    SaveBook(model,book,Color.White)
+                    IconButton({openMenu(ReaderPanel.Options)},modifier=Modifier.actionLabel("阅读设置")){
+                        Symbol(Glyph.Tune,Color.White,Modifier.size(20.dp))
                     }
                 }
             }

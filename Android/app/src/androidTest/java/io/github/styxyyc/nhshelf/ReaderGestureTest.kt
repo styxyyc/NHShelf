@@ -69,7 +69,7 @@ class ReaderGestureTest {
     }
 
     private fun makeBook(context: Context, id: String): File {
-        val file = File(context.filesDir, "archives/$id.cbz")
+        val file = File(ShelfSpace(context,null,Accounts(context).demo).files, "archives/$id.cbz")
         file.parentFile!!.mkdirs()
         check(file.createNewFile())
         val bmp = Bitmap.createBitmap(340, 480, Bitmap.Config.ARGB_8888)
@@ -93,13 +93,15 @@ class ReaderGestureTest {
         val uuid = UUID.randomUUID().toString().replace("-", "")
         val id = "local-$uuid$uuid"
         val title = "QA-" + uuid.take(5)
-        val database = ShelfDatabase(ctx)
+        val database = ShelfDatabase(ctx,ShelfSpace(ctx,null,Accounts(ctx).demo).database)
         val file = makeBook(ctx, id)
         try {
             database.add(Book(id, title, 10))
             ActivityScenario.launch(MainActivity::class.java).use { activity ->
+                waitFor(By.text("书架")).click()
+                waitFor(By.text("本机")).click()
                 waitFor(By.text(title)).click()
-                waitFor(By.text("选页试读"))
+                waitFor(By.text("预览"))
                 run(activity) { database.books().single { it.id == id }.page }
             }
         } finally {
@@ -196,7 +198,7 @@ class ReaderGestureTest {
         device.swipe(device.displayWidth * 4 / 5, y, device.displayWidth / 5, y, 35)
         waitFor(By.desc("第 1 页"))
         device.pressBack()
-        waitFor(By.desc("放大"))
+        check(device.wait(Until.gone(By.desc("恢复原比例")),5000))
 
         val slider = waitFor(By.desc("阅读进度")).visibleBounds
         // Material adds 10 dp of accessibility padding on each side. Aim at the

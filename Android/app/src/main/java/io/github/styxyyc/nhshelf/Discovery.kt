@@ -26,28 +26,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Composable
-internal fun GuestNotice(enter: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Surface(shape = CircleShape, color = tones.primaryContainer) {
-            Text("18+", color = tones.primary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                fontWeight = FontWeight.Bold, fontSize = 21.sp)
-        }
-        Spacer(Modifier.height(18.dp))
-        Text("在线目录", fontWeight = FontWeight.Bold, fontSize = 24.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("第三方站点 nHentai 可能包含成人内容。仅限年满 18 岁且达到当地法定年龄的用户访问有权阅读的作品。",
-            color = tones.onSurfaceVariant, lineHeight = 24.sp, textAlign = TextAlign.Center, fontSize = 15.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("访客模式无需登录。搜索词和图片请求会发送到站点，本机文件不会上传。阅读进度仅存于本机。",
-            color = tones.onSurfaceVariant, lineHeight = 22.sp, textAlign = TextAlign.Center, fontSize = 14.sp)
-        Spacer(Modifier.height(26.dp))
-        Primary("已成年，以访客身份进入", enter, Modifier.fillMaxWidth())
-    }
-}
-
-
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalLayoutApi::class)
 @Composable
 internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
@@ -59,12 +37,16 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
     val listing=online.listing
     val all=model.visibleBooks
     val saved=remember(all){all.associateBy { it.id }}
-    val history=all.filter { it.online && it.page>0 }.sortedByDescending { it.opened }
+    val history=all.filter{it.inProgress && !it.notes.hidden}.sortedByDescending{it.opened}.sortedByDescending{it.notes.pinned}
+    val main=online.feed in listOf(Feed.Latest,Feed.Hot,Feed.Follow)
+    var list by rememberSaveable{mutableStateOf(false)}
+    var searching by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(online.active){if(!online.active)online.search("")}
     fun search(term:String=text) {
         focus.clearFocus()
         val query=term.trim()
         val link=GalleryLink.parse(query)
-        if(link!=null) {
+        if(link!=null && !model.demo) {
             if(link.page!=null) read("site-${link.id}",link.page) else detail("site-${link.id}")
             return
         }
@@ -78,82 +60,30 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
         text=""
         online.search("",feed)
     }
-    fun clear() {
-        online.clear();focus.clearFocus();text=""
-        grid.requestScrollToItem(0)
-    }
-    BackHandler(online.active && model.guest) {clear()}
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        if(online.active) Header(online.name,::clear) {
-            RoundAction("筛选",{sheet="筛选"},tint=if(online.filter.active) tones.primary else tones.onSurface) {Symbol(Glyph.Tune)}
-        } else PageHeading("发现") { PrivacyAction(model.privacy,privacy) }
-        if(!model.guest) { GuestNotice(model::enableGuest);return@Column }
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                SearchBox(text,"书名、关键词、编号或链接",{text=it}) {search()}
+    fun clear(){searching=false;text="";open(Feed.Latest)}
+    BackHandler(!main || searching){clear()}
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
+        if(main && !searching) Header("发现",start={
+            Row {
+                RoundAction("标签目录",{sheet="标签"}){Symbol(Glyph.Tag)}
+                RoundAction("排行榜",{open(Feed.Day)},tint=tones.primary){Symbol(Glyph.Trophy,filled=true)}
             }
-            Spacer(Modifier.width(7.dp))
-            RoundAction("搜索站点",{search()},background=Berry,tint=Color.White) {Icon(Icons.Default.Search,null)}
+        }){
+            Row{
+                RoundAction("筛选",{sheet="筛选"}){Symbol(Glyph.Tune)}
+                RoundAction("搜索",{searching=true}){Icon(Icons.Default.Search,null)}
+            }
+        } else Header(if(searching)"搜索" else if(online.feed.ranked)"排行榜" else online.name,::clear){
+            RoundAction("筛选",{sheet="筛选"}){Symbol(Glyph.Tune)}
         }
-        Spacer(Modifier.height(12.dp))
-        if (!online.active) {
-            LazyVerticalGrid(GridCells.Adaptive(96.dp),state=grid,modifier=Modifier.fillMaxSize(),
-                horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp),
-                contentPadding=PaddingValues(bottom=18.dp)) {
-                item(span={GridItemSpan(maxLineSpan)}) {
-                    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                            for (feed in listOf(Feed.Latest,Feed.Hot)) {
-                                val hot=feed==Feed.Hot
-                                val tint=if(hot) tones.primary else if(isSystemInDarkTheme()) Color(0xff91bbff) else Ocean
-                                Row(Modifier.weight(1f).heightIn(min=71.dp).clip(RoundedCornerShape(20.dp))
-                                    .background(Brush.linearGradient(listOf(tint.copy(.15f),tint.copy(.06f))))
-                                    .clickable { open(feed) }.padding(horizontal=13.dp),verticalAlignment=Alignment.CenterVertically,
-                                    horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                                    Symbol(if(hot) Glyph.Sun else Glyph.Layers,tint,Modifier.size(25.dp))
-                                    Text(feed.label,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth().background(tones.surfaceVariant,RoundedCornerShape(17.dp))) {
-                            listOf(Feed.Day,Feed.Week,Feed.Month,Feed.All).forEach { item ->
-                                TextButton({open(item)},Modifier.weight(1f).heightIn(min=52.dp)) {
-                                    Text(item.label,color=tones.onSurface,fontWeight=FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({sheet="标签"},Modifier.weight(1f).heightIn(min=48.dp)) {
-                                Symbol(Glyph.Grid,modifier=Modifier.size(18.dp)); Spacer(Modifier.width(7.dp));Text("标签目录")
-                            }
-                            if(!online.isPrivate) OutlinedButton({sheet="关注"},Modifier.weight(1f).heightIn(min=48.dp)) {
-                                Symbol(Glyph.Heart,modifier=Modifier.size(18.dp));Spacer(Modifier.width(7.dp));Text("我的关注")
-                            }
-                        }
-                        if(!online.isPrivate && online.recent.isNotEmpty()) {
-                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
-                                horizontalArrangement=Arrangement.SpaceBetween) {
-                                Section("最近搜索")
-                                TextButton(online::clearRecent) {Text("清除")}
-                            }
-                            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                for(keyword in online.recent) AssistChip({search(keyword)},{Text(keyword.take(24),maxLines=1)})
-                            }
-                        }
-                    }
-                }
-                val ongoing=history.filter { it.inProgress && !it.notes.hidden }.sortedByDescending {it.notes.pinned}
-                if (ongoing.isNotEmpty()) item(span={GridItemSpan(maxLineSpan)}) {
-                    ContinueRow(model.images,ongoing,read,detail)
-                }
-                if (history.isNotEmpty()) {
-                    item(span={GridItemSpan(maxLineSpan)}) {Section("最近读过",history.size)}
-                    items(history,key={it.id}) { b->BookTile(model.images,b) {detail(b.id)} }
-                } else item(span={GridItemSpan(maxLineSpan)}) {
-                    Hint(if (online.isPrivate) "隐私模式 · 已隐藏最近阅读" else "在线内容由第三方站点提供，需要可用的网络连接。")
-                }
+        if(searching) {
+            SearchBox(text,if(model.demo)"搜索演示作品" else "标题、关键词、编号或链接",{text=it}){search()}
+            if(!online.isPrivate && text.isEmpty())Row(Modifier.horizontalScroll(rememberScrollState())){
+                online.recent.forEach{q->TextButton({search(q)}){Text(q)}}
             }
-        } else if (listing==null) {
+        }
+        if(listing==null){
+            if(main && history.isNotEmpty())ContinueRow(model,history.take(8),read,detail)
             if(online.loading) Box(Modifier.fillMaxSize(),Alignment.Center) {
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator();Hint(online.queue);TextButton({clear()}) {Text("取消")}
@@ -165,17 +95,23 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
             }
             PullToRefreshBox(isRefreshing=online.loading && listing.page==1 && !grid.canScrollBackward,
                 onRefresh=online::refresh,modifier=Modifier.fillMaxSize()) {
-                LazyVerticalGrid(GridCells.Adaptive(96.dp),state=grid,modifier=Modifier.fillMaxSize(),
-                    horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp),
+                LazyVerticalGrid(if(list)GridCells.Fixed(1) else GridCells.Adaptive(96.dp),state=grid,modifier=Modifier.fillMaxSize(),
+                    horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),
                     contentPadding=PaddingValues(bottom=18.dp)) {
+                    if(main && !searching && history.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){
+                        ContinueRow(model,history.take(8),read,detail)
+                    }
                     item(span={GridItemSpan(maxLineSpan)}) {
-                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                            Text("${results.size} 部  ·  第 ${listing.page}/${listing.pageCount} 页",
-                                Modifier.weight(1f),fontSize=14.sp,color=tones.onSurfaceVariant)
-                            if(!online.isPrivate && online.feed !in listOf(Feed.Follow,Feed.Favorites)) {
-                                TextButton({sheet="关注条件"}) { Text("关注条件") }
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            val feeds=if(main) listOf(Feed.Latest,Feed.Hot)+if(online.subscriptions.isNotEmpty()&&!online.isPrivate)listOf(Feed.Follow) else emptyList()
+                                else if(online.feed.ranked)listOf(Feed.Day,Feed.Week,Feed.Month,Feed.All) else emptyList()
+                            Box(Modifier.weight(1f)){
+                                if(feeds.isNotEmpty())Segments(feeds.map{if(it==Feed.Follow)"关注" else it.label},feeds.indexOf(online.feed)){open(feeds[it])}
+                                else Hint("${results.size} 本")
                             }
-                            TextButton(online::refresh) {Text("刷新")}
+                            if(!main && !online.isPrivate)TextButton({sheet="关注条件"}){Text("关注")}
+                            if(online.feed==Feed.Follow)TextButton({sheet="关注"}){Text("管理")}
+                            RoundAction("切换显示",{list=!list}){Symbol(if(list)Glyph.List else Glyph.Grid)}
                         }
                     }
                     if(results.isEmpty()) item(span={GridItemSpan(maxLineSpan)}) {
@@ -184,11 +120,11 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
                     items(results,key={it.id}) { item ->
                         val progress=saved[item.id]
                         Box {
-                            BookTile(model.images,item.copy(page=minOf(progress?.page ?: 0,item.count),notes=progress?.notes ?: Notes())) {
+                            if(list)ShelfRow(model,progress?:item){detail(item.id)} else BookTile(model.images,item.copy(page=minOf(progress?.page ?: 0,item.count),notes=progress?.notes ?: Notes()),favorite={model.annotate(progress?:item){it.copy(favorite=!it.favorite)}}) {
                                 detail(item.id)
                             }
                             val badge=when {
-                                online.feed.ranked -> listing.ranks[item.id]?.let {"#$it"}
+                                online.feed.ranked && online.feed!=Feed.Hot -> listing.ranks[item.id]?.let {"#$it"}
                                 online.feed==Feed.Follow && item.id in online.updates -> "新"
                                 else -> null
                             }

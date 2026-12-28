@@ -20,13 +20,15 @@ import kotlinx.coroutines.withContext
 internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     val accounts=Accounts(app)
     val profile=accounts.current
-    val space=ShelfSpace(app,profile?.id)
+    val demo = accounts.demo
+    val space=ShelfSpace(app,profile?.id,demo)
     val database = ShelfDatabase(app,space.database)
     val library = Library(app,space.files,space.cache)
     val prefs = app.getSharedPreferences(space.settings, android.content.Context.MODE_PRIVATE)
     val tasks = Operations(this)
     val vault = Vault(this)
     val privacy = Privacy(app)
+    val ui = NavigationState(this)
     val signedIn get() = profile!=null && !privacy.options.privateMode
     private val connectivity=app.getSystemService(android.net.ConnectivityManager::class.java)
     val catalog = Catalog(space.cache,connected={connectivity.activeNetwork!=null}) {
@@ -63,8 +65,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
 
     val importing = MutableStateFlow<ImportStatus?>(null)
     val files = BookFiles(this)
-    var guest by mutableStateOf(profile!=null)
-        private set
+    val guest get() = !demo
     val online = Online(this)
     private var loaded: Volume? = null
 
@@ -80,7 +81,15 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         loadError = null
         viewModelScope.launch {
             try {
-                books = withContext(writer) { database.books().also(library::cleanup) }
+                books = withContext(writer) {
+                    val existing = database.books()
+                    val rows = if (demo && existing.isEmpty() && preference("seed")!="1") {
+                        database.saveAll(DemoCatalog.initial(System.currentTimeMillis()))
+                        store("seed","1")
+                        database.books()
+                    } else existing
+                    rows.also(library::cleanup)
+                }
             } catch (_: Exception) {
                 loadError = "书库暂时无法打开，请检查手机存储空间"
             }
@@ -141,7 +150,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     }
 
     fun remove(book: Book, done: () -> Unit) {
-        if (book.online && book.page>0) {
+        if (!book.fileBook && book.page>0) {
             update(book) { it.copy(page=0,opened=0,notes=it.notes.cleanHistory()) }
             notify("已清除阅读记录，书签与收藏保留")
             done()
@@ -151,7 +160,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
             try {
                 withContext(writer) {
                     database.remove(book.id)
-                    if (!book.online) library.discard(book.id)
+                    if (book.fileBook) library.discard(book.id)
                 }
                 books = books.orEmpty().filterNot { it.id == book.id }
                 done()
@@ -162,8 +171,6 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun enableGuest() { guest = true }
-
     fun restart() {
         app.startActivity(android.content.Intent(app,MainActivity::class.java).addFlags(
             android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -171,8 +178,12 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
 
     suspend fun volume(id: String): Volume {
         val saved = visibleBooks.firstOrNull { it.id == id }
+        if (id.startsWith("demo-")) {
+            val item = DemoCatalog.card(id) ?: problem("演示作品不存在")
+            return Volume(saved ?: item, related = DemoCatalog.all.filterNot { it.id == id }.take(6))
+        }
         if (!id.startsWith("site-")) return Volume(saved ?: problem("在本机找不到这本书"))
-        if (!guest) problem("请先进入在线目录")
+        if (!guest) problem("请切换到访客书库")
         val stored = if(signedIn && downloads.coverage[id]?.saved?.isNotEmpty()==true)
             withContext(Dispatchers.IO) {offline.load(id)} else null
         val result = stored ?: loaded?.takeIf { it.book.id == id }

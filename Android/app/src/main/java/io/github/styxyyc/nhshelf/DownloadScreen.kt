@@ -15,33 +15,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun DownloadButton(model:ShelfModel,book:Book) {
+internal fun SaveBook(model:ShelfModel,book:Book,tint:androidx.compose.ui.graphics.Color=tones.onSurface) {
     val files=model.downloads
-    val queued=files.queue.any {it.id==book.id}
-    val copy=files.coverage[book.id]
-    var dialog by remember {mutableStateOf(false)}
-    TextButton({dialog=true},enabled=!queued && copy?.complete!=true) {
-        Symbol(Glyph.Save,modifier=Modifier.size(17.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(when{queued->"队列中";copy?.complete==true->"已离线";copy!=null->"补齐下载";else->"下载"})
-    }
-    if(dialog) AlertDialog({dialog=false},title={Text("保存到当前书库")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Hint("仅下载有权保存的作品。进度和网络设置可在「我的 → 下载与离线」中查看。")
-            Panel {
-                if(copy==null) ToolRow("整本下载","向站点申请 CBZ 下载授权") {
-                    files.enqueue(book);dialog=false
-                } else ToolRow("补齐全部缺页","跳过已保存的页面") {
-                    files.enqueue(book,1);dialog=false
-                }
-                if(book.current>1) ToolRow("从第 ${book.current} 页保存到结尾","按页保存") {
-                    files.enqueue(book,book.current);dialog=false
-                }
-            }
+    val queued=files.queue.any{it.id==book.id}
+    val ready=book.fileBook || files.coverage[book.id]?.complete==true
+    val label=when{ready->"已保存";queued->"下载中";else->"下载"}
+    IconButton({
+        when{
+            ready->model.notify(if(book.mounted)"原位置只读挂载" else "已保存在本机")
+            queued->model.notify("已在下载队列")
+            else->files.enqueue(book,if(files.coverage.containsKey(book.id))1 else 0)
         }
-    },confirmButton={TextButton({dialog=false}){Text("取消")}})
+    },modifier=Modifier.actionLabel(label)){
+        if(ready)Text("✓",color=tint,fontSize=21.sp)
+        else if(queued)CircularProgressIndicator(Modifier.size(18.dp),color=tint,strokeWidth=2.dp)
+        else Symbol(Glyph.Save,tint,Modifier.size(20.dp))
+    }
 }
 
 @Composable
@@ -57,9 +49,10 @@ internal fun DownloadScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit
     }
     val items=books.values.mapNotNull {b->files.coverage[b.id]?.let {b to it}}
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
-        Header("下载与离线",back)
+        Header("下载"){TextButton(back){Text("导入文件")}}
         LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=10.dp)) {
-            item {
+
+            if(model.signedIn) item {
                 Panel {SwitchRow("仅 Wi-Fi 下载",files.wifi,files::onlyWifi)}
                 Hint("在应用前台保存，离开后暂停。按页任务回来后续存，整包可能需要重新获取。")
             }
@@ -91,9 +84,10 @@ internal fun DownloadScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit
                 }
             }
             item {
-                Section("离线作品",items.size)
-                if(items.isEmpty()) Hint("在作品详情页申请整本下载，或从阅读器的更多操作中保存剩余页面。")
+                Section("已保存",items.size+books.values.count{it.hasCopy})
+                if(items.isEmpty() && books.values.none{it.hasCopy}) Hint("在详情页点下载，或导入本机文件。")
             }
+            items(books.values.filter{it.hasCopy},key={it.id}){b->ShelfRow(model,b){read(b.id,b.current)}}
             items(items,key={it.first.id}) { (book,coverage)->
                 Panel {
                     Row(Modifier.fillMaxWidth().clickable {detail(book.id)}.padding(13.dp),

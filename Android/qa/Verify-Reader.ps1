@@ -89,7 +89,7 @@ function Confirm-OfflineResume([int]$Number, [string]$Suffix = '') {
     if (!$next -or $next -eq $previous) { throw 'Expected a fresh process' }
     "PID $previous -> $next"
     Read-Screen "shelf$Suffix-$Number" | Out-Null
-    Select-Control "第 $Number 页 · 共 100 页"
+    Select-Control "继续阅读第 $Number 页"
     Confirm-VisiblePage $Number "restored$Suffix"
 }
 
@@ -100,6 +100,8 @@ $width = [int]$Matches[1]
 $height = [int]$Matches[2]
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 Start-ReaderTestApp
+Select-Control '书架'
+Select-Control '本机'
 Select-Control 'Pages-100'
 Select-Control '开始阅读'
 Confirm-VisiblePage 1
@@ -112,6 +114,7 @@ Invoke-TestDevice shell input keyevent BACK
 Start-Sleep -Milliseconds 550
 Invoke-TestDevice shell input keyevent BACK
 Start-Sleep -Milliseconds 550
+Select-Control '发现'
 Confirm-OfflineResume 68
 Set-Page 5 'look'
 Select-Control '返回第 68 页'

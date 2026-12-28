@@ -97,35 +97,51 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
             Panel { ToolRow("隐私与记录", onClick = privacy) }
         }
         section == "账号" -> AccountScreen(model,back)
-        section == "下载" && model.signedIn -> DownloadScreen(model,back,detail,read)
+        section == "存储" -> ToolScreen("网络与存储",back){
+            Panel{
+                SwitchRow("仅 Wi-Fi 下载",model.downloads.wifi,model.downloads::onlyWifi)
+                ToolRow("文件与缓存管理"){section="文件"}
+            }
+        }
         section == "官网" && model.signedIn -> FavoritesScreen(model,back,detail)
         section == "文件" -> FilesScreen(model,back,detail)
         section == "备份" -> BackupScreen(model,back)
         section == "历史" -> HistoryScreen(model,back,read)
-        section == "阅读" -> ToolScreen("阅读偏好",back) { StyleEditor(model, null) }
+        section == "阅读" -> ToolScreen("阅读与手势",back) { StyleEditor(model, null) }
         section in listOf("书签","收藏","待读","书单") -> PersonalLibrary(model,section,back,detail,read)
-        else -> ToolScreen("我的") {
-            val books = model.visibleBooks
-            ProfileCard(books,model.profile?.name ?: "我的书库") { section = "历史" }
-            Panel {
-                MenuItem("逐页书签",Glyph.Mark,tones.primary,books.sumOf { it.notes.bookmarks.size }.toString()) { section="书签" }
-                MenuItem("本机收藏",Glyph.Heart,Amber,books.count { it.notes.favorite }.toString()) { section="收藏" }
-                MenuItem("待读",Glyph.Time,Ocean,books.count { it.notes.later }.toString()) { section="待读" }
-                MenuItem("我的书单",Glyph.List,Pine) { section = "书单" }
-                MenuItem("阅读历史与统计",Glyph.Layers,Plum) { section = "历史" }
+        else -> Column(Modifier.fillMaxSize().background(tones.surfaceVariant).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement=Arrangement.spacedBy(14.dp),horizontalAlignment=Alignment.CenterHorizontally){
+            var query by rememberSaveable{mutableStateOf("")}
+            Box(Modifier.background(tones.surface,RoundedCornerShape(26.dp))){
+                SearchBox(query,"搜索设置",{query=it})
             }
-            Panel("阅读与数据") {
-                MenuItem("阅读偏好",Glyph.Books,Amber) { section = "阅读" }
-                MenuItem("文件与存储",Glyph.Folder,Plum) { section = "文件" }
-                MenuItem("备份与恢复",Glyph.Cloud,Ocean) { section = "备份" }
-                MenuItem("隐私与记录",Glyph.Shield,Pine,click = privacy)
+            if(query.isBlank()) ProfileCard(model,model.profile?.name ?: if(model.demo)"演示书库" else "访客书库"){section="账号"}
+            val options=listOf(
+                Triple("阅读与手势",Glyph.Books,"阅读"),
+                Triple("阅读统计",Glyph.Layers,"历史"),
+                Triple("挂载文件夹",Glyph.Folder,"文件"),
+                Triple("网络与存储",Glyph.Cloud,"存储"),
+                Triple("隐私与记录",Glyph.Shield,"隐私"),
+                Triple("备份与恢复",Glyph.Save,"备份")
+            ) + (if(query.isNotBlank())listOf(Triple("书库与账号",Glyph.User,"账号")) else emptyList())+
+                (if(model.signedIn)listOf(Triple("官网收藏",Glyph.Heart,"官网"))else emptyList())
+            val matches=options.filter{(label,_,route)->
+                val keywords=when(route){"阅读"->"预载 预加载 亮度 翻页 双页 条漫";"文件"->"导入 失效 重复";"隐私"->"面容 指纹 应用锁 密码 历史";"存储"->"Wi-Fi 下载 缓存";else->""}
+                (label+keywords).contains(query.trim(),true)
             }
-            Panel("在线服务") {
-                MenuItem("账号与书库",Glyph.User,Ocean,model.profile?.name?.take(10) ?: "访客") {section="账号"}
-                if(model.signedIn) MenuItem("下载与离线",Glyph.Save,Pine,model.downloads.queue.size.toString()) {section="下载"}
-                if(model.signedIn) MenuItem("官网收藏",Glyph.Heart,tones.primary,model.favorites.rows.size.toString()) {section="官网"}
+            if(matches.isEmpty()) Hint("没有匹配的设置")
+            Column(Modifier.clip(RoundedCornerShape(22.dp)).background(tones.surface)){
+                matches.forEachIndexed{i,(label,icon,route)->
+                    if(i>0)HorizontalDivider(Modifier.padding(start=52.dp),color=tones.outlineVariant)
+                    Row(Modifier.fillMaxWidth().clickable{if(route=="隐私") privacy() else section=route}.heightIn(min=52.dp).padding(horizontal=16.dp),
+                        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                        Symbol(icon,modifier=Modifier.size(20.dp))
+                        Text(label,Modifier.weight(1f),fontSize=16.sp)
+                        Chevron(true,tones.onSurfaceVariant.copy(.4f))
+                    }
+                }
             }
-            Hint("NHShelf Android · 1.2.0")
+            Hint("NHShelf Android · 1.3.0")
         }
     }
 }

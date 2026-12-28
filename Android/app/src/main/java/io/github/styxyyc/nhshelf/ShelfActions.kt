@@ -160,32 +160,8 @@ internal fun BatchDialog(model: ShelfModel, books: List<Book>, initial: Set<Stri
 
 @Composable
 internal fun DetailActions(model: ShelfModel, book: Book, read: (Int,Opening) -> Unit) {
-    var edit by remember { mutableStateOf(false) }
     val notes = book.notes
     if (!model.privacy.options.privateMode) {
-        Row(Modifier.fillMaxWidth().padding(top = 9.dp),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            fun label(i: Int) = when(i) {
-                0 -> if (notes.favorite) "已收藏" else "收藏"
-                1 -> if (notes.later) "已加待读" else "待读"
-                else -> "加入书单"
-            }
-            listOf(Glyph.Heart,Glyph.Time,Glyph.List).forEachIndexed { i,glyph ->
-                val on = i == 0 && notes.favorite || i == 1 && notes.later || i == 2 && notes.lists.isNotEmpty()
-                val color = if (on) tones.primary else tones.onSurface
-                Row(Modifier.weight(if(i==2) 1.13f else 1f).clip(RoundedCornerShape(16.dp))
-                    .background(if (on) tones.primaryContainer else tones.surfaceVariant).clickable {
-                        when(i) {
-                            0 -> model.annotate(book) { it.copy(favorite = !it.favorite) }
-                            1 -> model.annotate(book) { it.copy(later = !it.later) }
-                            else -> edit = true
-                        }
-                    }.heightIn(min=49.dp),verticalAlignment=Alignment.CenterVertically,
-                    horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally)) {
-                    Symbol(glyph,color,Modifier.size(18.dp),on)
-                    Text(label(i),color=color,fontSize=14.sp,maxLines=1)
-                }
-            }
-        }
         if (notes.bookmarks.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -195,6 +171,6 @@ internal fun DetailActions(model: ShelfModel, book: Book, read: (Int,Opening) ->
                 }
             }
         }
-        if (edit) BatchDialog(model,listOf(book),setOf(book.id)) { edit = false }
+
     }
 }

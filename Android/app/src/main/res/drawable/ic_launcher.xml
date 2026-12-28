@@ -1,6 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F53C5F" android:pathData="M26,5 H82 Q103,5 103,26 V82 Q103,103 82,103 H26 Q5,103 5,82 V26 Q5,5 26,5 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M24,28 Q39,26 51,34 V82 Q39,74 24,76 Z M57,34 Q70,26 84,28 V76 Q70,74 57,82 Z" />
-    <path android:fillColor="#F53C5F" android:pathData="M68,28 L76,26 V54 L72,50 L68,54 Z" />
-</vector>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#FB6965" android:endColor="#EF294F"/></shape></background>
+    <foreground>
+        <inset android:inset="16%">
+            <bitmap android:src="@drawable/nhshelf" android:gravity="fill" android:filter="true"/>
+        </inset>
+    </foreground>
+</adaptive-icon>

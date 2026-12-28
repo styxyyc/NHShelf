@@ -31,7 +31,7 @@ internal class Downloads(private val model:ShelfModel) {
     private class WaitForWifi:Exception()
 
     fun initialize() {
-        if(model.profile==null) return
+        if(model.profile==null && !model.demo) return
         model.viewModelScope.launch {
             coverage=withContext(Dispatchers.IO) {store.reload()}
             ready=true
@@ -64,7 +64,7 @@ internal class Downloads(private val model:ShelfModel) {
         pump()
     }
     fun enqueue(book:Book,from:Int=0) {
-        if(!model.signedIn || !book.online) {model.notify("请先连接站点账号");return}
+        if(!(model.demo && book.sample) && (!model.signedIn || !book.online)) {model.notify("请先连接站点账号");return}
         if(queue.any {it.id==book.id}) {model.notify("作品已在队列中");return}
         if(coverage[book.id]?.complete==true) {model.notify("整本已离线保存");return}
         val previous=model.books.orEmpty().firstOrNull {it.id==book.id}
@@ -86,29 +86,45 @@ internal class Downloads(private val model:ShelfModel) {
     fun resumeAll() {publish(queue.map {it.reload()});pump()}
 
     private fun pump() {
-        val owner=model.profile ?: return
-        if(!ready || !foreground || !allowed || !model.signedIn) {worker?.cancel();return}
+        val owner=model.profile
+        if(!ready || !foreground || !allowed || !(model.demo || model.signedIn)) {worker?.cancel();return}
         if(worker!=null) return
         val task=queue.firstOrNull {it.runnable} ?: run {blocked="";return}
         worker=model.viewModelScope.launch(start=CoroutineStart.LAZY) {
             val id=task.id
             var started=false
             try {
-                val wait=model.catalog.cooldown()
+                val sample=if(model.demo) DemoCatalog.card(id) else null
+                if(sample==null && owner==null) problem("此书库中无法使用该下载任务")
+                val wait=if(sample!=null) 0L else model.catalog.cooldown()
                 if(wait>0) {
                     blocked="站点要求稍后再试 · ${wait/1000+1} 秒"
                     delay(minOf(wait,5000L));return@launch
                 }
-                checkWifi(true)
+                if(sample==null) checkWifi(true)
                 blocked=""
                 running=id
                 started=true
                 status="正在确认权限"
-                val source=AuthorizedSource(model.catalog,owner.id)
-                withContext(Dispatchers.IO) {
-                    task.perform(source,store,{checkWifi()}) {label->
-                        if(isActive) model.viewModelScope.launch {
-                            if(running==id) status=label
+                if(sample!=null) {
+                    withContext(Dispatchers.IO) {
+                        store.prepare(Volume(sample))
+                        val job=currentCoroutineContext()
+                        val saved=store.coverage(id).saved
+                        for(n in maxOf(task.from,1)..sample.count) {
+                            job.ensureActive()
+                            if(n in saved) continue
+                            withContext(Dispatchers.Main) {status="正在保存第 $n / ${sample.count} 页"}
+                            model.library.samples.read(id,n-1) {store.save(id,n,it) {job.ensureActive()}}
+                        }
+                    }
+                } else {
+                    val source=AuthorizedSource(model.catalog,checkNotNull(owner).id)
+                    withContext(Dispatchers.IO) {
+                        task.perform(source,store,{checkWifi()}) {label->
+                            if(isActive) model.viewModelScope.launch {
+                                if(running==id) status=label
+                            }
                         }
                     }
                 }

@@ -96,8 +96,10 @@ internal object Records {
         val remote = id.matches(Regex("site-[1-9][0-9]{0,9}")) && id.substringAfter('-').toIntOrNull() != null
         val local = id.matches(Regex("local-[0-9a-f]{64}"))
         val mounted = id.matches(Regex("mount-[0-9a-f]{64}"))
-        if (!remote && !local && !mounted) problem("无效的作品编号")
+        val sample = DemoCatalog.card(id)
+        if (!remote && !local && !mounted && sample == null) problem("无效的作品编号")
         val total = getInt("count")
+        if (sample != null && total != sample.count) problem("演示书页数不匹配")
         val page = getInt("page")
         val size = optLong("bytes")
         if (total !in 1..(if(remote) 20000 else ComicArchive.MAX_PAGES) || page !in 0..total ||

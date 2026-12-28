@@ -122,7 +122,8 @@ private fun ColumnScope.Directory(model:ShelfModel,close:()->Unit) {
     val list=rememberLazyListState()
     LaunchedEffect(type,page,retry) {
         list.requestScrollToItem(0);result=null;error=null
-        if(type in tagGroups) try { result=model.catalog.directory(type,page) }
+        if(type in tagGroups) try { result=if(model.demo) TagPage(DemoCatalog.directory.filter { it.type==type },1)
+            else model.catalog.directory(type,page) }
         catch(e:CancellationException){throw e}
         catch(e:Exception){error=e.explain("标签加载失败")}
     }

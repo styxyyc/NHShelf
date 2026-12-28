@@ -70,7 +70,7 @@ internal class Vault(private val model: ShelfModel) {
         val source = plan ?: return
         val original = model.books.orEmpty().associateBy { it.id }
         val accepted = source.books.filter { b ->
-            (!b.mounted || b.id in original) && (replace || b.id !in original)
+            (!b.sample || model.demo) && (!b.online || !model.demo) && (!b.mounted || b.id in original) && (replace || b.id !in original)
         }.map { b ->
             val before = original[b.id]
             b.copy(info = b.info.copy(source = before?.info?.source.orEmpty()),

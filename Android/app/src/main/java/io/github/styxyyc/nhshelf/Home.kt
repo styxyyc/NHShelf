@@ -1,5 +1,6 @@
 package io.github.styxyyc.nhshelf
 
+import kotlinx.coroutines.launch
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,7 +14,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.draw.blur
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,7 +38,7 @@ import androidx.compose.ui.unit.sp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Home(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
-    var section by rememberSaveable { mutableIntStateOf(0) }
+    val section=model.ui.tab
     val focus = LocalFocusManager.current
     val tabs = key(model.displaySession) { rememberSaveableStateHolder() }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.files.add(it) }
@@ -49,7 +51,7 @@ internal fun Home(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Un
             model.notify("无法打开文件选择器，请启用系统文件管理器")
         }
     }
-    BackHandler(section != 0) { section = 0 }
+    BackHandler(section != 0) { model.ui.select(0) }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -59,33 +61,124 @@ internal fun Home(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Un
                 model.books == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 else -> tabs.SaveableStateProvider(section) {
                     when (section) {
-                        1 -> Discovery(model, privacy, detail, read)
-                        2 -> Manager(model, privacy, detail, read)
+                        0 -> Discovery(model, privacy, detail, read)
+                        1 -> Explore(model,detail,read)
+                        3 -> DownloadScreen(model,::pick,detail,read)
+                        4 -> Manager(model, privacy, detail, read)
                         else -> Shelf(model, privacy, ::pick, detail, read)
                     }
                 }
             }
         }
         if (!WindowInsets.isImeVisible) {
+            Dock(section){focus.clearFocus();model.ui.select(it)}
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.Dock(section:Int, select:(Int)->Unit){
             Row(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 9.dp)
                 .widthIn(max = 390.dp).fillMaxWidth(.93f)
                 .shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(.13f), spotColor = Color.Black.copy(.12f))
                 .background(tones.surface, CircleShape)
                 .border(.8.dp, tones.outlineVariant, CircleShape).padding(4.dp)) {
-                for (tab in 0..2) {
+                for (tab in 0..4) {
                     val selected = section == tab
                     val color = if (selected) tones.primary else tones.onSurface
-                    Row(Modifier.weight(1f).clip(CircleShape)
+                    Column(Modifier.weight(1f).clip(CircleShape)
                         .background(if (selected) tones.primaryContainer else Color.Transparent)
-                        .selectable(selected, role = Role.Tab) { focus.clearFocus(); section = tab }
-                        .heightIn(min = 50.dp), horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically) {
+                        .selectable(selected, role = Role.Tab) { select(tab) }
+                        .heightIn(min=49.dp), horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.Center) {
                         when(tab) {
-                            0 -> ShelfMark(tint = color)
-                            1 -> Compass(color)
+                            0 -> Compass(color)
+                            1 -> Text("✦",fontSize=22.sp,lineHeight=24.sp,color=color)
+                            2 -> ShelfMark(tint=color)
+                            3 -> Symbol(Glyph.Save,color)
                             else -> Symbol(Glyph.User,color)
                         }
-                        Text(listOf("书架","发现","我的")[tab], color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(listOf("发现","探索","书架","下载","我的")[tab],color=color,fontSize=11.sp,lineHeight=15.sp)
+                    }
+                }
+            }
+}
+
+private val filters=listOf("在读","收藏","待读","本机","书签","历史")
+
+@Composable
+private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String)->Unit,read:(String,Int)->Unit) {
+    var panel by rememberSaveable { mutableStateOf("") }
+    val close={panel=""}
+    BackHandler(panel.isNotEmpty(),close)
+    if(panel=="文件"){FilesScreen(model,close,detail);return}
+    if(panel=="书单"){PersonalLibrary(model,"书单",close,detail,read);return}
+    val pager=remember{androidx.compose.foundation.pager.PagerState(currentPage=model.ui.section){6}}
+    LaunchedEffect(pager){snapshotFlow{pager.settledPage}.collect{if(pager.currentPage==it && !pager.isScrollInProgress){model.ui.section=it;if(!model.privacy.options.privateMode)model.store("shelfSection",it.toString())}}}
+    var search by rememberSaveable {mutableStateOf(false)}
+    var menu by remember {mutableStateOf(false)}
+    var batch by remember {mutableStateOf(false)}
+    var list by rememberSaveable {mutableStateOf(false)}
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
+        Header("书架",start={TextButton({batch=true}){Text("选择")}}){
+            Row {
+                RoundAction("搜索书架",{search=!search}){Icon(androidx.compose.material.icons.Icons.Default.Search,null)}
+                RoundAction("浏览方式",{menu=true}){Symbol(Glyph.Grid)}
+                DropdownMenu(menu,{menu=false}){
+                    DropdownMenuItem({Text(if(list)"封面" else "列表")},{list=!list;menu=false})
+                    DropdownMenuItem({Text("书单")},{panel="书单";menu=false})
+                    DropdownMenuItem({Text("检查重复与失效文件")},{panel="文件";menu=false})
+                }
+            }
+        }
+        val scope=rememberCoroutineScope()
+        Segments(filters,pager.currentPage){scope.launch{pager.scrollToPage(it)}}
+        androidx.compose.foundation.pager.HorizontalPager(pager,Modifier.weight(1f)){index->
+            var query by rememberSaveable { mutableStateOf("") }
+            var sort by rememberSaveable {mutableIntStateOf(model.value("order$index",0..3))}
+            var ordering by remember {mutableStateOf(false)}
+            val books=model.visibleBooks.filter { book ->
+                (!search || book.matches(query)) && when(index){
+                    0->book.inProgress
+                    1->book.notes.favorite || book.notes.siteOrder>=0
+                    2->book.notes.later
+                    3->book.fileBook || model.downloads.coverage[book.id]?.saved?.isNotEmpty()==true
+                    4->book.notes.bookmarks.isNotEmpty()
+                    else->book.page>0
+                }
+            }.let{rows->when(sort){
+                1->rows.sortedBy{it.title}
+                2->rows.sortedByDescending{it.count}
+                3->rows.sortedByDescending{it.progress}
+                else->if(index==0 || index==5)rows.sortedByDescending{it.opened} else rows
+            }}
+            if(batch && index==pager.currentPage)BatchDialog(model,books,emptySet()){batch=false}
+            Column(Modifier.fillMaxSize()){
+                if(search) SearchBox(query,"搜索书架",{query=it})
+                if(index==3)Row {
+                    TextButton(pick){Text("导入文件")}
+                    TextButton({panel="文件"}){Text("挂载文件夹")}
+                }
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Hint("${books.size} 本")
+                    Spacer(Modifier.weight(1f))
+                    if(index==1 && model.signedIn)TextButton(model.favorites::sync){Text("同步收藏")}
+                    val orders=listOf("最近","标题","页数","进度")
+                    Box {
+                        TextButton({ordering=true}){Text(orders[sort]+" ﹀")}
+                        DropdownMenu(ordering,{ordering=false}){orders.forEachIndexed {n,label->
+                            DropdownMenuItem({Text(label)},{sort=n;model.store("order$index",n.toString());ordering=false})
+                        }}
+                    }
+                }
+                if(books.isEmpty()) Box(Modifier.fillMaxSize(),Alignment.Center){Hint("暂无"+filters[index]+"作品")}
+                LazyVerticalGrid(if(list || index>=4)GridCells.Fixed(1) else GridCells.Adaptive(96.dp),
+                    horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+                    items(books,key={it.id}){book->
+                        if(index==4)Column { book.notes.bookmarks.sorted().forEach {n->
+                            ShelfRow(model,book,"第 $n 页",n-1){read(book.id,n)}
+                        }} else if(list || index==5)ShelfRow(model,book){detail(book.id)}
+                        else BookTile(model.images,book,favorite={model.annotate(book){it.copy(favorite=!it.favorite)}}){detail(book.id)}
                     }
                 }
             }
@@ -93,119 +186,13 @@ internal fun Home(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Un
     }
 }
 
-private val filters = listOf("全部", "在读", "未读", "已读完")
-
 @Composable
-private fun Shelf(model: ShelfModel, privacy: () -> Unit, pick: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val hidden = model.privacy.options.privateMode
-    var filter by rememberSaveable { mutableIntStateOf(if (hidden) 0 else model.value("shelfTab",0..3)) }
-    var sort by rememberSaveable { mutableIntStateOf(model.value("sort",0..3)) }
-    var density by rememberSaveable { mutableIntStateOf(model.value("density",0..2,1)) }
-    var presentation by rememberSaveable { mutableIntStateOf(model.value("presentation",0..1)) }
-    var menu by remember { mutableStateOf(false) }
-    var batch by remember { mutableStateOf<Set<String>?>(null) }
-    var fold by rememberSaveable { mutableStateOf(model.preference("fold")!="0") }
-    val offline=model.downloads.coverage
-    val books = model.visibleBooks.filter { !it.online || offline[it.id]?.saved?.isNotEmpty()==true }
-    val current = books.filter { it.inProgress && !it.notes.hidden }
-        .sortedWith(compareByDescending<Book> { it.notes.pinned }.thenByDescending { it.opened }).foldVersions(fold)
-    val matched = books.filter {
-        it.matches(query) && when(filter) {
-            1 -> it.inProgress
-            2 -> it.page == 0
-            3 -> it.page == it.count
-            else -> true
-        }
-    }
-    val shown = when (sort) {
-        1 -> matched.sortedByDescending { it.opened }
-        2 -> matched.sortedWith { a,b -> PageOrder.compare(a.title,b.title) }
-        3 -> matched.sortedByDescending { it.count }
-        else -> matched
-    }.foldVersions(fold)
-    val focus = LocalFocusManager.current
-    val grid = rememberLazyGridState()
-    BackHandler(query.isNotEmpty()) { query = ""; focus.clearFocus() }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        PageHeading("书架") {
-            PrivacyAction(model.privacy, privacy)
-            RoundAction("导入作品", pick,background = Berry,tint = Color.White) {
-                Icon(Icons.Default.Add, null, Modifier.size(26.dp))
-            }
-        }
-        if (books.isEmpty()) {
-            EmptyShelf(pick)
-            return@Column
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SearchBox(query, "搜索书架", { query = it; grid.requestScrollToItem(0) }) }
-            Spacer(Modifier.width(6.dp))
-            RoundAction("书架显示与管理", { focus.clearFocus(); menu = true }) { Symbol(Glyph.Tune) }
-        }
-        if (menu) AlertDialog(onDismissRequest = { menu = false },title = { Text("书架显示与管理") },text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Hint("排列顺序")
-                Choices(listOf("导入时间","最近阅读","书名","页数"),sort) {
-                    sort = it; model.store("sort",it.toString()); grid.requestScrollToItem(0)
-                }
-                Hint("显示方式")
-                Choices(listOf("封面","列表"),presentation) { presentation = it; model.store("presentation",it.toString()) }
-                if (presentation == 0) Choices(listOf("大封面","标准","紧凑"),density) {
-                    density = it; model.store("density",it.toString())
-                }
-                if(books.any {it.notes.group.isNotBlank()}) SwitchRow("折叠同一作品的版本",fold) {
-                    fold=it;model.store("fold",if(it)"1" else "0")
-                }
-                if (shown.isNotEmpty()) {
-                    ToolRow("随机读一本") { menu = false; detail(shown.random().id) }
-                    if (!hidden) ToolRow("批量管理","标记进度、收藏、加入书单") { menu = false; batch = emptySet() }
-                }
-            }
-        },confirmButton = { TextButton({ menu = false }) { Text("完成") } })
-        batch?.let { initial -> BatchDialog(model,shown,initial) { batch = null } }
-        if (hidden) {
-            Text("隐私模式 · 本次阅读不保存进度", color = tones.primary, fontSize = 14.sp,
-                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp))
-        } else Row(Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 4.dp).heightIn(min = 48.dp)
-            .padding(vertical = 4.dp).background(tones.surfaceVariant, CircleShape).padding(3.dp)) {
-            filters.forEachIndexed { index, title ->
-                val active = filter == index
-                Box(Modifier.weight(1f).clip(CircleShape).background(if (active) tones.surface else Color.Transparent)
-                    .selectable(active, role = Role.Tab) { filter = index; model.store("shelfTab",index.toString()); grid.requestScrollToItem(0); focus.clearFocus() }
-                    .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(title, fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        color = if (active) tones.onSurface else tones.onSurfaceVariant, maxLines = 1)
-                }
-            }
-        }
-        val resume = query.isBlank() && filter == 0 && current.isNotEmpty()
-        LazyVerticalGrid(
-            columns = if (presentation == 1) GridCells.Fixed(1) else GridCells.Adaptive(listOf(128,96,73)[density].dp),
-            state = grid,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 6.dp, bottom = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (resume) {
-                item("resume", span = { GridItemSpan(maxLineSpan) }) {
-                    ContinueRow(model.images, current, read,detail)
-                }
-            }
-            if (filter == 0 && query.isBlank()) {
-                item("count", span = { GridItemSpan(maxLineSpan) }) { Section("本机作品", shown.size) }
-            }
-            if (shown.isEmpty()) {
-                item("empty", span = { GridItemSpan(maxLineSpan) }) {
-                    if (query.isNotBlank()) Message("没有找到匹配的作品", "清除搜索", { query = ""; focus.clearFocus() })
-                    else Message("暂无“${filters[filter]}”作品", "查看全部", { filter = 0; model.store("shelfTab","0") })
-                }
-            }
-            items(shown, key = { it.id }) { book ->
-                val show = { focus.clearFocus(); detail(book.id) }
-                if (presentation == 1) ShelfRow(model,book, click = show)
-                else BookTile(model.images, book, hold = if(hidden) null else ({ batch = setOf(book.id) }), click = show)
+internal fun Segments(labels:List<String>,active:Int,onSelect:(Int)->Unit){
+    Row(Modifier.fillMaxWidth().height(42.dp).padding(vertical=4.dp).background(tones.surfaceVariant,CircleShape).padding(2.dp)){
+        labels.forEachIndexed {i,t->
+            Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(if(i==active)tones.surface else Color.Transparent)
+                .selectable(i==active,role=Role.Tab){onSelect(i)},Alignment.Center){
+                Text(t,fontSize=13.sp,maxLines=1,fontWeight=if(i==active)FontWeight.SemiBold else FontWeight.Normal)
             }
         }
     }
@@ -220,54 +207,33 @@ internal fun Section(title: String, count: Int? = null) {
 }
 
 @Composable
-private fun EmptyShelf(pick: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(124.dp).background(
-            Brush.radialGradient(listOf(tones.primaryContainer, tones.primaryContainer.copy(alpha = .35f))), CircleShape),
-            contentAlignment = Alignment.Center) { ShelfMark(Modifier.size(60.dp), tones.primary) }
-        Spacer(Modifier.height(26.dp))
-        Text("把第一本漫画放上书架", fontSize = 22.sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        Text("可多选 CBZ、ZIP 或散图。\n导入后可以离线阅读，进度会自动保存。", fontSize = 15.sp,
-            lineHeight = 24.sp, color = tones.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(26.dp))
-        Primary("导入文件", pick, Modifier.widthIn(min = 192.dp)) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(6.dp))
+internal fun ContinueRow(model:ShelfModel, books: List<Book>, read: (String, Int) -> Unit, detail: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val images=model.images
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Section("继续阅读")
+            Spacer(Modifier.weight(1f))
+            TextButton({model.ui.shelf(0)}){Text("查看全部  ›")}
         }
-        Spacer(Modifier.height(42.dp))
-    }
-}
-
-@Composable
-internal fun ContinueRow(images: Images, books: List<Book>, read: (String, Int) -> Unit, detail: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Section("继续阅读")
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = if (books.size == 1) maxWidth else maxWidth * .93f
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(books, key = { it.id }) { book ->
                     val shape = RoundedCornerShape(21.dp)
-                    Row(Modifier.width(width).clip(shape)
-                        .background(Brush.linearGradient(listOf(tones.primaryContainer,
-                            if (isSystemInDarkTheme()) Color(0xFF302029) else Color(0xFFFFF1E7))))
-                        .clickable(onClickLabel = "继续阅读第 ${book.page} 页") { read(book.id, book.current) }
-                        .padding(13.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Poster(images, Volume(book), Modifier.width(69.dp).aspectRatio(.72f)
-                            .clickable(onClickLabel = "作品详情") { detail(book.id) },
-                            index = if (book.online) 0 else book.current-1,
-                            kind = if (book.online) Artwork.Cover else Artwork.Preview, radius = 7)
+                    Box(Modifier.width(width).clip(shape).background(Color.DarkGray).clickable{detail(book.id)}){
+                    Poster(images,Volume(book),Modifier.matchParentSize().blur(22.dp))
+                    Row(Modifier.fillMaxWidth().background(Color.Black.copy(.59f)).padding(13.dp),
+                        horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
+                        Poster(images,Volume(book),Modifier.width(74.dp).aspectRatio(.72f),radius=7)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text((if (book.notes.pinned) "置顶 · " else "") + book.title, fontSize = 16.sp, lineHeight = 20.sp,
+                            Text((if (book.notes.pinned) "置顶 · " else "") + book.title,color=Color.White, fontSize = 16.sp, lineHeight = 20.sp,
                                 fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("第 ${book.page} 页 · 共 ${book.count} 页", fontSize = 13.sp, color = tones.onSurfaceVariant)
+                            Text("第 ${book.page} 页，共 ${book.count} 页", fontSize = 13.sp, color = Color.White)
                             ProgressLine(book)
                         }
-                        Box(Modifier.size(42.dp).background(Berry, CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(25.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable{read(book.id,book.current)}.actionLabel("继续阅读第 ${book.page} 页").padding(4.dp).background(Color.White.copy(.22f), CircleShape), contentAlignment = Alignment.Center) {
+                            OpenBook(Color.White)
+                        }
                         }
                     }
                 }
@@ -278,11 +244,17 @@ internal fun ContinueRow(images: Images, books: List<Book>, read: (String, Int) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun BookTile(images: Images, book: Book, hold: (() -> Unit)? = null, click: () -> Unit) {
+internal fun BookTile(images: Images, book: Book, hold: (() -> Unit)? = null, favorite:(()->Unit)?=null, click: () -> Unit) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).combinedClickable(onClick = click, onLongClick = hold)) {
         Box {
             Poster(images, Volume(book), Modifier.fillMaxWidth().aspectRatio(.72f), radius = 13)
-            if (book.notes.favorite || book.notes.later) {
+            LanguageBadge(book)
+            if(favorite!=null){
+                Box(Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClick=favorite)
+                    .actionLabel(if(book.notes.favorite)"取消收藏" else "收藏").background(Brush.radialGradient(listOf(Color.Black.copy(.32f),Color.Transparent))),Alignment.Center){
+                    Symbol(Glyph.Heart,if(book.notes.favorite)Coral else Color.White,Modifier.size(17.dp),book.notes.favorite)
+                }
+            } else if (book.notes.favorite || book.notes.later) {
                 Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(25.dp)
                     .background(Color.Black.copy(.6f),CircleShape),contentAlignment=Alignment.Center) {
                     Symbol(if (book.notes.favorite) Glyph.Heart else Glyph.Time,Color.White,Modifier.size(15.dp),true)
@@ -293,6 +265,6 @@ internal fun BookTile(images: Images, book: Book, hold: (() -> Unit)? = null, cl
         Spacer(Modifier.height(6.dp))
         Text(book.title, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
-        Text(book.label, fontSize = 12.sp, color = if (book.inProgress) tones.primary else tones.onSurfaceVariant)
+        Text(if(book.info.author.isBlank())book.label else "${book.info.author} · ${book.count} 页",maxLines=1,overflow=TextOverflow.Ellipsis, fontSize = 12.sp, color = tones.onSurfaceVariant)
     }
 }

@@ -44,7 +44,7 @@ internal class BookFiles(private val model:ShelfModel) {
         }) {(name,items)->add(items,imageTitle=name)}
     }
 
-    fun add(uris:List<Uri>,mount:Boolean=false,fromFolder:Boolean=false,repair:Book?=null,imageTitle:String="") {
+    fun add(uris:List<Uri>,mount:Boolean=false,fromFolder:Boolean=false,repair:Book?=null,imageTitle:String="",openAfter:Boolean=false) {
         if(uris.isEmpty()) {model.notify("已取消导入");return}
         if(uris.size>ComicArchive.MAX_PAGES) {model.notify("单次最多选择 4096 个文件");return}
         if(job?.isActive==true || model.books==null || model.importing.value!=null) return
@@ -103,6 +103,10 @@ internal class BookFiles(private val model:ShelfModel) {
                 last?.let {lost=lost-it.id}
                 checked=false
                 val one=last
+                if (one!=null && repair==null && added>0) {
+                    if (openAfter && added==1) model.ui.openImport=one.id
+                    else if(!mount && !fromFolder) model.ui.shelf(3)
+                }
                 model.notify(when {
                     added==0 -> lastError.ifBlank {"没有找到可导入的作品"}
                     failed>0 -> "成功 $added 本，跳过 $failed 项 · $lastError"
@@ -127,7 +131,7 @@ internal class BookFiles(private val model:ShelfModel) {
         model.operation("正在检查本机副本与外部文件",{
             val broken=mutableSetOf<String>()
             val changes=mutableListOf<Book>()
-            for(book in db.books().filterNot {it.online}) {
+            for(book in db.books().filter {it.fileBook}) {
                 currentCoroutineContext().ensureActive()
                 try {changes+=library.check(book)}
                 catch(e:CancellationException){throw e}

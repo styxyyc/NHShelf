@@ -16,7 +16,7 @@ import javax.crypto.spec.SecretKeySpec
 
 internal fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 internal fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
-internal val Book.hasCopy get() = !online && !mounted
+internal val Book.hasCopy get() = fileBook && !mounted
 internal data class RestorePlan(val books: List<Book>, val files: Map<String,File>, val folder: File,
                                 val preferences: String = "{}") : Closeable {
     override fun close() {

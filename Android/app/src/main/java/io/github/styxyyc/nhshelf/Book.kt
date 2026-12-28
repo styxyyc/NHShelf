@@ -15,6 +15,8 @@ data class Book(
     val info: Info = Info(),
     val notes: Notes = Notes(),
 ) {
+    val sample get() = id.startsWith("demo-")
+    val fileBook get() = !online && !sample
     val online get() = id.startsWith("site-")
     val current get() = page.coerceIn(1, count.coerceAtLeast(1))
     val inProgress get() = page in 1 until count

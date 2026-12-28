@@ -34,7 +34,7 @@ internal data class Coverage(val id:String,val total:Int,val saved:Set<Int>,val 
 
 /** Account-scoped pages. An interrupted download never makes a partial file visible to the reader. */
 internal class OfflineStore(val root:File) {
-    private val validId=Regex("site-[1-9][0-9]{0,9}")
+    private val validId=Regex("site-[1-9][0-9]{0,9}|demo-(?:[0-9]|10|11)")
     private val filename=Regex("([1-9][0-9]{0,4})-([0-9a-f]{64})[.]img")
     private val index=ConcurrentHashMap<String,ConcurrentHashMap<Int,File>>()
     private val totals=ConcurrentHashMap<String,Int>()
@@ -80,6 +80,7 @@ internal class OfflineStore(val root:File) {
         if(file.length() !in 1..(12L*ComicArchive.MIB)) problem("离线索引损坏，请重新下载")
         val data=JSONObject(file.readText())
         val book=Records.decode(data.getJSONObject("book"))
+        if (book.sample && book.id==id) return Volume(book)
         val source=data.getJSONArray("pages")
         if(book.id!=id || source.length()!=book.count) problem("离线记录不完整")
         val pages=(0 until source.length()).map { i->
@@ -92,7 +93,8 @@ internal class OfflineStore(val root:File) {
     fun prepare(volume:Volume) {
         val book=volume.book
         val id=book.id
-        require(book.online && book.count in 1..20000 && volume.pages.size==book.count)
+        require((book.sample && DemoCatalog.card(id)?.count==book.count && volume.pages.isEmpty()) ||
+            (book.online && book.count in 1..20000 && volume.pages.size==book.count))
         val dir=folder(id).apply {mkdirs()}
         val old=runCatching {load(id)}.getOrNull()
         if(old!=null && index[id]?.isNotEmpty()==true &&

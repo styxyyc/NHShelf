@@ -20,6 +20,10 @@ internal class Online(private val model: ShelfModel) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    fun showMain() {
+        if (active && feed !in listOf(Feed.Latest,Feed.Hot,Feed.Follow)) search("",Feed.Latest)
+    }
+
     var recent by mutableStateOf(model.list("recent"))
         private set
     var pinned by mutableStateOf(model.list("pinnedTags"))
@@ -92,6 +96,9 @@ internal class Online(private val model: ShelfModel) {
         if (!loading && rows.page<rows.pageCount) run(rows.page+1,append=true)
     }
 
+    private suspend fun request(group:Feed, query:String, page:Int, refresh:Boolean): Listing =
+        if(model.demo) DemoCatalog.listing(group,query) else api.listing(group,query,page,refresh)
+
     private suspend fun followed(refresh:Boolean):Listing {
         val rows=linkedMapOf<String,Book>()
         val rules=subscriptions
@@ -99,8 +106,8 @@ internal class Online(private val model: ShelfModel) {
         for ((index,rule) in rules.withIndex()) {
             queue="检查关注  ${index+1} / ${rules.size}"
             try {
-                var items=api.listing(rule.feed,rule.keyword,1,refresh)
-                if(rule.filter.needsTags || blocked.isNotEmpty()) items=api.enriched(items)
+                var items=request(rule.feed,rule.keyword,1,refresh)
+                if(!model.demo && (rule.filter.needsTags || blocked.isNotEmpty())) items=api.enriched(items)
                 val saved=model.visibleBooks.associateBy { it.id }
                 items.books.filter { rule.filter.accepts(it,saved[it.id],blocked) }.forEach {rows.putIfAbsent(it.id,it)}
             } catch (e:CancellationException) {throw e}
@@ -115,7 +122,7 @@ internal class Online(private val model: ShelfModel) {
     }
 
     private fun run(page:Int,append:Boolean=false,refresh:Boolean=false,retain:Boolean=false) {
-        if(!model.guest) return
+        if(!model.demo && !model.guest) return
         job?.cancel()
         lastPage=page
         appendLast=append
@@ -126,13 +133,21 @@ internal class Online(private val model: ShelfModel) {
         if(!append && !retain) listing=null
         job=model.viewModelScope.launch {
             try {
-                var response=if(feed==Feed.Follow) followed(refresh) else api.listing(feed,term,page,refresh)
+                var response=if(feed==Feed.Follow) followed(refresh) else request(feed,term,page,refresh)
                 if((filter.needsTags || blocked.isNotEmpty()) && response.tagIds.isNotEmpty()) {
                     queue="正在获取标签"
                     response=api.enriched(response)
                 }
                 ensureActive()
                 listing=before?.plus(response) ?: response
+                if(!model.demo && !filter.needsTags && blocked.isEmpty() && response.tagIds.isNotEmpty()){
+                    try {
+                        val enriched=api.enriched(response)
+                        ensureActive()
+                        listing=before?.plus(enriched) ?: enriched
+                    }catch(e:CancellationException){throw e}
+                    catch(_:Exception){ /* Retain the immediately usable listing if tag lookup fails. */ }
+                }
             } catch(e:CancellationException) {throw e}
             catch(e:Exception) {error=e.explain("在线目录暂时不可用，请稍后重试")}
             finally {if(isActive) {loading=false;queue=""}}
@@ -141,6 +156,6 @@ internal class Online(private val model: ShelfModel) {
 
     fun clear() {
         job?.cancel()
-        term="";name="";listing=null;error=null;loading=false;filter=Narrow();queue="";updates=emptySet()
+        term="";name="";listing=null;error=null;loading=false;filter=Narrow();feed=Feed.Latest;queue="";updates=emptySet()
     }
 }

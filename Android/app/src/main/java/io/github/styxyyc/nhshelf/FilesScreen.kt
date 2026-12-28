@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
     val files=model.files
-    val books=model.visibleBooks.filterNot {it.online}
+    val books=model.visibleBooks.filter {it.fileBook}
     var opened by rememberSaveable {mutableStateOf<Uri?>(null)}
     var repair by rememberSaveable {mutableStateOf("")}
     var remove by remember {mutableStateOf<Book?>(null)}
