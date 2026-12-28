@@ -17,7 +17,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
   <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.1/NHShelf-Android-1.3.1-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
 </p>
 <p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 14+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
