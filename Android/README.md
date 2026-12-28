@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.11
+# NHShelf Android 1.3.12
 
-[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.11) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.12/NHShelf-Android-1.3.12.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.12) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -27,9 +27,9 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 检查更新
 
-在「我的 → 检查更新 → 回退历史版本」选择兼容包。1.3.11 提供 1.3.9 和 1.3.10 两个版本，取自 8217066 和 3b00c56，保留历史版功能并替换 Updates.kt、RaceDownload.kt 和安装版本号。三个包使用相同签名和 versionCode 15，可切换后再检查更新回到最新版。安装前建议备份，若系统拒绝覆盖请勿卸载。
+在「我的 → 检查更新 → 回退历史版本」选择兼容包。1.3.12 提供 1.3.9、1.3.10 和 1.3.11 三个版本，取自 8217066、3b00c56 和 f38dd52，保留历史版功能并替换 Updates.kt、RaceDownload.kt 和安装版本号。四个包使用相同签名和 versionCode 16，可切换后再检查更新回到最新版。安装前建议备份，若系统拒绝覆盖请勿卸载。
 
-访客首页在网络异常时可使用最近 24 小时的成功目录。隐私模式和第三方内容镜像不写入该缓存。
+访客目录首条直连线路异常后，自动尝试 HTTP/1.1 和 TLS 1.2 兼容连接，保留证书验证。连接全部失败时显示各线路失败阶段。访客首页在网络异常时可使用最近 24 小时的成功目录。隐私模式和第三方内容镜像不写入该缓存。
 
 从 1.3.4 升级请手动覆盖安装一次。版本查询优先使用 GitHub 官方接口，可回退至 GitHub Raw 和 jsDelivr。下载同时测试 GitHub 文件接口、发布链接和 gh-proxy.com，保留最先收到 96 KiB 安装包数据的连接。
 
@@ -78,4 +78,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.11](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.11). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+[Download Android 1.3.12](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.12). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.

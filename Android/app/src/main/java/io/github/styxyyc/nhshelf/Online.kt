@@ -152,6 +152,8 @@ internal class Online(private val model: ShelfModel) {
             } catch(e:CancellationException) {throw e}
             catch(e:Exception) {
                 error=when(e) {
+                    is SecurityException -> "联网权限受限，请检查应用的移动数据和 Wi-Fi 权限"
+                    is CatalogConnectionFailure -> e.message
                     is org.json.JSONException -> "目录数据不完整，请重试"
                     is javax.net.ssl.SSLException -> "安全连接失败，请检查系统时间或更换网络"
                     is java.io.IOException -> if(e is ReadingError) e.message else

@@ -10,6 +10,8 @@ import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit.SECONDS
 
+internal class CatalogConnectionFailure(message:String,cause:IOException):IOException(message,cause)
+
 internal fun publicAddress(raw:String):InetAddress? {
     val bytes=raw.split('.').map { part ->
         if(!part.matches(Regex("0|[1-9][0-9]{0,2}"))) return null
@@ -96,6 +98,13 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                 }
             }).build()
     }
+    private val compatible by lazy {
+        routes.map { route ->
+            route.newBuilder().connectionPool(ConnectionPool()).protocols(listOf(Protocol.HTTP_1_1))
+                .connectionSpecs(listOf(ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS)
+                    .tlsVersions(TlsVersion.TLS_1_2).build())).callTimeout(5,SECONDS).build()
+        }
+    }
     private val good=ConcurrentHashMap<Char,Int>()
     private val preferred=ConcurrentHashMap<String,Long>()
     fun builtInMedia(thumb:Boolean):List<String>? {
@@ -103,7 +112,8 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
         val prefix=if(thumb) "t" else "i"
         return (1..4).map { "https://$prefix$it.nhentai.net" }
     }
-    fun reset() { good.clear(); preferred.clear() }
+    fun reset() { good.clear(); preferred.clear()
+        (routes+compatible+listOf(base,direct)).forEach { it.connectionPool.evictAll() } }
 
     fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean,track:(Call)->Unit={}):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
@@ -117,22 +127,37 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
         val selected=line()
         val slot=host.first()
         val first=if(selected==0) good[slot] ?: 0 else (selected-1).coerceIn(0,1)
-        val clients=if(useDns && selected>=0 && method in listOf("GET","HEAD"))
+        val normal=if(useDns && selected>=0 && method in listOf("GET","HEAD"))
             listOf(routes[first])+routes.filterIndexed { index,_ -> index!=first }+fallback else fallback
         val publicRead=useDns && key==null && method in listOf("GET","HEAD") &&
             (api || mirrorAllowed(request.url,"GET",null))
+        val clients=if(publicRead && api && selected>=0)
+            normal.take(1)+compatible[(first+1)%routes.size]+normal.drop(1) else normal
+        val attempts=mutableListOf<String>()
         var failure:IOException?=null
         for(client in clients) {
             var sent=false
+            var stage="连接"
+            val label=when(client) {
+                base -> "系统"
+                direct -> "备用解析"
+                in routes -> "直连${routes.indexOf(client)+1}"
+                else -> "兼容"
+            }
             val call=client.newBuilder().apply { if(publicRead && client in routes) readTimeout(6,SECONDS) }.retryOnConnectionFailure(client===direct && method=="GET")
                 .eventListener(object:EventListener(){
-                    override fun requestHeadersStart(call:Call) { sent=true }
+                    override fun dnsStart(call:Call,domainName:String) { stage="解析" }
+                    override fun connectStart(call:Call,inetSocketAddress:java.net.InetSocketAddress,proxy:java.net.Proxy) { stage="连接" }
+                    override fun secureConnectStart(call:Call) { stage="握手" }
+                    override fun requestHeadersStart(call:Call) { sent=true; stage="响应" }
                 }).build().newCall(request)
             try {
                 track(call)
                 val result=call.execute()
-                if(publicRead && client in routes && result.code in 502..504) {
+                stage="读取"
+                if(publicRead && client!==base && client!==direct && result.code in 502..504) {
                     result.close()
+                    attempts.add("$label HTTP ${result.code}")
                     failure=IOException("Upstream unavailable")
                     continue
                 }
@@ -154,6 +179,13 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
             } catch(e:IOException) {
                 if(e is ReadingError) throw e
                 if((call.isCanceled() && !api) || sent && !publicRead) throw e
+                val reason=when(e) {
+                    is java.net.SocketTimeoutException -> "超时"
+                    is javax.net.ssl.SSLPeerUnverifiedException -> "证书异常"
+                    is java.net.UnknownHostException -> "解析失败"
+                    else -> "失败"
+                }
+                attempts.add("$label ${if(reason=="解析失败") reason else stage+reason}")
                 failure=e
             }
         }
@@ -164,6 +196,8 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                 return backup.newCall(request.newBuilder().url(address).build()).also(track).execute()
             }
         }
+        if(publicRead && api && attempts.isNotEmpty())
+            throw CatalogConnectionFailure("目录连接失败 · ${BuildConfig.VERSION_NAME}\n"+attempts.joinToString(" · "),checkNotNull(failure))
         throw checkNotNull(failure)
     }
 }
