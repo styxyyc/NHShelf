@@ -1,0 +1,118 @@
+package io.github.styxyyc.nhshelf
+
+import okhttp3.*
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit.SECONDS
+
+internal fun publicAddress(raw:String):InetAddress? {
+    val bytes=raw.split('.').map { part ->
+        if(!part.matches(Regex("0|[1-9][0-9]{0,2}"))) return null
+        part.toInt().takeIf { it<=255 } ?: return null
+    }
+    if(bytes.size!=4) return null
+    val (a,b)=bytes
+    if(a in listOf(0,10,127) || a>=224 || a==100 && b in 64..127 ||
+        a==169 && b==254 || a==172 && b in 16..31 || a==192 && b in listOf(0,168) ||
+        a==198 && b in 18..19) return null
+    return InetAddress.getByAddress(bytes.map { it.toByte() }.toByteArray())
+}
+
+internal fun mirrorHost(value:String):String? {
+    val host=value.trim().lowercase().removePrefix("https://").removeSuffix("/")
+    if(!host.matches(Regex("""[a-z0-9.-]+\.[a-z]{2,63}""")) || host.length>253 ||
+        host.split('.').any { it.isBlank() || it.length>63 || it.startsWith('-') || it.endsWith('-') } ||
+        host=="nhentai.net" || host.endsWith(".nhentai.net")) return null
+    return host.takeIf { "https://$it/".toHttpUrlOrNull()?.host==it }
+}
+
+internal fun mirrorAllowed(url:HttpUrl,method:String,key:String?):Boolean {
+    if(key!=null || method!="GET" || !url.isHttps || url.port!=443) return false
+    return if(url.host=="nhentai.net")
+        url.encodedPath.matches(Regex("""/api/v2/(cdn|galleries(/([0-9]+|popular|tagged))?|search|tags/[a-z]+)"""))
+    else url.host.matches(Regex("""[it][0-9]*\.nhentai\.net""")) &&
+        url.query==null && runCatching { SiteData.path(url.encodedPath) }.isSuccess
+}
+
+internal class PublicDns(private val client:OkHttpClient):Dns {
+    private val cache=ConcurrentHashMap<String,Pair<Long,List<InetAddress>>>()
+    override fun lookup(hostname:String):List<InetAddress> {
+        if(!hostname.matches(Regex("""([it][0-9]*\.)?nhentai\.net"""))) throw UnknownHostException()
+        val now=System.nanoTime()
+        return cache.compute(hostname) { _,old ->
+            if(old!=null && old.first>now) return@compute old
+            val request=Request.Builder().url("https://doh.pub/resolve?name=$hostname&type=A").build()
+            val answers=client.newCall(request).execute().use {
+                val source=it.body?.source() ?: throw UnknownHostException()
+                if(it.code!=200 || source.request(16385)) throw UnknownHostException()
+                runCatching { JSONObject(source.readUtf8()).optJSONArray("Answer") }.getOrNull()
+                    ?: throw UnknownHostException()
+            }
+            var ttl=300
+            val addresses=(0 until minOf(answers.length(),32)).mapNotNull {
+                val row=answers.optJSONObject(it) ?: return@mapNotNull null
+                if(row.optInt("type")!=1) return@mapNotNull null
+                ttl=minOf(ttl,row.optInt("TTL",60).coerceAtLeast(1))
+                publicAddress(row.optString("data"))
+            }.distinct().take(4)
+            if(addresses.isEmpty()) throw UnknownHostException()
+            (now+SECONDS.toNanos(ttl.toLong())) to addresses
+        }!!.second
+    }
+}
+
+internal class SiteNetwork(private val smart:()->Boolean={true},private val mirror:()->String?={null},
+                           system:Dns=Dns.SYSTEM,alternate:Dns?=null) {
+    private val base=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+        .retryOnConnectionFailure(false).connectTimeout(4,SECONDS).readTimeout(18,SECONDS).dns(system).build()
+    private val direct=base.newBuilder().dns(alternate ?: PublicDns(base.newBuilder().callTimeout(6,SECONDS).build()))
+        .connectionPool(ConnectionPool()).retryOnConnectionFailure(true).build()
+    private val backup=base.newBuilder().dns(object:Dns {
+        override fun lookup(hostname:String)=system.lookup(hostname).filter {
+            publicAddress(it.hostAddress.orEmpty())!=null
+        }.ifEmpty { throw UnknownHostException() }
+    }).build()
+    private val preferred=ConcurrentHashMap<String,Long>()
+    fun reset() { preferred.clear() }
+
+    fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean):Response {
+        val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
+            .header("User-Agent","NHShelf/1.3.2 (native Android reader)")
+            .header("Accept",if(api) "application/json" else "image/*")
+            .apply { if(key!=null) header("Authorization","Key $key") }.build()
+        val host=request.url.host
+        val useDns=smart() && host.matches(Regex("""([it][0-9]*\.)?nhentai\.net"""))
+        val fast=useDns && (preferred[host] ?: Long.MIN_VALUE)>System.nanoTime()
+        val clients=when { fast->listOf(direct,base); useDns->listOf(base,direct); else->listOf(base) }
+        var failure:IOException?=null
+        for(client in clients) {
+            var sent=false
+            val call=client.newBuilder().retryOnConnectionFailure(client===direct && method=="GET")
+                .eventListener(object:EventListener(){
+                    override fun requestHeadersStart(call:Call) { sent=true }
+                }).build().newCall(request)
+            try {
+                val result=call.execute()
+                if(client===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
+                else preferred.remove(host)
+                return result
+            } catch(e:IOException) {
+                if(sent) throw e
+                failure=e
+            }
+        }
+        if(allowMirror && mirrorAllowed(request.url,method,key)) {
+            val target=mirror()?.let(::mirrorHost)
+            if(target!=null) {
+                val address=request.url.newBuilder().host(target).build()
+                return backup.newCall(request.newBuilder().url(address).build()).execute()
+            }
+        }
+        throw checkNotNull(failure)
+    }
+}

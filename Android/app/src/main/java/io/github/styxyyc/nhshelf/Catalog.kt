@@ -12,9 +12,8 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-import java.net.URL
 import java.net.URLEncoder
-import javax.net.ssl.HttpsURLConnection
+import java.io.IOException
 
 
 internal object SiteData {
@@ -102,6 +101,7 @@ internal object SiteData {
 
 /** Credentials are restricted to the site's API. Never send them to media hosts or redirects. */
 internal class Catalog(private val cacheDir: File, private val connected:()->Boolean = {true},
+                       private val network:SiteNetwork=SiteNetwork(),
                        private val accessKey:()->String? = {null}) {
     private val tags = java.util.concurrent.ConcurrentHashMap<Int,SiteTag>()
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)
@@ -117,7 +117,7 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
     private var expires = 0L
 
     private suspend fun transfer(url: String, limit: Long, method:String="GET", credential:String?=null,
-                                 block: (InputStream) -> Unit) {
+                                 allowMirror:Boolean=true, block: (InputStream) -> Unit) {
         val job = currentCoroutineContext()
         if(!connected()) problem("当前没有网络连接，请联网后重试")
         val api = url.startsWith("https://nhentai.net/api/v2/")
@@ -152,38 +152,25 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
             nextRequest = now + if (api) 250 else 125
         }
         job.ensureActive()
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        try {
-            require(method in listOf("GET","POST","DELETE"))
-            connection.requestMethod=method
-            if (credential!=null) {
-                require(api && credential.length in 1..1024 && credential.all { it.code in 33..126 })
-                connection.setRequestProperty("Authorization","Key $credential")
-            }
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            connection.connectTimeout = 12_000
-            connection.readTimeout = 18_000
-            connection.setRequestProperty("User-Agent", "NHShelf/1.2 (native Android reader)")
-            connection.setRequestProperty("Accept", if (api) "application/json" else "image/*")
-            when (val status = connection.responseCode) {
+        require(method in listOf("GET","POST","DELETE"))
+        if(credential!=null) require(api && credential.length in 1..1024 && credential.all { it.code in 33..126 })
+        network.open(url,method,credential,api,allowMirror).use { connection ->
+            when (val status = connection.code) {
                 200, 201 -> Unit
                 204 -> if(method!="GET") return else problem(SiteData.INVALID)
                 401, 403 -> problem(if(credential!=null) "账号未获授权，请检查访问密钥和站点权限" else "站点暂未允许访客访问，请稍后重试或返回书架")
                 404 -> problem("站点没有找到该作品或图片")
                 429 -> {
-                    val seconds = connection.getHeaderField("Retry-After")?.toIntOrNull()?.coerceIn(1, 86400) ?: 60
+                    val seconds = connection.header("Retry-After")?.toIntOrNull()?.coerceIn(1, 86400) ?: 60
                     limitedUntil = System.currentTimeMillis() + seconds * 1000L
                     problem("请求频繁，请在 $seconds 秒后重试")
                 }
                 else -> problem("站点请求失败（$status），请稍后重试")
             }
-            if (connection.contentLengthLong > limit) problem("站点文件过大，已停止加载")
-            if (api && method=="GET" && connection.contentType?.contains("json", true) != true) problem(SiteData.INVALID)
+            if ((connection.body?.contentLength() ?: -1L) > limit) problem("站点文件过大，已停止加载")
+            if (api && method=="GET" && connection.header("Content-Type")?.contains("json", true) != true) problem(SiteData.INVALID)
             job.ensureActive()
-            connection.inputStream.use(block)
-        } finally {
-            connection.disconnect()
+            (connection.body ?: problem(SiteData.INVALID)).byteStream().use(block)
         }
     }
 
@@ -306,13 +293,23 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
             checkNotNull(hosts)
         }
         val pool = SiteData.servers(config.optJSONArray(if (thumb) "thumb_servers" else "image_servers"), thumb)
-        val server = pool[relative.sumOf { it.code } % pool.size]
+        val start = relative.sumOf { it.code } % pool.size
         val job = currentCoroutineContext()
         val file = File.createTempFile("media-", ".tmp", cacheDir)
         try {
-            transfer("$server/$relative", ComicArchive.IMAGE) { input ->
-                file.outputStream().use { out ->
-                    copyBounded(input, out, ComicArchive.IMAGE) { job.ensureActive() }
+            val attempts=minOf(pool.size,3)
+            for(index in 0 until attempts) {
+                job.ensureActive()
+                val server=pool[(start+index)%pool.size]
+                try {
+                    transfer("$server/$relative", ComicArchive.IMAGE,allowMirror=index==attempts-1) { input ->
+                        file.outputStream().use { out ->
+                            copyBounded(input, out, ComicArchive.IMAGE) { job.ensureActive() }
+                        }
+                    }
+                    break
+                } catch(e:IOException) {
+                    if(index==attempts-1) throw e
                 }
             }
             job.ensureActive()

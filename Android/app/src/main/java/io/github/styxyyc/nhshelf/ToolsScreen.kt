@@ -98,6 +98,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
         }
         section == "账号" -> AccountScreen(model,back)
         section == "存储" -> ToolScreen("网络与存储",back){
+            NetworkSettings(model)
             Panel{
                 SwitchRow("仅 Wi-Fi 下载",model.downloads.wifi,model.downloads::onlyWifi)
                 ToolRow("文件与缓存管理"){section="文件"}
@@ -126,7 +127,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
             ) + (if(query.isNotBlank())listOf(Triple("书库与账号",Glyph.User,"账号")) else emptyList())+
                 (if(model.signedIn)listOf(Triple("官网收藏",Glyph.Heart,"官网"))else emptyList())
             val matches=options.filter{(label,_,route)->
-                val keywords=when(route){"阅读"->"预载 预加载 亮度 翻页 双页 条漫";"文件"->"导入 失效 重复";"隐私"->"面容 指纹 应用锁 密码 历史";"存储"->"Wi-Fi 下载 缓存";else->""}
+                val keywords=when(route){"阅读"->"预载 预加载 亮度 翻页 双页 条漫";"文件"->"导入 失效 重复";"隐私"->"面容 指纹 应用锁 密码 历史";"存储"->"Wi-Fi 下载 缓存 DNS 直连 镜像";else->""}
                 (label+keywords).contains(query.trim(),true)
             }
             if(matches.isEmpty()) Hint("没有匹配的设置")

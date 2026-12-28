@@ -31,7 +31,12 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     val ui = NavigationState(this)
     val signedIn get() = profile!=null && !privacy.options.privateMode
     private val connectivity=app.getSystemService(android.net.ConnectivityManager::class.java)
-    val catalog = Catalog(space.cache,connected={connectivity.activeNetwork!=null}) {
+    val netPrefs=app.getSharedPreferences("network",android.content.Context.MODE_PRIVATE)
+    private val network=SiteNetwork({netPrefs.getBoolean("smart",true)},{
+        if(profile==null && !demo && !privacy.options.privateMode) netPrefs.getString("mirror",null) else null
+    })
+    fun resetNetwork() { network.reset(); catalog.forget() }
+    val catalog = Catalog(space.cache,network=network,connected={connectivity.activeNetwork!=null}) {
         if(signedIn) accounts.access(checkNotNull(profile)) else null
     }
     val offline=OfflineStore(java.io.File(space.files,"downloads"))
