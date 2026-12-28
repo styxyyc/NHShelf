@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.8
+# NHShelf Android 1.3.9
 
-[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.8/NHShelf-Android-1.3.8.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.8) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.9/NHShelf-Android-1.3.9.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.9) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -18,6 +18,8 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 在「我的 → 每行封面数量」或「书架 → 浏览方式」选择每行 2、3 或 4 本，默认 2 本。发现、书架、官网收藏和相关作品使用同样的封面布局。
 
 ## 图片缓存与预加载
+
+发现、书架及官网收藏会按滚动方向提前加载最多六张在线封面。封面使用现有图片内存预算的四分之一，命中磁盘缓存时无需等待网络下载。关闭历史、无痕或启用第三方镜像时不主动预取封面。
 
 当前书库的在线图片缓存最多 192 MiB 或 800 项，按最近使用时间淘汰。无痕、关闭历史和选择第三方镜像时不使用该磁盘缓存。可在文件与缓存管理中清理，离线下载不受影响。翻页停稳后按阅读方向优先预载，页数可设为 0–3。
 
@@ -70,4 +72,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.8](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.8). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+[Download Android 1.3.9](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.9). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.

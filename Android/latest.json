@@ -1,14 +1,14 @@
 [
   {
+    "body": "封面沿滚动方向预加载，保留独立的封面内存缓存。",
+    "tag_name": "android-v1.3.9",
     "assets": [
       {
-        "size": 8267335,
         "state": "uploaded",
-        "name": "NHShelf-Android-1.3.8.apk",
-        "digest": "sha256:ae331d631db1291ba0a58f738452c485b894cd10bd464f8b5b7e56f14f8b939c"
+        "digest": "sha256:281d9b69b26e96328c2e1d12ea8af4bae6236a67bf07bf1788350183ff0fa4f3",
+        "name": "NHShelf-Android-1.3.9.apk",
+        "size": 8267335
       }
-    ],
-    "body": "默认进入访客书库，移除演示入口和资源。新增直连备用节点和超时换线。",
-    "tag_name": "android-v1.3.8"
+    ]
   }
 ]

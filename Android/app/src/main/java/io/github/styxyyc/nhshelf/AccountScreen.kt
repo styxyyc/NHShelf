@@ -133,7 +133,9 @@ internal fun FavoritesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Uni
         if(favorites.busy.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(favorites.issue.isNotEmpty()) Hint(favorites.issue)
         if(books.isEmpty()) Hint("同步后会在这里展示当前账号的官网收藏。本机收藏不受影响。")
-        LazyVerticalGrid(GridCells.Fixed(model.coverColumns),Modifier.fillMaxSize(),
+        val favoritesGrid=androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        PrefetchCovers(model.images,favoritesGrid,books,model.coverColumns)
+        LazyVerticalGrid(GridCells.Fixed(model.coverColumns),Modifier.fillMaxSize(),state=favoritesGrid,
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(15.dp),
             contentPadding=PaddingValues(vertical=12.dp)) {
             items(books,key={it.id}) { b->BookTile(model.images,b){detail(b.id)} }

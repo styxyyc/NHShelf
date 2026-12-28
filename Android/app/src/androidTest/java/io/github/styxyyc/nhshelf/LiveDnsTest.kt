@@ -12,6 +12,7 @@ import org.json.JSONObject
 class LiveDnsTest {
     @Test fun guestDefault() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        requireDirectNetwork(InstrumentationRegistry.getInstrumentation().targetContext)
         val app=InstrumentationRegistry.getInstrumentation().targetContext
         val catalog=Catalog(app.cacheDir)
         kotlinx.coroutines.runBlocking {
@@ -31,6 +32,7 @@ class LiveDnsTest {
 
     @Test fun builtInRoutes() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        requireDirectNetwork(InstrumentationRegistry.getInstrumentation().targetContext)
         val blocked=object:Dns {
             override fun lookup(hostname:String):List<InetAddress> = throw UnknownHostException()
         }
@@ -53,6 +55,7 @@ class LiveDnsTest {
 
     @Test fun officialMetadata() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        requireDirectNetwork(InstrumentationRegistry.getInstrumentation().targetContext)
         val broken=object:Dns {
             override fun lookup(hostname:String):List<InetAddress> {
                 if(hostname=="nhentai.net") throw UnknownHostException()

@@ -176,7 +176,10 @@ private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String
                     }
                 }
                 if(books.isEmpty()) Box(Modifier.fillMaxSize(),Alignment.Center){Hint("暂无"+filters[index]+"作品")}
-                LazyVerticalGrid(if(list || index>=4)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),
+                val shelfGrid=rememberLazyGridState()
+                if(index==pager.settledPage && index<4)
+                    PrefetchCovers(model.images,shelfGrid,books,if(list) 1 else model.coverColumns)
+                LazyVerticalGrid(if(list || index>=4)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),state=shelfGrid,
                     horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
                     items(books,key={it.id}){book->
                         if(index==4)Column { book.notes.bookmarks.sorted().forEach {n->

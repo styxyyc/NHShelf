@@ -93,6 +93,7 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
             val results=remember(listing,online.filter,online.blocked,saved) {
                 listing.books.filter {online.filter.accepts(it,saved[it.id],online.blocked)}
             }
+            PrefetchCovers(model.images,grid,results,if(list) 1 else model.coverColumns)
             PullToRefreshBox(isRefreshing=online.loading && listing.page==1 && !grid.canScrollBackward,
                 onRefresh=online::refresh,modifier=Modifier.fillMaxSize()) {
                 LazyVerticalGrid(if(list)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),state=grid,modifier=Modifier.fillMaxSize(),

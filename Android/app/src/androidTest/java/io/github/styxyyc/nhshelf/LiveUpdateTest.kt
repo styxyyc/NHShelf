@@ -9,6 +9,7 @@ import java.io.File
 class LiveUpdateTest {
     @Test fun release() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        requireDirectNetwork(InstrumentationRegistry.getInstrumentation().targetContext)
         val update=Updates.checkRelease()
         assertTrue(update.bytes>0)
         assertTrue(update.digest.startsWith("sha256:"))

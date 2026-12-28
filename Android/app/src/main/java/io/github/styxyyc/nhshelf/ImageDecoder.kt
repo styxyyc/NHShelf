@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -45,27 +48,33 @@ internal enum class Artwork(val edge: Int) {
 
 internal class Images(private val library: Library, private val catalog: Catalog,private val offline:OfflineStore) {
     private val budget = minOf(64L * ComicArchive.MIB, Runtime.getRuntime().maxMemory() / 5).toInt()
-    private val cache = object : LruCache<String, Bitmap>(budget) {
+    private fun bitmapCache(bytes:Int) = object : LruCache<String, Bitmap>(bytes) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
+    private val covers=bitmapCache(budget/4)
+    private val cache=bitmapCache(budget-budget/4)
+    private val speculative=Semaphore(2)
     private val decoders = Semaphore(2)
     private val previews = Semaphore(3)
     private val readerPages = Semaphore(2)
-    private val locks = List(37) { Mutex() }
+    private val locks = List(257) { Mutex() }
 
     private val generation = java.util.concurrent.atomic.AtomicLong()
 
     fun resize(mb:Int) {
-        cache.resize(minOf(mb.coerceIn(8,96)*ComicArchive.MIB,(Runtime.getRuntime().maxMemory()/5).toInt()))
+        val bytes=minOf(mb.coerceIn(8,96)*ComicArchive.MIB,(Runtime.getRuntime().maxMemory()/5).toInt())
+        covers.resize(bytes/4)
+        cache.resize(bytes-bytes/4)
     }
-    val usage get()=cache.size()
-    val limit get()=cache.maxSize()
+    val usage get()=cache.size()+covers.size()
+    val limit get()=cache.maxSize()+covers.maxSize()
 
     fun clear() {
         synchronized(cache) {
             generation.incrementAndGet()
             library.samples.clear()
             cache.evictAll()
+            covers.evictAll()
         }
     }
 
@@ -92,6 +101,25 @@ internal class Images(private val library: Library, private val catalog: Catalog
         }
     }
 
+    private fun coverKey(book:Book)="${book.id}:${book.cover}"
+    fun peekCover(book:Book):Bitmap?=if(book.online) covers.get(coverKey(book)) else null
+
+    suspend fun warmCovers(books:List<Book>,stillNeeded:()->Boolean={true})=coroutineScope {
+        if(!catalog.keepsImages() || covers.maxSize()<4*1024*1024) return@coroutineScope
+        val ticket=generation.get()
+        for(book in books.take(6)) {
+            if(!book.online || peekCover(book)!=null) continue
+            launch {
+                speculative.withPermit {
+                    if(!stillNeeded() || ticket!=generation.get() || !catalog.keepsImages()) return@withPermit
+                    try { get(Volume(book),0,Artwork.Cover) }
+                    catch(e:CancellationException) { throw e }
+                    catch(_:Exception) { /* Visible tiles can retry normally. */ }
+                }
+            }
+        }
+    }
+
     suspend fun get(volume: Volume, index: Int, kind: Artwork): Bitmap = withContext(Dispatchers.IO) {
         val ticket = generation.get()
         val book = volume.book
@@ -105,25 +133,27 @@ internal class Images(private val library: Library, private val catalog: Catalog
             kind == Artwork.Reader -> remote?.image
             else -> remote?.thumb
         } ?: problem("此页没有预览图")
-        val key = "${book.id}:$index:$kind:$path"
-        cache.get(key)?.let { return@withContext it }
+        val cover=kind==Artwork.Cover && book.online && local==null
+        val key = if(cover) coverKey(book) else "${book.id}:$index:$kind:$path"
+        val target=if(cover) covers else cache
+        target.get(key)?.let { return@withContext it }
         val lock = locks[(key.hashCode() and Int.MAX_VALUE) % locks.size]
         lock.withLock {
-            cache.get(key)?.let { return@withLock it }
+            target.get(key)?.let { return@withLock it }
             val bitmap = try {
                 if (book.sample) decoders.withPermit { library.samples.bitmap(book.id,index,kind.edge) }
                 else if(local!=null) decoders.withPermit {
                     val size=local.inputStream().use(ImageDecoder::bounds)
                     local.inputStream().use {ImageDecoder.decode(it,size,kind.edge)}
                 } else if (book.online) {
-                    (if(kind==Artwork.Reader) readerPages else previews).withPermit {
-                        catalog.image(path, kind != Artwork.Reader) { file ->
+                    suspend fun loadRemote()=catalog.image(path,kind!=Artwork.Reader,cover=cover) { file ->
                             decoders.withPermit {
                                 val size = file.inputStream().use(ImageDecoder::bounds)
                                 file.inputStream().use { ImageDecoder.decode(it, size, kind.edge) }
                             }
-                        }
                     }
+                    if(cover) loadRemote()
+                    else (if(kind==Artwork.Reader) readerPages else previews).withPermit { loadRemote() }
                 } else {
                     decoders.withPermit {
                         val size = library.page(book.id, index, ImageDecoder::bounds)
@@ -137,7 +167,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
             }
             currentCoroutineContext().ensureActive()
             synchronized(cache) {
-                if (ticket == generation.get()) cache.put(key, bitmap)
+                if (ticket == generation.get()) target.put(key, bitmap)
             }
             bitmap
         }

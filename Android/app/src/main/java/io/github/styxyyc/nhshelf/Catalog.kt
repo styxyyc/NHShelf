@@ -5,6 +5,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -288,9 +290,14 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         }
     }
 
-    suspend fun <T> image(path: String, thumb: Boolean, decode: suspend (File) -> T): T {
+    private val coverTransfers=Semaphore(5)
+
+    suspend fun <T> image(path: String, thumb: Boolean, cover:Boolean=false, decode: suspend (File) -> T): T {
         val relative = SiteData.path(path)
-        return media.load("$thumb/$relative",retainMedia,{file -> fetchImage(relative,thumb,file)},decode)
+        return media.load("$thumb/$relative",retainMedia,{ file ->
+            if(cover) coverTransfers.withPermit { fetchImage(relative,thumb,file) }
+            else fetchImage(relative,thumb,file)
+        },decode)
     }
 
     private suspend fun fetchImage(relative:String,thumb:Boolean,file:File) {

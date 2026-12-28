@@ -196,8 +196,12 @@ internal data class Picture(val bitmap: Bitmap? = null, val error: String? = nul
 internal fun picture(
     images: Images, volume: Volume, index: Int, kind: Artwork, retry: Int = 0
 ): Picture {
-    var state by remember(volume.book.id, index, kind, retry) { mutableStateOf(Picture()) }
-    LaunchedEffect(volume.book.id, index, kind, retry) {
+    val cover=volume.book.cover.takeIf { kind==Artwork.Cover }
+    var state by remember(volume.book.id, index, kind, retry,cover) {
+        mutableStateOf(Picture(if(kind==Artwork.Cover) images.peekCover(volume.book) else null))
+    }
+    LaunchedEffect(volume.book.id, index, kind, retry,cover) {
+        if(state.bitmap!=null) return@LaunchedEffect
         state = try {
             Picture(images.get(volume, index, kind))
         } catch (e: CancellationException) {
