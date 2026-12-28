@@ -8,6 +8,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+internal class ReaderSession(val bookId:String) {
+    companion object { val processPrefix="reader-"+java.util.UUID.randomUUID()+"-" }
+    val prefix=processPrefix+java.util.UUID.randomUUID()+"-"
+    @Volatile var closed=false
+}
+
 /** Encoded images only. The directory belongs to one bookshelf, never to offline downloads. */
 internal class MediaCache(root:File,private val limit:Long=192L*1024*1024) {
     private val folder=File(root,"media-v1")
@@ -20,6 +26,7 @@ internal class MediaCache(root:File,private val limit:Long=192L*1024*1024) {
     private fun initialize() {
         if(initialized) return
         folder.listFiles()?.filter { it.isFile }?.sortedBy { it.lastModified() }?.forEach {
+            if(it.name.startsWith("reader-") && !it.name.startsWith(ReaderSession.processPrefix) && it.delete()) return@forEach
             entries[it]=it.length()
             bytes+=it.length()
         }
@@ -40,6 +47,11 @@ internal class MediaCache(root:File,private val limit:Long=192L*1024*1024) {
 
     @Synchronized fun size():Long { initialize();return bytes }
 
+    @Synchronized fun release(session:ReaderSession) {
+        session.closed=true
+        entries.keys.filter { it.name.startsWith(session.prefix) }.forEach(::remove)
+    }
+
     @Synchronized fun clear() {
         generation++
         folder.listFiles()?.forEach { it.delete() }
@@ -53,20 +65,20 @@ internal class MediaCache(root:File,private val limit:Long=192L*1024*1024) {
         file.delete()
     }
 
-    @Synchronized private fun save(ticket:Long,tmp:File,dest:File) {
+    @Synchronized private fun save(ticket:Long,tmp:File,dest:File,session:ReaderSession?) {
         val length=tmp.length()
-        if(ticket!=generation || length !in 1..limit) return
+        if(session?.closed==true || ticket!=generation || length !in 1..limit) return
         folder.mkdirs()
         if(!tmp.renameTo(dest)) return
         bytes+=length-(entries.put(dest,length) ?: 0L)
         trim()
     }
 
-    suspend fun <T> load(key:String,enabled:()->Boolean,fetch:suspend (File)->Unit,decode:suspend (File)->T):T {
+    suspend fun <T> load(key:String,enabled:()->Boolean,fetch:suspend (File)->Unit,decode:suspend (File)->T,session:ReaderSession?=null):T {
         val ticket=generation
         val persist=enabled()
         val hash=MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
-        val file=File(folder,android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE))
+        val file=File(folder,session?.prefix.orEmpty()+android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE))
         return locks[(key.hashCode() and Int.MAX_VALUE)%locks.size].withLock {
             if(persist && enabled() && synchronized(this) {
                 initialize()
@@ -85,7 +97,7 @@ internal class MediaCache(root:File,private val limit:Long=192L*1024*1024) {
                 currentCoroutineContext().ensureActive()
                 val result=decode(tmp)
                 currentCoroutineContext().ensureActive()
-                if(persist && enabled()) save(ticket,tmp,file)
+                if(persist && enabled()) save(ticket,tmp,file,session)
                 result
             } finally { tmp.delete() }
         }

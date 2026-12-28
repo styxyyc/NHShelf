@@ -50,6 +50,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -66,6 +67,15 @@ internal fun Reader(
     model: ShelfModel, volume: Volume, start: Int, opening: Opening, incognito: Boolean, exit: () -> Unit, toList: () -> Unit, nextBook: (Book) -> Unit
 ) {
     val book = volume.book
+    val upcoming=remember(book.id) { mutableMapOf<Int,kotlinx.coroutines.Job>() }
+    DisposableEffect(model.images,book.id) {
+        val session=model.images.beginReading(book.id)
+        onDispose {
+            upcoming.values.forEach { it.cancel() }
+            model.images.endReading(session)
+            model.viewModelScope.launch { model.images.discardPages(session) }
+        }
+    }
     var visit by rememberSaveable(book.id, stateSaver = VisitSaver) {
         mutableStateOf(ReadingVisit(start.coerceIn(1, book.count), opening == Opening.Preview))
     }
@@ -108,12 +118,20 @@ internal fun Reader(
         if(!ready) return@LaunchedEffect
         if(previousPage!=page) forward=page>previousPage
         previousPage=page
-        if(style.prefetch<=0) return@LaunchedEffect
-        kotlinx.coroutines.delay(140)
+        kotlinx.coroutines.delay(80)
         val start=if(vertical) page else frame.first
         val end=if(vertical) scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.plus(1) ?: page else frame.last
         val order=neighbors(start,end,book.count,style.prefetch,forward)
-        model.images.warm(volume,order)
+        val visible=start..end
+        val priority=order.sortedBy { if((it>end)==forward) 0 else 1 }
+        upcoming.keys.toList().forEach { n ->
+            if(style.prefetch==0 || (n !in visible && n !in order)) upcoming.remove(n)?.cancel()
+        }
+        priority.forEachIndexed { rank,n ->
+            if(n !in upcoming) upcoming[n]=scope.launch {
+                model.images.warmPage(volume,n,rank==0)
+            }
+        }
     }
     val temporary = visit.preview || visit.anchor != null
     LaunchedEffect(page) {

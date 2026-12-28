@@ -56,7 +56,23 @@ internal class Images(private val library: Library, private val catalog: Catalog
     private val speculative=Semaphore(2)
     private val decoders = Semaphore(2)
     private val previews = Semaphore(3)
-    private val readerPages = Semaphore(2)
+    private val readerPages = Semaphore(3)
+    private val warming = Semaphore(2)
+    private val readers=java.util.concurrent.ConcurrentHashMap<String,ReaderSession>()
+
+    fun beginReading(id:String):ReaderSession = ReaderSession(id).also { readers[id]=it }
+
+    fun endReading(session:ReaderSession) {
+        synchronized(cache) {
+            session.closed=true
+            readers.remove(session.bookId,session)
+            cache.snapshot().keys.filter { it.startsWith(session.prefix) }.forEach { cache.remove(it) }
+        }
+    }
+
+    suspend fun discardPages(session:ReaderSession)=withContext(Dispatchers.IO) {
+        catalog.media.release(session)
+    }
     private val locks = List(257) { Mutex() }
 
     private val generation = java.util.concurrent.atomic.AtomicLong()
@@ -78,26 +94,33 @@ internal class Images(private val library: Library, private val catalog: Catalog
         }
     }
 
-    // Only decode the nearest page. More distant pages stay compressed on disk.
-    suspend fun warm(volume:Volume,order:List<Int>)=withContext(Dispatchers.IO) {
-        for((rank,number) in order.withIndex()) {
-            currentCoroutineContext().ensureActive()
+    // Keep a transfer slot available for visible pages even when two neighbors are warming.
+    suspend fun warm(volume:Volume,order:List<Int>)=coroutineScope {
+        order.forEachIndexed { rank,number ->
+            launch(Dispatchers.IO) {
+                warmPage(volume,number,rank==0)
+            }
+        }
+    }
+
+    suspend fun warmPage(volume:Volume,number:Int,decode:Boolean)=withContext(Dispatchers.IO) {
+        warming.withPermit {
             val index=number-1
             try {
-                if(rank==0) {
-                    if(limit>=24*1024*1024) {
-                        get(volume,index,Artwork.Reader)
-                        continue
+                if(decode && limit>=24*1024*1024) {
+                    get(volume,index,Artwork.Reader)
+                } else if(volume.book.online && catalog.keepsImages() &&
+                    offline.page(volume.book.id,number,false)==null) {
+                    val path=volume.pages.getOrNull(index)?.image ?: return@withPermit
+                    val session=readers[volume.book.id]
+                    readerPages.withPermit {
+                        catalog.image(path,false,session=session) { file ->
+                            file.inputStream().use(ImageDecoder::bounds)
+                        }
                     }
                 }
-                if(!volume.book.online || !catalog.keepsImages()) break
-                if(offline.page(volume.book.id,number,false)!=null) continue
-                val path=volume.pages.getOrNull(index)?.image ?: continue
-                readerPages.withPermit {
-                    catalog.image(path,false) { file -> file.inputStream().use(ImageDecoder::bounds) }
-                }
-            } catch(e:kotlinx.coroutines.CancellationException) { throw e }
-            catch(_:Exception) { break }
+            } catch(e:CancellationException) { throw e }
+            catch(_:Exception) { /* A visible page retries on demand. */ }
         }
     }
 
@@ -134,7 +157,8 @@ internal class Images(private val library: Library, private val catalog: Catalog
             else -> remote?.thumb
         } ?: problem("此页没有预览图")
         val cover=kind==Artwork.Cover && book.online && local==null
-        val key = if(cover) coverKey(book) else "${book.id}:$index:$kind:$path"
+        val session=if(isPoster) null else readers[book.id]
+        val key = if(cover) coverKey(book) else session?.prefix.orEmpty()+"${book.id}:$index:$kind:$path"
         val target=if(cover) covers else cache
         target.get(key)?.let { return@withContext it }
         val lock = locks[(key.hashCode() and Int.MAX_VALUE) % locks.size]
@@ -146,7 +170,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
                     val size=local.inputStream().use(ImageDecoder::bounds)
                     local.inputStream().use {ImageDecoder.decode(it,size,kind.edge)}
                 } else if (book.online) {
-                    suspend fun loadRemote()=catalog.image(path,kind!=Artwork.Reader,cover=cover) { file ->
+                    suspend fun loadRemote()=catalog.image(path,kind!=Artwork.Reader,cover=cover,session=session) { file ->
                             decoders.withPermit {
                                 val size = file.inputStream().use(ImageDecoder::bounds)
                                 file.inputStream().use { ImageDecoder.decode(it, size, kind.edge) }
@@ -167,7 +191,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
             }
             currentCoroutineContext().ensureActive()
             synchronized(cache) {
-                if (ticket == generation.get()) target.put(key, bitmap)
+                if (session?.closed!=true && ticket == generation.get()) target.put(key, bitmap)
             }
             bitmap
         }

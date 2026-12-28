@@ -6,7 +6,7 @@ internal data class ReaderStyle(
     val layout: Int = 0, val right: Boolean = false, val tapArea: Int = 1,
     val fitWidth: Boolean = false, val background: Int = 0, val brightness: Int = 0,
     val keepOn: Boolean = false, val controls: Boolean = true, val strip: Boolean = true,
-    val prefetch: Int = 2, val pullExit: Boolean = true, val coverAlone: Boolean = true,
+    val prefetch: Int = 3, val pullExit: Boolean = true, val coverAlone: Boolean = true,
     val trim: Boolean = false, val panel: Boolean = false, val tone: Int = 0,
     val dim: Int = 0, val interval: Int = 0, val pairStart: Int = 0,
 ) {
@@ -26,7 +26,7 @@ internal data class ReaderStyle(
             fun number(k: String, max: Int, initial: Int = 0) = j.optInt(k,initial).coerceIn(0,max)
             return ReaderStyle(number("layout",3),j.optBoolean("right"),number("tap",2,1),j.optBoolean("width"),
                 number("bg",2),number("brightness",100),j.optBoolean("keep"),j.optBoolean("controls",true),
-                j.optBoolean("strip",true),number("pre",3,2),j.optBoolean("pull",true),j.optBoolean("solo",true),
+                j.optBoolean("strip",true),number("pre",3,3),j.optBoolean("pull",true),j.optBoolean("solo",true),
                 j.optBoolean("trim"),j.optBoolean("panel"),number("tone",3),number("dim",70),
                 number("interval",3),number("pair",1))
         }

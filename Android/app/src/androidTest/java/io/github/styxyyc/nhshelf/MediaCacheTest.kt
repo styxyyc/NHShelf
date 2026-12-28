@@ -59,6 +59,20 @@ class MediaCacheTest {
         assertEquals(3L,media.size())
     }
 
+    @Test fun exitDropsOnlyThisReaderAndRejectsLateWrites()=runBlocking {
+        val first=ReaderSession("a")
+        val second=ReaderSession("a")
+        read("x")
+        media.load("p",{true},{it.writeText("a")},{it.readText()},first)
+        media.load("p",{true},{it.writeText("b")},{it.readText()},second)
+        assertEquals(3L,media.size())
+        media.load("q",{true},{it.writeText("q");media.release(first)},{it.readText()},first)
+        assertEquals(2L,media.size())
+        assertEquals("b",media.load("p",{true},{error("other reader lost")},{it.readText()},second))
+        media.release(second)
+        assertEquals(1L,media.size())
+    }
+
     @Test fun directionalOrder() {
         assertEquals(listOf(6,3,7,2),neighbors(4,5,8,2,true))
         assertEquals(listOf(3,6,2,7),neighbors(4,5,8,2,false))

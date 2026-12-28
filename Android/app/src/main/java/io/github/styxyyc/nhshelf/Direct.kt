@@ -105,7 +105,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
     }
     fun reset() { good.clear(); preferred.clear() }
 
-    fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean):Response {
+    fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean,track:(Call)->Unit={}):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
             .header("User-Agent","NHShelf/${BuildConfig.VERSION_NAME} (native Android reader)")
             .header("Accept",if(api) "application/json" else "image/*")
@@ -129,6 +129,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                     override fun requestHeadersStart(call:Call) { sent=true }
                 }).build().newCall(request)
             try {
+                track(call)
                 val result=call.execute()
                 if(publicRead && client in routes && result.code in 502..504) {
                     result.close()
@@ -140,7 +141,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                 else preferred.remove(host)
                 return result
             } catch(e:IOException) {
-                if(sent && !publicRead) throw e
+                if(call.isCanceled() || sent && !publicRead) throw e
                 failure=e
             }
         }
@@ -148,7 +149,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
             val target=mirror()?.let(::mirrorHost)
             if(target!=null) {
                 val address=request.url.newBuilder().host(target).build()
-                return backup.newCall(request.newBuilder().url(address).build()).execute()
+                return backup.newCall(request.newBuilder().url(address).build()).also(track).execute()
             }
         }
         throw checkNotNull(failure)

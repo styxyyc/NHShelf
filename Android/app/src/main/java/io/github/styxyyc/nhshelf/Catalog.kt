@@ -161,23 +161,36 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         job.ensureActive()
         require(method in listOf("GET","POST","DELETE"))
         if(credential!=null) require(api && credential.length in 1..1024 && credential.all { it.code in 33..126 })
-        network.open(url,method,credential,api,allowMirror).use { connection ->
-            when (val status = connection.code) {
-                200, 201 -> Unit
-                204 -> if(method!="GET") return else problem(SiteData.INVALID)
-                401, 403 -> problem(if(credential!=null) "账号未获授权，请检查访问密钥和站点权限" else "站点暂未允许访客访问，请稍后重试或返回书架")
-                404 -> problem("站点没有找到该作品或图片")
-                429 -> {
-                    val seconds = connection.header("Retry-After")?.toIntOrNull()?.coerceIn(1, 86400) ?: 60
-                    limitedUntil = System.currentTimeMillis() + seconds * 1000L
-                    problem("请求频繁，请在 $seconds 秒后重试")
+        fun consume(track:(okhttp3.Call)->Unit) {
+            network.open(url,method,credential,api,allowMirror,track).use { connection ->
+                when (val status = connection.code) {
+                    200, 201 -> Unit
+                    204 -> if(method!="GET") return else problem(SiteData.INVALID)
+                    401, 403 -> problem(if(credential!=null) "账号未获授权，请检查访问密钥和站点权限" else "站点暂未允许访客访问，请稍后重试或返回书架")
+                    404 -> problem("站点没有找到该作品或图片")
+                    429 -> {
+                        val seconds = connection.header("Retry-After")?.toIntOrNull()?.coerceIn(1, 86400) ?: 60
+                        limitedUntil = System.currentTimeMillis() + seconds * 1000L
+                        problem("请求频繁，请在 $seconds 秒后重试")
+                    }
+                    else -> problem("站点请求失败（$status），请稍后重试")
                 }
-                else -> problem("站点请求失败（$status），请稍后重试")
+                if ((connection.body?.contentLength() ?: -1L) > limit) problem("站点文件过大，已停止加载")
+                if (api && method=="GET" && connection.header("Content-Type")?.contains("json", true) != true) problem(SiteData.INVALID)
+                job.ensureActive()
+                (connection.body ?: problem(SiteData.INVALID)).byteStream().use(block)
             }
-            if ((connection.body?.contentLength() ?: -1L) > limit) problem("站点文件过大，已停止加载")
-            if (api && method=="GET" && connection.header("Content-Type")?.contains("json", true) != true) problem(SiteData.INVALID)
-            job.ensureActive()
-            (connection.body ?: problem(SiteData.INVALID)).byteStream().use(block)
+        }
+        if(api || method!="GET") return consume {}
+        kotlinx.coroutines.suspendCancellableCoroutine<Unit> { continuation ->
+            val active=java.util.concurrent.atomic.AtomicReference<okhttp3.Call>()
+            continuation.invokeOnCancellation { active.get()?.cancel() }
+            continuation.resumeWith(runCatching {
+                consume { call ->
+                    active.set(call)
+                    if(!continuation.isActive) call.cancel()
+                }
+            })
         }
     }
 
@@ -292,12 +305,12 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
 
     private val coverTransfers=Semaphore(5)
 
-    suspend fun <T> image(path: String, thumb: Boolean, cover:Boolean=false, decode: suspend (File) -> T): T {
+    suspend fun <T> image(path: String, thumb: Boolean, cover:Boolean=false, session:ReaderSession?=null, decode: suspend (File) -> T): T {
         val relative = SiteData.path(path)
         return media.load("$thumb/$relative",retainMedia,{ file ->
             if(cover) coverTransfers.withPermit { fetchImage(relative,thumb,file) }
             else fetchImage(relative,thumb,file)
-        },decode)
+        },decode,session)
     }
 
     private suspend fun fetchImage(relative:String,thumb:Boolean,file:File) {
