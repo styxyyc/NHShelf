@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.5
+# NHShelf Android 1.3.6
 
-[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.5/NHShelf-Android-1.3.5.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.5) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.6/NHShelf-Android-1.3.6.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.6) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -23,7 +23,7 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 检查更新
 
-从 1.3.4 升级请手动覆盖安装一次。后续版本优先从 GitHub 官方接口获取更新，版本查询可回退至 GitHub Raw 和 jsDelivr，下载失败时可回退至 gh-proxy.com，仅请求公开文件。
+从 1.3.4 升级请手动覆盖安装一次。版本查询优先使用 GitHub 官方接口，可回退至 GitHub Raw 和 jsDelivr。直连下载优先使用 gh-proxy.com，使用 VPN 或系统代理时优先 GitHub，失败后自动切换。
 
 
 在「我的 → 检查更新」手动查询 GitHub 的 Android 发布包。点下载并安装后留在页面，应用将校验大小、SHA-256、包名、签名及版本，再交给系统安装。首次安装可能需允许此来源。也可用浏览器下载。
@@ -70,4 +70,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.5](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.5). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+[Download Android 1.3.6](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.6). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.

@@ -1,14 +1,14 @@
 [
   {
-    "tag_name": "android-v1.3.5",
-    "body": "阅读方向预加载、在线图片缓存与多线路更新。",
+    "tag_name": "android-v1.3.6",
     "assets": [
       {
+        "digest": "sha256:b6fb2d2e7bfcbd77e9b7a9472235ed46cc58d34aeafe638f1ef15290b077f715",
         "state": "uploaded",
-        "digest": "sha256:6ff647f74c512fd0ef33c0720c6d8d636ff65b1de37e8234acc39193d108790b",
-        "name": "NHShelf-Android-1.3.5.apk",
-        "size": 23158230
+        "size": 23158230,
+        "name": "NHShelf-Android-1.3.6.apk"
       }
-    ]
+    ],
+    "body": "直连时优先使用备用线路下载更新，VPN 和系统代理优先 GitHub。"
   }
 ]

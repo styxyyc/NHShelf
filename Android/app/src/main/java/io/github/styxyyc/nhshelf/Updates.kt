@@ -69,10 +69,18 @@ internal object Updates {
         error("No Android release")
     }
 
-    fun sources(update:Upgrade)=buildList {
+    fun direct(context:Context):Boolean {
+        val manager=context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
+        val caps=manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_VPN) && manager.defaultProxy==null
+    }
+
+    fun sources(update:Upgrade,direct:Boolean)=buildList {
+        val mirror="https://gh-proxy.com/"+update.url
+        if(direct) add(mirror)
         if(update.asset>0) add("https://api.github.com/repos/styxyyc/NHShelf/releases/assets/${update.asset}")
         add(update.url)
-        add("https://gh-proxy.com/"+update.url)
+        if(!direct) add(mirror)
     }
 
     fun verify(context:Context,file:File,update:Upgrade,installed:Long=BuildConfig.VERSION_CODE.toLong()) {
@@ -104,7 +112,7 @@ internal object Updates {
         val tmp=File.createTempFile("download-",".apk",dir)
         try {
             val job=currentCoroutineContext()
-            for(url in sources(update)) {
+            for(url in sources(update,direct(context))) {
                 job.ensureActive()
                 progress(0f)
                 try {
@@ -186,7 +194,7 @@ internal fun UpdateScreen(back:()->Unit) {
                 val update=release
                 if(update!=null) {
                     if(update.notes.isNotBlank()) Text(update.notes)
-                    Text("优先从 GitHub 下载，失败后尝试 gh-proxy.com。安装前核对文件及签名。",style=MaterialTheme.typography.bodySmall)
+                    Text("直连时优先使用 gh-proxy.com，使用 VPN 或系统代理时优先从 GitHub 下载。失败自动换线，安装前校验文件和签名。",style=MaterialTheme.typography.bodySmall)
                     if(busy) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
                     Button(enabled=!busy,onClick={
                         if(ready!=null) requestInstall()
