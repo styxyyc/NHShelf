@@ -13,11 +13,19 @@ android {
         minSdk 34
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 8
-        versionName '1.3.4'
+        versionCode 9
+        versionName '1.3.5'
     }
     buildFeatures { compose true; buildConfig true }
-    // Keep the standalone debug APK small when distributing directly to test phones.
+    buildTypes {
+        release {
+            debuggable false
+            // Reuse the original installation identity only on the publishing machine.
+            if (providers.gradleProperty("shelfOriginalSigning").isPresent()) {
+                signingConfig signingConfigs.debug
+            }
+        }
+    }
     packaging {
         dex { useLegacyPackaging = true }
     }

@@ -101,8 +101,11 @@ internal object SiteData {
 
 /** Credentials are restricted to the site's API. Never send them to media hosts or redirects. */
 internal class Catalog(private val cacheDir: File, private val connected:()->Boolean = {true},
+                       private val retainMedia:()->Boolean={false},
                        private val network:SiteNetwork=SiteNetwork(),
                        private val accessKey:()->String? = {null}) {
+    val media=MediaCache(cacheDir)
+    fun keepsImages()=retainMedia()
     private val tags = java.util.concurrent.ConcurrentHashMap<Int,SiteTag>()
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)
     fun forget() { listings.evictAll(); tags.clear() }
@@ -287,6 +290,10 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
 
     suspend fun <T> image(path: String, thumb: Boolean, decode: suspend (File) -> T): T {
         val relative = SiteData.path(path)
+        return media.load("$thumb/$relative",retainMedia,{file -> fetchImage(relative,thumb,file)},decode)
+    }
+
+    private suspend fun fetchImage(relative:String,thumb:Boolean,file:File) {
         val builtIn = network.builtInMedia(thumb)
         val pool = builtIn ?: discovery.withLock {
             if (hosts == null || System.currentTimeMillis() >= expires) {
@@ -297,27 +304,21 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         }
         val start = if(builtIn!=null) 0 else relative.sumOf { it.code } % pool.size
         val job = currentCoroutineContext()
-        val file = File.createTempFile("media-", ".tmp", cacheDir)
-        try {
-            val attempts=minOf(pool.size,3)
-            for(index in 0 until attempts) {
-                job.ensureActive()
-                val server=pool[(start+index)%pool.size]
-                try {
-                    transfer("$server/$relative", ComicArchive.IMAGE,allowMirror=index==attempts-1) { input ->
-                        file.outputStream().use { out ->
-                            copyBounded(input, out, ComicArchive.IMAGE) { job.ensureActive() }
-                        }
-                    }
-                    break
-                } catch(e:IOException) {
-                    if(index==attempts-1) throw e
-                }
-            }
+        val attempts=minOf(pool.size,3)
+        for(index in 0 until attempts) {
             job.ensureActive()
-            return decode(file)
-        } finally {
-            file.delete()
+            val server=pool[(start+index)%pool.size]
+            try {
+                transfer("$server/$relative", ComicArchive.IMAGE,allowMirror=index==attempts-1) { input ->
+                    file.outputStream().use { out ->
+                        copyBounded(input, out, ComicArchive.IMAGE) { job.ensureActive() }
+                    }
+                }
+                break
+            } catch(e:IOException) {
+                if(index==attempts-1) throw e
+            }
         }
+
     }
 }

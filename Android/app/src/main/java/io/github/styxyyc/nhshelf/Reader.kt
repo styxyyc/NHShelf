@@ -102,6 +102,19 @@ internal fun Reader(
     val selected = slider?.roundToInt() ?: page
     val moving = if(vertical) scroll.isScrollInProgress else pager.isScrollInProgress
     val ready = decoded == page && visit.page == page && !moving
+    var previousPage by remember(book.id) { mutableIntStateOf(page) }
+    var forward by remember(book.id) { mutableStateOf(true) }
+    LaunchedEffect(book.id,page,ready,vertical,frame,style.prefetch,incognito) {
+        if(!ready) return@LaunchedEffect
+        if(previousPage!=page) forward=page>previousPage
+        previousPage=page
+        if(style.prefetch<=0) return@LaunchedEffect
+        kotlinx.coroutines.delay(140)
+        val start=if(vertical) page else frame.first
+        val end=if(vertical) scroll.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.plus(1) ?: page else frame.last
+        val order=neighbors(start,end,book.count,style.prefetch,forward)
+        model.images.warm(volume,order)
+    }
     val temporary = visit.preview || visit.anchor != null
     LaunchedEffect(page) {
         if (page != visit.page) visit = visit.turn(page)
@@ -187,7 +200,7 @@ internal fun Reader(
                     }
                 }
             },
-            beyondViewportPageCount = minOf(style.prefetch,frames.size-1),
+            beyondViewportPageCount = 0,
             reverseLayout = style.right, userScrollEnabled = zoom.scale<=1f, key = { frames[it].first }
         ) { slot ->
             val range=frames[slot]

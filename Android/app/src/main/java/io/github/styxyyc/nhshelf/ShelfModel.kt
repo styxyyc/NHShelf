@@ -36,7 +36,9 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         if(profile==null && !demo && !privacy.options.privateMode) netPrefs.getString("mirror",null) else null
     },line={netPrefs.getInt("line",0)})
     fun resetNetwork() { network.reset(); catalog.forget() }
-    val catalog = Catalog(space.cache,network=network,connected={connectivity.activeNetwork!=null}) {
+    val catalog = Catalog(space.cache,network=network,
+        retainMedia={ !demo && !privacy.privateReader && !privacy.options.skipHistory && netPrefs.getString("mirror",null)==null },
+        connected={connectivity.activeNetwork!=null}) {
         if(signedIn) accounts.access(checkNotNull(profile)) else null
     }
     val offline=OfflineStore(java.io.File(space.files,"downloads"))

@@ -27,6 +27,7 @@ internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
     var remove by remember {mutableStateOf<Book?>(null)}
     var all by rememberSaveable {mutableStateOf(false)}
     var tick by remember {mutableIntStateOf(0)}
+    var mediaBytes by remember {mutableStateOf(0L)}
     var usage by remember {mutableStateOf(0L to 0L)}
     var mb by remember {mutableIntStateOf(model.value("cacheMb",8..96,48))}
     val masses=listOf(16,32,48,64,96)
@@ -45,6 +46,7 @@ internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
     }
     fun size(bytes:Long)=android.text.format.Formatter.formatShortFileSize(model.app,bytes)
     LaunchedEffect(books,tick) {
+        mediaBytes=withContext(Dispatchers.IO) { model.catalog.media.size() }
         usage=withContext(Dispatchers.IO) {model.library.storage() to model.library.mounts.size()}
     }
     val duplicates=books.filter {it.info.fingerprint.isNotEmpty()}.groupBy {it.info.fingerprint}.filterValues {it.size>1}
@@ -93,6 +95,7 @@ internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
                 Text("本机副本  ${size(usage.first)}")
                 if(model.signedIn) Text("离线下载  ${size(model.downloads.coverage.values.sumOf {it.bytes})}")
                 Text("临时文件  ${size(usage.second)}")
+                Text("在线图片缓存  ${size(mediaBytes)} / 192 MB")
                 Text("图片内存  ${size(model.images.usage.toLong())} / ${size(model.images.limit.toLong())}")
                 Hint("缓存上限 · 实际值受手机内存限制")
                 Choices(masses.map {"$it MB"},masses.indexOf(mb)) {i->
@@ -103,6 +106,7 @@ internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
                 model.operation("正在清理缓存", {
                     model.library.mounts.clear()
                     model.images.clear()
+                    model.catalog.media.clear()
                     model.catalog.forget()
                 }) {tick++;model.notify("已清理临时文件与图片缓存")}
             }

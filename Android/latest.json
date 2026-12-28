@@ -1,0 +1,14 @@
+[
+  {
+    "tag_name": "android-v1.3.5",
+    "body": "阅读方向预加载、在线图片缓存与多线路更新。",
+    "assets": [
+      {
+        "state": "uploaded",
+        "digest": "sha256:6ff647f74c512fd0ef33c0720c6d8d636ff65b1de37e8234acc39193d108790b",
+        "name": "NHShelf-Android-1.3.5.apk",
+        "size": 23158230
+      }
+    ]
+  }
+]

@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.4
+# NHShelf Android 1.3.5
 
-[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.4/NHShelf-Android-1.3.4-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.4) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.5/NHShelf-Android-1.3.5.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.5) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -17,7 +17,14 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 手机默认每行两本，较宽窗口逐步增加至三、四或五本。发现、书架、官网收藏和相关作品使用同样的封面布局。
 
+## 图片缓存与预加载
+
+当前书库的在线图片缓存最多 192 MiB 或 800 项，按最近使用时间淘汰。无痕、关闭历史和选择第三方镜像时不使用该磁盘缓存。可在文件与缓存管理中清理，离线下载不受影响。翻页停稳后按阅读方向优先预载，页数可设为 0–3。
+
 ## 检查更新
+
+从 1.3.4 升级请手动覆盖安装一次。后续版本优先从 GitHub 官方接口获取更新，版本查询可回退至 GitHub Raw 和 jsDelivr，下载失败时可回退至 gh-proxy.com，仅请求公开文件。
+
 
 在「我的 → 检查更新」手动查询 GitHub 的 Android 发布包。点下载并安装后留在页面，应用将校验大小、SHA-256、包名、签名及版本，再交给系统安装。首次安装可能需允许此来源。也可用浏览器下载。
 
@@ -48,10 +55,10 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 使用 JDK 17 或 21、Android SDK Platform 35、Build Tools 34.0.0。打开仓库的 Android 目录，设置 ANDROID_HOME 或 local.properties。
 
 ```powershell
-.\gradlew.bat --no-daemon assembleDebug testDebugUnitTest lintDebug
+.\gradlew.bat --no-daemon assembleRelease testReleaseUnitTest lintRelease
 ```
 
-生成文件位于 `app/build/outputs/apk/debug/app-debug.apk`。自行构建时签名可能不同。测试版使用 Debug 签名，仓库不含密钥。
+生成文件位于 `app/build/outputs/apk/release/app-release-unsigned.apk`。自行构建需自行签名。官方包保留原安装证书，仓库不含密钥。
 
 ## 测试
 
@@ -63,4 +70,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.4](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.4). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.
+[Download Android 1.3.5](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.5). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.

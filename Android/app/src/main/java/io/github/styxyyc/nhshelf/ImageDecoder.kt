@@ -69,6 +69,29 @@ internal class Images(private val library: Library, private val catalog: Catalog
         }
     }
 
+    // Only decode the nearest page. More distant pages stay compressed on disk.
+    suspend fun warm(volume:Volume,order:List<Int>)=withContext(Dispatchers.IO) {
+        for((rank,number) in order.withIndex()) {
+            currentCoroutineContext().ensureActive()
+            val index=number-1
+            try {
+                if(rank==0) {
+                    if(limit>=24*1024*1024) {
+                        get(volume,index,Artwork.Reader)
+                        continue
+                    }
+                }
+                if(!volume.book.online || !catalog.keepsImages()) break
+                if(offline.page(volume.book.id,number,false)!=null) continue
+                val path=volume.pages.getOrNull(index)?.image ?: continue
+                readerPages.withPermit {
+                    catalog.image(path,false) { file -> file.inputStream().use(ImageDecoder::bounds) }
+                }
+            } catch(e:kotlinx.coroutines.CancellationException) { throw e }
+            catch(_:Exception) { break }
+        }
+    }
+
     suspend fun get(volume: Volume, index: Int, kind: Artwork): Bitmap = withContext(Dispatchers.IO) {
         val ticket = generation.get()
         val book = volume.book

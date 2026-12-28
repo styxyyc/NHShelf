@@ -23,8 +23,8 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 internal const val RELEASES="https://github.com/styxyyc/NHShelf/releases"
-internal data class Upgrade(val version:String,val bytes:Long,val digest:String,val notes:String) {
-    val url get()="$RELEASES/download/android-v$version/NHShelf-Android-$version-debug.apk"
+internal data class Upgrade(val version:String,val bytes:Long,val digest:String,val notes:String,val asset:Long=0) {
+    val url get()="$RELEASES/download/android-v$version/NHShelf-Android-$version.apk"
 }
 
 internal object Updates {
@@ -35,26 +35,44 @@ internal object Updates {
 
     fun latest(rows:JSONArray):Upgrade? = (0 until rows.length()).mapNotNull { i ->
         val row=rows.optJSONObject(i) ?: return@mapNotNull null
-        if(row.optBoolean("draft")) return@mapNotNull null
+        if(row.optBoolean("draft") || row.optBoolean("prerelease")) return@mapNotNull null
         val v=pattern.matchEntire(row.optString("tag_name"))?.groupValues?.get(1) ?: return@mapNotNull null
         val assets=row.optJSONArray("assets") ?: return@mapNotNull null
         val apk=(0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
-            .firstOrNull { it.optString("name")=="NHShelf-Android-$v-debug.apk" && it.optString("state")=="uploaded" }
+            .firstOrNull { it.optString("name")=="NHShelf-Android-$v.apk" && it.optString("state")=="uploaded" }
             ?: return@mapNotNull null
-        Upgrade(v,apk.optLong("size"),apk.optString("digest"),row.optString("body").take(600))
+        Upgrade(v,apk.optLong("size"),apk.optString("digest"),row.optString("body").take(600),apk.optLong("id"))
     }.maxByOrNull { number(it.version) }
 
     fun newer(v:String)=number(v)>number(BuildConfig.VERSION_NAME)
 
     fun checkRelease():Upgrade {
-        val request=Request.Builder().url("https://api.github.com/repos/styxyyc/NHShelf/releases?per_page=30")
-            .header("User-Agent","NHShelf-Android").build()
-        return client.newCall(request).execute().use { response ->
-            require(response.isSuccessful)
-            val source=checkNotNull(response.body).source()
-            require(!source.request(4L*1024*1024))
-            checkNotNull(latest(JSONArray(source.readUtf8())))
+        val sources=listOf(
+            "https://api.github.com/repos/styxyyc/NHShelf/releases?per_page=30",
+            "https://raw.githubusercontent.com/styxyyc/NHShelf/main/Android/latest.json",
+            "https://cdn.jsdelivr.net/gh/styxyyc/NHShelf@main/Android/latest.json"
+        )
+        for(url in sources) {
+            val result=runCatching {
+                val request=Request.Builder().url(url).header("User-Agent","NHShelf-Android").build()
+                val call=client.newCall(request)
+                call.timeout().timeout(9,TimeUnit.SECONDS)
+                call.execute().use { response ->
+                    require(response.isSuccessful)
+                    val source=checkNotNull(response.body).source()
+                    require(!source.request(4L*1024*1024))
+                    latest(JSONArray(source.readUtf8()))
+                }
+            }.getOrNull()
+            if(result!=null) return result
         }
+        error("No Android release")
+    }
+
+    fun sources(update:Upgrade)=buildList {
+        if(update.asset>0) add("https://api.github.com/repos/styxyyc/NHShelf/releases/assets/${update.asset}")
+        add(update.url)
+        add("https://gh-proxy.com/"+update.url)
     }
 
     fun verify(context:Context,file:File,update:Upgrade,installed:Long=BuildConfig.VERSION_CODE.toLong()) {
@@ -86,26 +104,34 @@ internal object Updates {
         val tmp=File.createTempFile("download-",".apk",dir)
         try {
             val job=currentCoroutineContext()
-            client.newCall(Request.Builder().url(update.url).build()).execute().use { response ->
-                require(response.code==200)
-                val input=checkNotNull(response.body).byteStream()
-                tmp.outputStream().use { output ->
-                    val buffer=ByteArray(65536)
-                    var total=0L
-                    while(true) {
-                        job.ensureActive()
-                        val n=input.read(buffer)
-                        if(n<0) break
-                        total+=n
-                        require(total<=update.bytes)
-                        output.write(buffer,0,n)
-                        progress(total.toFloat()/update.bytes)
+            for(url in sources(update)) {
+                job.ensureActive()
+                progress(0f)
+                try {
+                    client.newCall(Request.Builder().url(url).header("Accept","application/octet-stream").build()).execute().use { response ->
+                        require(response.code==200 && response.header("Content-Type")?.contains("text/",true)!=true)
+                        val input=checkNotNull(response.body).byteStream()
+                        tmp.outputStream().use { output ->
+                            val buffer=ByteArray(65536)
+                            var total=0L
+                            while(true) {
+                                job.ensureActive()
+                                val n=input.read(buffer)
+                                if(n<0) break
+                                total+=n
+                                require(total<=update.bytes)
+                                output.write(buffer,0,n)
+                                progress(total.toFloat()/update.bytes)
+                            }
+                        }
                     }
-                }
+                    verify(context,tmp,update)
+                    check(tmp.renameTo(file))
+                    return file
+                } catch(e:CancellationException) { throw e }
+                catch(_:Exception) { job.ensureActive() }
             }
-            verify(context,tmp,update)
-            check(tmp.renameTo(file))
-            return file
+            error("Download or integrity check failed")
         } finally { tmp.delete() }
     }
 }
@@ -160,13 +186,14 @@ internal fun UpdateScreen(back:()->Unit) {
                 val update=release
                 if(update!=null) {
                     if(update.notes.isNotBlank()) Text(update.notes)
+                    Text("优先从 GitHub 下载，失败后尝试 gh-proxy.com。安装前核对文件及签名。",style=MaterialTheme.typography.bodySmall)
                     if(busy) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
                     Button(enabled=!busy,onClick={
                         if(ready!=null) requestInstall()
                         else scope.launch {
                             busy=true
                             progress=0f
-                            status="正在从 GitHub 下载并校验，请留在此页…"
+                            status="正在下载并校验，请留在此页…"
                             try {
                                 ready=withContext(Dispatchers.IO) { Updates.download(context,update) { progress=it } }
                                 requestInstall()
