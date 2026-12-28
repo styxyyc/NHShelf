@@ -82,6 +82,27 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     val files = BookFiles(this)
     val guest get() = !demo
     val online = Online(this)
+    private var lastNetwork=connectivity.activeNetwork
+    private val changes=object:android.net.ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network:android.net.Network) = changed()
+        override fun onLost(network:android.net.Network) = changed()
+        private fun changed() {
+            viewModelScope.launch {
+                val current=connectivity.activeNetwork
+                if(current==lastNetwork) return@launch
+                lastNetwork=current
+                resetNetwork()
+                if(current!=null && !demo && guest && !privacy.options.privateMode &&
+                    (online.error!=null || online.listing?.cached==true || online.loading) &&
+                    online.feed==Feed.Latest) online.retry()
+            }
+        }
+    }
+    init { connectivity.registerDefaultNetworkCallback(changes) }
+    override fun onCleared() {
+        connectivity.unregisterNetworkCallback(changes)
+        super.onCleared()
+    }
     private var loaded: Volume? = null
 
     init {

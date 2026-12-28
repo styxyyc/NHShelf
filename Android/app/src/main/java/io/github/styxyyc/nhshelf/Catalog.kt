@@ -109,6 +109,11 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
     val media=MediaCache(cacheDir)
     fun keepsImages()=retainMedia()
     private val latestFile=File(cacheDir,"guest-latest-v1.json")
+    suspend fun previewLatest():Listing?=withContext(Dispatchers.IO) {
+        if(accessKey()!=null || !retainMedia() || !latestFile.isFile ||
+            System.currentTimeMillis()-latestFile.lastModified() !in 0..86400000L) return@withContext null
+        runCatching { SiteData.list(JSONObject(latestFile.readText()),1).copy(cached=true) }.getOrNull()
+    }
     fun clearLatest() { latestFile.delete() }
     private val tags = java.util.concurrent.ConcurrentHashMap<Int,SiteTag>()
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)

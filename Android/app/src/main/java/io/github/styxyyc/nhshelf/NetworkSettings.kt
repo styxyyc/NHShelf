@@ -39,6 +39,7 @@ internal fun NetworkSettings(model:ShelfModel) {
         model.resetNetwork()
     }
     Panel {
+        NetworkCheck(model)
         SwitchRow("智能 DNS 直连",smart) {
             smart=it
             prefs.edit().putBoolean("smart",it).apply()

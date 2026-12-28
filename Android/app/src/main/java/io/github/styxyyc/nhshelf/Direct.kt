@@ -105,6 +105,15 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                     .tlsVersions(TlsVersion.TLS_1_2).build())).callTimeout(5,SECONDS).build()
         }
     }
+    private val v6=base.newBuilder().connectionPool(ConnectionPool()).dns(object:Dns {
+        override fun lookup(hostname:String)=system.lookup(hostname).filter {
+            it is java.net.Inet6Address && !it.isAnyLocalAddress && !it.isLinkLocalAddress &&
+                !it.isLoopbackAddress && !it.isSiteLocalAddress && !it.isMulticastAddress &&
+                (it.address[0].toInt() and 0xfe)!=0xfc
+        }.ifEmpty { throw UnknownHostException() }
+    }).connectTimeout(3,SECONDS).build()
+    private val learned=ConcurrentHashMap<String,OkHttpClient>()
+    private val generation=java.util.concurrent.atomic.AtomicLong()
     private val good=ConcurrentHashMap<Char,Int>()
     private val preferred=ConcurrentHashMap<String,Long>()
     fun builtInMedia(thumb:Boolean):List<String>? {
@@ -112,8 +121,8 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
         val prefix=if(thumb) "t" else "i"
         return (1..4).map { "https://$prefix$it.nhentai.net" }
     }
-    fun reset() { good.clear(); preferred.clear()
-        (routes+compatible+listOf(base,direct)).forEach { it.connectionPool.evictAll() } }
+    fun reset() { generation.incrementAndGet(); learned.clear(); good.clear(); preferred.clear()
+        (routes+compatible+listOf(base,direct,v6)).forEach { it.connectionPool.evictAll() } }
 
     fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean,track:(Call)->Unit={}):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
@@ -131,29 +140,44 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
             listOf(routes[first])+routes.filterIndexed { index,_ -> index!=first }+fallback else fallback
         val publicRead=useDns && key==null && method in listOf("GET","HEAD") &&
             (api || mirrorAllowed(request.url,"GET",null))
-        val clients=if(publicRead && api && selected>=0)
+        val initial=if(publicRead && api && selected>=0)
             normal.take(1)+compatible[(first+1)%routes.size]+normal.drop(1) else normal
+        // An HTTPS DNS answer can still point at an unreachable server.
+        // Keep a final independent, certificate-checked route for guest API reads.
+        val options=if(publicRead && api && method=="GET") initial+compatible[first] else initial
+        val epoch=generation.get()
+        val group=if(api && request.url.encodedPath.substringAfterLast('/').toIntOrNull()!=null) "detail" else slot.toString()
+        val auto=publicRead && selected==0 && method=="GET"
+        val known=if(auto) learned[group] else null
+        val clients=if(known==null) options else (listOf(known)+options).distinct()
         val attempts=mutableListOf<String>()
         var failure:IOException?=null
         for(client in clients) {
+            if(failure is UnknownHostException && client===compatible[first]) continue
             var sent=false
             var stage="连接"
             val label=when(client) {
+                v6 -> "IPv6"
                 base -> "系统"
                 direct -> "备用解析"
                 in routes -> "直连${routes.indexOf(client)+1}"
                 else -> "兼容"
             }
-            val call=client.newBuilder().apply { if(publicRead && client in routes) readTimeout(6,SECONDS) }.retryOnConnectionFailure(client===direct && method=="GET")
+            val builder=client.newBuilder().apply { if(publicRead && client in routes) readTimeout(6,SECONDS) }.retryOnConnectionFailure(client===direct && method=="GET")
                 .eventListener(object:EventListener(){
                     override fun dnsStart(call:Call,domainName:String) { stage="解析" }
                     override fun connectStart(call:Call,inetSocketAddress:java.net.InetSocketAddress,proxy:java.net.Proxy) { stage="连接" }
                     override fun secureConnectStart(call:Call) { stage="握手" }
                     override fun requestHeadersStart(call:Call) { sent=true; stage="响应" }
-                }).build().newCall(request)
+                }).build()
+            var call=builder.newCall(request)
             try {
-                track(call)
-                val result=call.execute()
+                val (winner,result)=if(auto && known==null && client===clients.first())
+                    raceConnection(builder,v6,request) { call=it; track(it) }.let { (c,r) -> (if(c===v6) v6 else client) to r }
+                else {
+                    track(call)
+                    client to call.execute()
+                }
                 stage="读取"
                 if(publicRead && client!==base && client!==direct && result.code in 502..504) {
                     result.close()
@@ -172,19 +196,17 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                         throw e
                     }
                 }
-                if(client in routes && result.isSuccessful) good[slot]=routes.indexOf(client)
-                if(client===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
+                if(generation.get()!=epoch) return result
+                if(auto && result.isSuccessful) learned[group]=winner
+                if(winner in routes && result.isSuccessful) good[slot]=routes.indexOf(winner)
+                if(winner===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
                 else preferred.remove(host)
                 return result
             } catch(e:IOException) {
                 if(e is ReadingError) throw e
                 if((call.isCanceled() && !api) || sent && !publicRead) throw e
-                val reason=when(e) {
-                    is java.net.SocketTimeoutException -> "超时"
-                    is javax.net.ssl.SSLPeerUnverifiedException -> "证书异常"
-                    is java.net.UnknownHostException -> "解析失败"
-                    else -> "失败"
-                }
+                if(known===client) learned.remove(group,client)
+                val reason=networkReason(e)
                 attempts.add("$label ${if(reason=="解析失败") reason else stage+reason}")
                 failure=e
             }

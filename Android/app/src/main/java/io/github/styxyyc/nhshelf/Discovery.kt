@@ -88,7 +88,15 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
                 Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator();Hint(online.queue);TextButton({clear()}) {Text("取消")}
                 }
-            } else Message(online.error ?: "没有找到匹配的作品","重试",online::retry)
+            } else if(online.error!=null) {
+                Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text(online.error.orEmpty(),Modifier.padding(16.dp))
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        FilledTonalButton(onClick=online::retry) { Text("重试") }
+                        NetworkCheck(model)
+                    }
+                }
+            } else Message("没有找到匹配的作品","重试",online::retry)
         } else {
             val results=remember(listing,online.filter,online.blocked,saved) {
                 listing.books.filter {online.filter.accepts(it,saved[it.id],online.blocked)}

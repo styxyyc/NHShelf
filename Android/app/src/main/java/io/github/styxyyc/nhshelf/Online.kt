@@ -133,6 +133,8 @@ internal class Online(private val model: ShelfModel) {
         if(!append && !retain) listing=null
         job=model.viewModelScope.launch {
             try {
+                if(!model.demo && !isPrivate && feed==Feed.Latest && page==1 && term.isBlank() &&
+                    listing==null && !filter.needsTags && blocked.isEmpty()) listing=api.previewLatest()
                 var response=if(feed==Feed.Follow) followed(refresh) else request(feed,term,page,refresh)
                 if((filter.needsTags || blocked.isNotEmpty()) && response.tagIds.isNotEmpty()) {
                     queue="正在获取标签"
