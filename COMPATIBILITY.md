@@ -1,0 +1,29 @@
+# NHShelf 平台对比
+
+[按系统下载](README.md#按系统下载) · [数据与隐私](PRIVACY.md) · [全部版本](https://github.com/styxyyc/NHShelf/releases)
+
+## 选择安装包
+
+| 平台 | 常规安装 | 更新前注意 |
+| --- | --- | --- |
+| [Windows x64](docs/GUIDE.zh-CN.md) | EXE 安装或完整解压 ZIP | 退出托盘程序，备份书库和原件，核对未签名包的 SHA-256 |
+| [iPhone / iPad](iOS/README.md) | iOS / iPadOS 27+，自行重签 IPA | 沿用原应用标识和兼容签名，保管恢复码 |
+| [Android](Android/README.md) | Android 14+ 选择标准 APK | 11–13 使用首页折叠区的旧测试包。历史兼容包用于保留旧功能 |
+| [HarmonyOS](HarmonyOS/README.md) | HarmonyOS 7 ARM64，签名后安装 HAP | 沿用原签名身份，手机与平板均待[真机复测](HarmonyOS/docs/RETEST.md) |
+
+## 阅读与书库
+
+以下依据各平台指南和测试记录整理。未列明表示当前资料不足以确认。不同平台的版本号独立递增。
+
+| 使用场景 | Windows | iOS / iPadOS | Android | HarmonyOS |
+| --- | --- | --- | --- | --- |
+| 本地 CBZ、图片 ZIP 与续读 | 支持 | 支持 | 支持 | 有实现，待真机复测 |
+| 书库迁移 | 快照，原件另存 | 备份校验、恢复预览 | ZIP、增量目录 | 备份与合并，待真机复测 |
+| 隐私控制 | 手机访问默认关闭 | 应用锁、无痕、切换遮盖 | 应用锁、隐藏记录 | 无痕阅读 |
+| 文字识别与翻译 | 未列明 | Apple Vision 与系统翻译，取决于设备和语言包 | 未列明 | 主机测试与设备验证分开，见[测试报告](HarmonyOS/TEST_REPORT.md) |
+
+## 在另一台设备阅读
+
+- **使用电脑上的书库**　Windows 开启手机访问后，在手机浏览器配对。此功能使用未加密 HTTP，只在可信家庭网络使用。
+- **在 Apple 设备间同步记录**　可选择共享目录，传送取决于文件服务。它独立于 Windows 手机访问。
+- **迁移到其他平台**　原始 CBZ 或图片 ZIP 和应用的书库备份用途不同。请保留原件，不要假设备份能在不同客户端之间直接恢复。确认文件、页码与收藏完整后再处理旧设备数据。
