@@ -37,7 +37,7 @@ class DirectTest {
             }
         }
         var enabled=true
-        val net=SiteNetwork({enabled},{"mirror.example.org"},fail("system"),fail("alternate"))
+        val net=SiteNetwork({enabled},{"mirror.example.org"},fail("system"),fail("alternate"),line={-1})
         fun run(key:String?) {
             events.clear()
             assertThrows(UnknownHostException::class.java) {

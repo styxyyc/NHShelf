@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.2
+# NHShelf Android 1.3.3
 
-[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.2/NHShelf-Android-1.3.2-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.2) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.3/NHShelf-Android-1.3.3-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.3) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -19,7 +19,7 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 直连和镜像
 
-在「我的 → 网络与存储」调整联网方式。智能 DNS 直连默认开启，系统连接失败时，客户端向腾讯公共 DNS 查询官方域名，保留 HTTPS 证书校验。图片传输失败时最多尝试三个官方节点。解析成功仍可能因网络限制而无法访问。
+在「我的 → 网络与存储」调整联网方式。智能 DNS 直连默认开启，访客浏览默认优先使用两组内置官方线路，可手动选择优先线路。连接失败后回退至系统及腾讯公共 DNS，保留 HTTPS 证书校验。图片传输失败时最多尝试三个官方节点。解析成功仍可能因网络限制而无法访问。
 
 备用镜像默认关闭。仅访客书库可用，请添加自己信任的 HTTPS 域名并选择启用。镜像需兼容原站 /api/v2/ 和 /galleries/ 路径。官方连接失败时，所选镜像可看到公开请求中的搜索词、作品编号和图片路径。账号密钥、收藏操作、授权下载不转发。不跟随重定向。可随时选择「不使用镜像」。
 
@@ -59,4 +59,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.2](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.2). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.
+[Download Android 1.3.3](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.3). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.

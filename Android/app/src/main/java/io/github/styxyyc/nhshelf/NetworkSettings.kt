@@ -29,6 +29,7 @@ import java.util.Date
 internal fun NetworkSettings(model:ShelfModel) {
     val prefs=model.netPrefs
     var smart by remember { mutableStateOf(prefs.getBoolean("smart",true)) }
+    var line by remember { mutableIntStateOf(prefs.getInt("line",0)) }
     var active by remember { mutableStateOf(prefs.getString("mirror",null)) }
     var hosts by remember { mutableStateOf(prefs.getStringSet("hosts",emptySet()).orEmpty().toSortedSet().toList()) }
     var editing by remember { mutableStateOf(false) }
@@ -43,7 +44,19 @@ internal fun NetworkSettings(model:ShelfModel) {
             prefs.edit().putBoolean("smart",it).apply()
             model.resetNetwork()
         }
-        Text("系统连接失败时，向腾讯公共 DNS 查询官方域名。无需修改系统设置。",Modifier.padding(start=16.dp,end=16.dp,bottom=14.dp),lineHeight=20.sp,fontSize=13.sp,color=tones.onSurfaceVariant)
+        if(smart) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
+                listOf("自动","线路一","线路二").forEachIndexed { index,name ->
+                    SegmentedButton(selected=line==index,onClick={
+                        line=index
+                        prefs.edit().putInt("line",index).apply()
+                        model.resetNetwork()
+                    },shape=SegmentedButtonDefaults.itemShape(index,3)) { Text(name) }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Text("优先连接内置官方节点，失败时自动换线，再尝试系统和腾讯公共 DNS。",Modifier.padding(start=16.dp,end=16.dp,bottom=14.dp),lineHeight=20.sp,fontSize=13.sp,color=tones.onSurfaceVariant)
     }
     Panel {
         Text("访客备用镜像",Modifier.padding(start=16.dp,top=14.dp,bottom=6.dp),fontWeight=FontWeight.SemiBold)

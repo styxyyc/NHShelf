@@ -10,6 +10,28 @@ import java.net.UnknownHostException
 import org.json.JSONObject
 
 class LiveDnsTest {
+    @Test fun builtInRoutes() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        val blocked=object:Dns {
+            override fun lookup(hostname:String):List<InetAddress> = throw UnknownHostException()
+        }
+        for(line in 1..2) {
+            val net=SiteNetwork(system=blocked,alternate=blocked,line={line})
+            fun json(path:String)=net.open("https://nhentai.net/api/v2/$path","GET",null,true,true).use {
+                assertEquals(200,it.code)
+                JSONObject(it.body!!.string())
+            }
+            val row=json("galleries?page=1&per_page=1").getJSONArray("result").getJSONObject(0)
+            val page=json("galleries/"+row.getInt("id")).getJSONArray("pages").getJSONObject(0)
+            for((host,path) in listOf("t1" to row.getString("thumbnail"),"i1" to page.getString("path"))) {
+                net.open("https://$host.nhentai.net/"+SiteData.path(path),"HEAD",null,false,false).use {
+                    assertEquals(200,it.code)
+                    assertTrue(it.header("Content-Type").orEmpty().startsWith("image/"))
+                }
+            }
+        }
+    }
+
     @Test fun officialMetadata() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
         val broken=object:Dns {
@@ -18,7 +40,7 @@ class LiveDnsTest {
                 return Dns.SYSTEM.lookup(hostname)
             }
         }
-        SiteNetwork(system=broken).open("https://nhentai.net/api/v2/cdn","GET",null,true,true).use {
+        SiteNetwork(system=broken,line={-1}).open("https://nhentai.net/api/v2/cdn","GET",null,true,true).use {
             assertEquals(200,it.code)
             assertTrue(JSONObject(it.body!!.string()).getJSONArray("image_servers").length()>0)
         }

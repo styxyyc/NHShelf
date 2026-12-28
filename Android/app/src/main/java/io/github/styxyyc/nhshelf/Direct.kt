@@ -67,9 +67,9 @@ internal class PublicDns(private val client:OkHttpClient):Dns {
 }
 
 internal class SiteNetwork(private val smart:()->Boolean={true},private val mirror:()->String?={null},
-                           system:Dns=Dns.SYSTEM,alternate:Dns?=null) {
+                           system:Dns=Dns.SYSTEM,alternate:Dns?=null,private val line:()->Int={0}) {
     private val base=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
-        .retryOnConnectionFailure(false).connectTimeout(4,SECONDS).readTimeout(18,SECONDS).dns(system).build()
+        .retryOnConnectionFailure(false).connectTimeout(3,SECONDS).readTimeout(18,SECONDS).dns(system).build()
     private val direct=base.newBuilder().dns(alternate ?: PublicDns(base.newBuilder().callTimeout(6,SECONDS).build()))
         .connectionPool(ConnectionPool()).retryOnConnectionFailure(true).build()
     private val backup=base.newBuilder().dns(object:Dns {
@@ -77,18 +77,42 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
             publicAddress(it.hostAddress.orEmpty())!=null
         }.ifEmpty { throw UnknownHostException() }
     }).build()
+    // Override address resolution only. Host, SNI and certificate checks stay unchanged.
+    private val routes=listOf(
+        listOf("104.26.4.188","213.152.165.54","213.152.165.53"),
+        listOf("172.67.74.203","109.202.100.218","213.152.165.54")
+    ).map { ips ->
+        base.newBuilder().connectionPool(ConnectionPool()).connectTimeout(2300,java.util.concurrent.TimeUnit.MILLISECONDS)
+            .dns(object:Dns {
+                override fun lookup(hostname:String):List<InetAddress> {
+                    val slot=when {
+                        hostname=="nhentai.net" -> 0
+                        hostname.matches(Regex("""t[0-9]*\.nhentai\.net""")) -> 1
+                        hostname.matches(Regex("""i[0-9]*\.nhentai\.net""")) -> 2
+                        else -> throw UnknownHostException()
+                    }
+                    return listOf(checkNotNull(publicAddress(ips[slot])))
+                }
+            }).build()
+    }
+    private val good=ConcurrentHashMap<Char,Int>()
     private val preferred=ConcurrentHashMap<String,Long>()
-    fun reset() { preferred.clear() }
+    fun reset() { good.clear(); preferred.clear() }
 
     fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
-            .header("User-Agent","NHShelf/1.3.2 (native Android reader)")
+            .header("User-Agent","NHShelf/1.3.3 (native Android reader)")
             .header("Accept",if(api) "application/json" else "image/*")
             .apply { if(key!=null) header("Authorization","Key $key") }.build()
         val host=request.url.host
         val useDns=smart() && host.matches(Regex("""([it][0-9]*\.)?nhentai\.net"""))
         val fast=useDns && (preferred[host] ?: Long.MIN_VALUE)>System.nanoTime()
-        val clients=when { fast->listOf(direct,base); useDns->listOf(base,direct); else->listOf(base) }
+        val fallback=when { fast->listOf(direct,base); useDns->listOf(base,direct); else->listOf(base) }
+        val selected=line()
+        val slot=host.first()
+        val first=if(selected==0) good[slot] ?: 0 else (selected-1).coerceIn(0,1)
+        val clients=if(useDns && selected>=0 && method in listOf("GET","HEAD"))
+            listOf(routes[first],routes[1-first])+fallback else fallback
         var failure:IOException?=null
         for(client in clients) {
             var sent=false
@@ -98,6 +122,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                 }).build().newCall(request)
             try {
                 val result=call.execute()
+                if(client in routes && result.isSuccessful) good[slot]=routes.indexOf(client)
                 if(client===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
                 else preferred.remove(host)
                 return result
