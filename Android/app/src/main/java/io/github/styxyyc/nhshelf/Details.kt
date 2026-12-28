@@ -94,6 +94,7 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, detail
                 }
             }
         }
+        val columns = coverColumns()
         LazyVerticalGrid(
             GridCells.Adaptive(74.dp), horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -206,7 +207,15 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, detail
             }
             if(volume.related.isNotEmpty()) {
                 item(span={GridItemSpan(maxLineSpan)}) { Section("相关作品") }
-                items(volume.related,key={it.id}) { item-> BookTile(model.images,item) {detail(item.id)} }
+                val rows = volume.related.chunked(columns)
+                items(rows, key = { it.first().id }, span = { GridItemSpan(maxLineSpan) }) { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { item ->
+                            Box(Modifier.weight(1f)) { BookTile(model.images,item) { detail(item.id) } }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
             }
         }
         Dock(model.ui.tab,select)
