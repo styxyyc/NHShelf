@@ -53,7 +53,7 @@ internal fun AccountScreen(model:ShelfModel,back:()->Unit) {
     }
     ToolScreen("书库与账号",back) {
         Panel("本机书库") {
-            ToolRow("演示书库",if(model.demo)"使用中" else "离线演示") {
+            if(BuildConfig.DEBUG) ToolRow("演示书库",if(model.demo)"使用中" else "离线演示") {
                 if(!model.demo)model.operation("正在切换书库",{accounts.activateDemo()}){model.restart()}
             }
             ToolRow("访客",if(!model.demo && model.profile==null)"使用中" else "切换到独立的访客书库") {

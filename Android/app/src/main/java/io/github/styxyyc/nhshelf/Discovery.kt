@@ -77,7 +77,7 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
             RoundAction("筛选",{sheet="筛选"}){Symbol(Glyph.Tune)}
         }
         if(searching) {
-            SearchBox(text,if(model.demo)"搜索演示作品" else "标题、关键词、编号或链接",{text=it}){search()}
+            SearchBox(text,if(BuildConfig.DEBUG && model.demo)"搜索演示作品" else "标题、关键词、编号或链接",{text=it}){search()}
             if(!online.isPrivate && text.isEmpty())Row(Modifier.horizontalScroll(rememberScrollState())){
                 online.recent.forEach{q->TextButton({search(q)}){Text(q)}}
             }

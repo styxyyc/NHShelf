@@ -33,7 +33,7 @@ internal class Accounts(private val context:Context,private val name:String="acc
     val current=all.find {it.id==prefs.getLong("active",0L)}
 
     // A legacy install already has a guest database. Never show sample data in place of it.
-    val demo get() = current == null && prefs.getBoolean("demo",
+    val demo get() = BuildConfig.DEBUG && current == null && prefs.getBoolean("demo",
         !context.getDatabasePath("shelf.db").exists() && all.isEmpty())
     fun activateDemo() {
         if(!prefs.edit().putBoolean("demo",true).remove("active").commit()) problem("无法切换演示书库")

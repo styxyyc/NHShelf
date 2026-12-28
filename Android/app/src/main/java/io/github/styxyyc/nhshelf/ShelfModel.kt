@@ -97,6 +97,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 books = withContext(writer) {
+                    if(!BuildConfig.DEBUG && profile==null) migrateLocalBooks()
                     val existing = database.books()
                     val rows = if (demo && existing.isEmpty() && preference("seed")!="1") {
                         database.saveAll(DemoCatalog.initial(System.currentTimeMillis()))
@@ -109,6 +110,39 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                 loadError = "书库暂时无法打开，请检查手机存储空间"
             }
         }
+    }
+
+    // Only recover real imports. Never overwrite guest books or remove the original files.
+    private fun migrateLocalBooks() {
+        if(prefs.getBoolean("importsRecovered",false)) return
+        val old=ShelfSpace(app,null,true)
+        if(app.getDatabasePath(old.database).exists()) {
+            val known=database.books().mapTo(hashSetOf()) { it.id }
+            val imports=ShelfDatabase(app,old.database).use { it.books() }
+                .filter { it.fileBook && it.id !in known }
+            var complete=true
+            for(book in imports) {
+                try {
+                    if(!book.mounted) {
+                        val source=java.io.File(old.files,"archives/${book.id}.cbz")
+                        val dest=library.archive(book.id)
+                        if(!source.isFile) continue
+                        dest.parentFile?.mkdirs()
+                        val tmp=java.io.File.createTempFile("recover-",".part",dest.parentFile)
+                        try {
+                            source.copyTo(tmp,overwrite=true)
+                            check(tmp.length()==source.length() && tmp.renameTo(dest))
+                        } finally { tmp.delete() }
+                    }
+                    database.saveAll(listOf(book))
+                } catch(_:Exception) { complete=false }
+            }
+            if(!complete) {
+                notify("部分旧书未能恢复，原文件已保留")
+                return
+            }
+        }
+        prefs.edit().putBoolean("importsRecovered",true).apply()
     }
 
     fun cancelImport() { files.job?.cancel() }

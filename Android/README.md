@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.7
+# NHShelf Android 1.3.8
 
-[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.7/NHShelf-Android-1.3.7.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.7) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.8/NHShelf-Android-1.3.8.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.8) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -13,7 +13,7 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
   <img src="docs/images/overview.png" width="23%" alt="全部页面">
 </p>
 
-截图来自 Android 15 模拟器，演示作品、语言图标和应用图标取自本仓库 [iOS 资源](../iOS/NHShelf/Resources)。[演示画稿说明](../iOS/Docs/演示画稿.md)
+截图使用开发版示例素材，正式版不含演示书库。演示作品、语言图标和应用图标取自本仓库 [iOS 资源](../iOS/NHShelf/Resources)。[演示画稿说明](../iOS/Docs/演示画稿.md)
 
 在「我的 → 每行封面数量」或「书架 → 浏览方式」选择每行 2、3 或 4 本，默认 2 本。发现、书架、官网收藏和相关作品使用同样的封面布局。
 
@@ -30,13 +30,13 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 直连和镜像
 
-在「我的 → 网络与存储」调整联网方式。智能 DNS 直连默认开启，访客浏览默认优先使用两组内置官方线路，可手动选择优先线路。连接失败后回退至系统及腾讯公共 DNS，保留 HTTPS 证书校验。图片传输失败时最多尝试三个官方节点。解析成功仍可能因网络限制而无法访问。
+在「我的 → 网络与存储」调整联网方式。智能 DNS 直连默认开启，访客浏览默认优先使用三组内置官方线路，前两组可手动设为优先线路。连接失败后回退至系统及腾讯公共 DNS，保留 HTTPS 证书校验。图片传输失败时最多尝试三个官方节点。解析成功仍可能因网络限制而无法访问。
 
 备用镜像默认关闭。仅访客书库可用，请添加自己信任的 HTTPS 域名并选择启用。镜像需兼容原站 /api/v2/ 和 /galleries/ 路径。官方连接失败时，所选镜像可看到公开请求中的搜索词、作品编号和图片路径。账号密钥、收藏操作、授权下载不转发。不跟随重定向。可随时选择「不使用镜像」。
 
 ## 先试一遍续读
 
-1. 首次安装打开「发现」，离线演示书库中《潮汐来信》停在第 2 页。点卡片左侧进入详情，点其他缩略图试读。退出试读后，点卡片右侧的书形键继续，原进度不变。
+1. 首次启动进入访客书库的「发现」页，可直接浏览或搜索。登录账号和已有访客记录在覆盖安装后保留。
 2. 轻点画面中央显示或隐藏工具栏。左右滑动或点两侧翻页，双击、双指缩放。点页码、拖动进度条、点缩略图或全页总览可跳页。临时跳看可回原页，点「从此页继续」或继续翻页才会保存新位置。
 3. 阅读器右上角可加书签或打开本页菜单，右下角可调本书阅读设置。支持单页、条漫、双页、横屏双页和右起阅读。全局设置在「我的 → 阅读与手势」。
 4. 在「书架 → 本机」导入 CBZ、图片 ZIP、散图或挂载外部文件。书架横滑可切换在读、收藏、待读、本机、书签和历史。切换浏览方式的菜单里可管理书单。
@@ -44,9 +44,9 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 书库与升级
 
-1.2.0 用户可直接覆盖升级，原访客或账号书库会保留。点「我的」顶部书库卡片可以切换演示、访客或个人账号。各书库独立保存导入文件、进度和收藏。请保留原件，避免卸载或清除数据。
+1.2.0 用户可直接覆盖升级，原访客或账号书库会保留。点「我的」顶部书库卡片可以切换访客或个人账号。各书库独立保存导入文件、进度和收藏。请保留原件，避免卸载或清除数据。
 
-演示目录完全离线。进入访客或账号书库后，发现页会直接请求站点。APK 不内置代理或账号。连接个人账号需手动输入自己的 API Key。密钥由 Android Keystore 保护。真实账号登录、官网收藏和站点授权下载尚未实测。下载队列在前台运行，默认仅使用 Wi-Fi。下载页可检查、补齐、移除和导出完整 CBZ。
+发现页会直接请求站点。APK 不内置代理或账号。连接个人账号需手动输入自己的 API Key。密钥由 Android Keystore 保护。真实账号登录、官网收藏和站点授权下载尚未实测。下载队列在前台运行，默认仅使用 Wi-Fi。下载页可检查、补齐、移除和导出完整 CBZ。
 
 「我的 → 隐私与记录」可启用应用锁和隐藏记录。无痕阅读不会阻止向站点发送在线请求。「我的 → 备份与恢复」支持 ZIP 和增量目录。手动加密仅保护记录，漫画和自动增量目录未加密。账号凭据、应用锁及站点下载不会备份。挂载文件需保留原件并重新授权。
 
@@ -70,4 +70,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.7](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.7). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+[Download Android 1.3.8](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.8). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.

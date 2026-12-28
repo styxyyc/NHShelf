@@ -2,13 +2,13 @@
   {
     "assets": [
       {
-        "size": 23158230,
+        "size": 8267335,
         "state": "uploaded",
-        "name": "NHShelf-Android-1.3.7.apk",
-        "digest": "sha256:573998b198b738635adddc56cc4a7ca72a25c319885a0d268633232a7da4da9e"
+        "name": "NHShelf-Android-1.3.8.apk",
+        "digest": "sha256:ae331d631db1291ba0a58f738452c485b894cd10bd464f8b5b7e56f14f8b939c"
       }
     ],
-    "body": "每行封面可选 2、3、4 本，支持在书架浏览方式和我的页面中调整。",
-    "tag_name": "android-v1.3.7"
+    "body": "默认进入访客书库，移除演示入口和资源。新增直连备用节点和超时换线。",
+    "tag_name": "android-v1.3.8"
   }
 ]

@@ -126,7 +126,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
             Box(Modifier.background(tones.surface,RoundedCornerShape(26.dp))){
                 SearchBox(query,"搜索设置",{query=it})
             }
-            if(query.isBlank()) ProfileCard(model,model.profile?.name ?: if(model.demo)"演示书库" else "访客书库"){section="账号"}
+            if(query.isBlank()) ProfileCard(model,model.profile?.name ?: if(BuildConfig.DEBUG && model.demo)"演示书库" else "访客书库"){section="账号"}
             if(query.isBlank() || "封面大小每行列数布局".contains(query.trim())) {
                 Column(Modifier.fillMaxWidth().background(tones.surface,RoundedCornerShape(22.dp))
                     .padding(horizontal=16.dp,vertical=10.dp)) { CoverSizes(model) }

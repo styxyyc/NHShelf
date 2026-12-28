@@ -80,7 +80,8 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
     // Override address resolution only. Host, SNI and certificate checks stay unchanged.
     private val routes=listOf(
         listOf("104.26.4.188","213.152.165.54","213.152.165.53"),
-        listOf("172.67.74.203","109.202.100.218","213.152.165.54")
+        listOf("172.67.74.203","109.202.100.218","213.152.165.54"),
+        listOf("104.26.5.188","77.247.178.1","77.247.178.1")
     ).map { ips ->
         base.newBuilder().connectionPool(ConnectionPool()).connectTimeout(2300,java.util.concurrent.TimeUnit.MILLISECONDS)
             .dns(object:Dns {
@@ -106,7 +107,7 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
 
     fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
-            .header("User-Agent","NHShelf/1.3.4 (native Android reader)")
+            .header("User-Agent","NHShelf/${BuildConfig.VERSION_NAME} (native Android reader)")
             .header("Accept",if(api) "application/json" else "image/*")
             .apply { if(key!=null) header("Authorization","Key $key") }.build()
         val host=request.url.host
@@ -117,22 +118,29 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
         val slot=host.first()
         val first=if(selected==0) good[slot] ?: 0 else (selected-1).coerceIn(0,1)
         val clients=if(useDns && selected>=0 && method in listOf("GET","HEAD"))
-            listOf(routes[first],routes[1-first])+fallback else fallback
+            listOf(routes[first])+routes.filterIndexed { index,_ -> index!=first }+fallback else fallback
+        val publicRead=useDns && key==null && method in listOf("GET","HEAD") &&
+            (api || mirrorAllowed(request.url,"GET",null))
         var failure:IOException?=null
         for(client in clients) {
             var sent=false
-            val call=client.newBuilder().retryOnConnectionFailure(client===direct && method=="GET")
+            val call=client.newBuilder().apply { if(publicRead && client in routes) readTimeout(6,SECONDS) }.retryOnConnectionFailure(client===direct && method=="GET")
                 .eventListener(object:EventListener(){
                     override fun requestHeadersStart(call:Call) { sent=true }
                 }).build().newCall(request)
             try {
                 val result=call.execute()
+                if(publicRead && client in routes && result.code in 502..504) {
+                    result.close()
+                    failure=IOException("Upstream unavailable")
+                    continue
+                }
                 if(client in routes && result.isSuccessful) good[slot]=routes.indexOf(client)
                 if(client===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
                 else preferred.remove(host)
                 return result
             } catch(e:IOException) {
-                if(sent) throw e
+                if(sent && !publicRead) throw e
                 failure=e
             }
         }

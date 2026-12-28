@@ -10,6 +10,25 @@ import java.net.UnknownHostException
 import org.json.JSONObject
 
 class LiveDnsTest {
+    @Test fun guestDefault() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val catalog=Catalog(app.cacheDir)
+        kotlinx.coroutines.runBlocking {
+            val rows=catalog.listing(Feed.Latest,"",1)
+            assertTrue(rows.books.isNotEmpty())
+            val item=rows.books.first()
+            val volume=catalog.detail(item.id.removePrefix("site-").toInt())
+            assertTrue(volume.pages.isNotEmpty())
+            for((path,thumb) in listOf(item.cover to true,volume.pages.first().image to false)) {
+                catalog.image(checkNotNull(path),thumb) { file ->
+                    val bounds=file.inputStream().use(ImageDecoder::bounds)
+                    assertTrue(bounds.width>0 && bounds.height>0)
+                }
+            }
+        }
+    }
+
     @Test fun builtInRoutes() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("live")=="true")
         val blocked=object:Dns {
