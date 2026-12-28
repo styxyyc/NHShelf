@@ -8,7 +8,7 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center">在 Windows、iPhone、iPad、Android 手机和鸿蒙设备上读漫画。打开 CBZ 或图片 ZIP，从上次读到的那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a> · <a href="Android/README.md">Android 源码与构建</a> · <a href="HarmonyOS/README.md">鸿蒙版说明</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a> · <a href="Android/README.md">Android 源码与构建</a> · <a href="HarmonyOS/README.md">鸿蒙版说明</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
@@ -133,7 +133,7 @@ Android 和 iOS 独立应用首次安装后均进入离线演示。若要从手�
 
 **免责声明**　NHShelf 独立开发，与 nHentai 无隶属或合作关系。作品及商标归各自权利人所有。页面截图仅用于说明界面和操作。请遵守所在地法律、站点条款和版权要求，仅访问、保存或分享有权使用的内容。软件按现状提供，无法保证第三方服务持续可用或数据始终完整。请备份重要文件。
 
-桌面界面为**简体中文**，文档提供中文和英文两版。
+桌面界面为**简体中文**，项目首页提供简体中文、英文和日文三种版本。
 
 ## 数据与联网
 
