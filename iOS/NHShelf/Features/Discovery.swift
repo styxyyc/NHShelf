@@ -551,8 +551,12 @@ struct SearchScreen: View {
     }
 
     private var suggested: [Tag] {
+        #if DEBUG || os(macOS)
         let tags = store.profile == .demo ? DemoCatalog.all.flatMap(\.tags) :
             store.library.entries.values.filter { $0.card.id.remote != nil }.flatMap { $0.card.tags }
+        #else
+        let tags = store.library.entries.values.filter { $0.card.id.remote != nil }.flatMap { $0.card.tags }
+        #endif
         let groups = Dictionary(grouping: tags, by: \.id)
         return groups.values.sorted {
             if $0.count == $1.count { return ($0.first?.id ?? 0) < ($1.first?.id ?? 0) }

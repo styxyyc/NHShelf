@@ -254,9 +254,13 @@ actor RecommendationEngine {
             }
             set.items.sort { $0.card.id.key < $1.card.id.key }
         } else if profile == .demo {
+            #if DEBUG || os(macOS)
             for (i, card) in DemoCatalog.all.reversed().enumerated() {
                 set.include(Suggestion(card: card, today: i + 1, week: ((i + 3) % 12) + 1))
             }
+            #else
+            throw ShelfError.unavailable
+            #endif
         } else {
             if let old {
                 input.known.merge(old.known) { a, _ in a }

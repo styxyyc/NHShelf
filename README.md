@@ -16,7 +16,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="下载 Windows x64 安装包"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="下载 Windows x64 免安装 ZIP"></a>
   <br>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="下载 Android 14+ APK"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · 下载未签名 HAP"></a>
 </p>
@@ -31,7 +31,7 @@
 | **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [安装版 EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [使用说明](docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
 | **Android 14+** | [1.3.11](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.11) | [APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11-SHA256SUMS.txt) |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧版测试 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [使用说明](iOS/Docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
+| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [使用说明](iOS/Docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
 | **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [使用说明](HarmonyOS/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
 
 Windows 常规安装选 EXE，免安装选 ZIP 并完整解压。Android 两版均为测试包。iPhone 和 iPad 需自行重签后侧载，鸿蒙需签名后安装，手机和平板均待真机复测。
@@ -92,7 +92,7 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 - **Android 手机** · [使用与构建](Android/README.md) · [功能对照与路线图](Android/docs/ROADMAP.md)
 - **鸿蒙手机与平板** · [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md)
 
-Android 首次安装后进入访客书库，iOS 首次安装后进入离线演示。若要从手机访问 Windows 书库，请用浏览器配对。升级前备份书库并单独保存恢复码，移动端请沿用原应用标识和兼容签名。
+Android 首次安装后进入访客书库，iOS 首次安装后进入在线访客书库。若要从手机访问 Windows 书库，请用浏览器配对。升级前备份书库并单独保存恢复码，移动端请沿用原应用标识和兼容签名。
 
 ### Windows 安装与升级
 
@@ -141,7 +141,7 @@ Android 首次安装后进入访客书库，iOS 首次安装后进入离线演�
 - 浏览公开目录和阅读可用访客模式。官网收藏与官网整包下载需要你自己的 API Key。应用通过 Windows 当前用户的 DPAPI 保护本机保存的密钥。联网时，站点会收到相应的查询、作品或图片请求。
 - 手机访问默认关闭。配对设备可以操作电脑书库。局域网传输使用**未加密 HTTP**，仅限可信家庭网络，切勿把端口转发到公网。
 
-iPhone 和 iPad 上的演示、访客和各账号书库分别保存。请勿公开备份文件或恢复码。[移动端数据与备份说明](iOS/Docs/GUIDE.zh-CN.md)
+iPhone 和 iPad 上的访客和各账号书库分别保存。请勿公开备份文件或恢复码。[移动端数据与备份说明](iOS/Docs/GUIDE.zh-CN.md)
 
 ## 开发与反馈
 

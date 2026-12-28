@@ -51,8 +51,11 @@ struct SeedPicker: View {
                         Button { submit() } label: {
                             if loading { ProgressView().frame(maxWidth: .infinity) }
                             else {
-                                Label(store.profile == .demo ? "搜索演示书库" : "在线搜索「\(phrase)」", systemImage: "magnifyingglass")
-                                    .lineLimit(1)
+                                #if DEBUG || os(macOS)
+                                Label(store.profile == .demo ? "搜索演示书库" : "在线搜索「\(phrase)」", systemImage: "magnifyingglass").lineLimit(1)
+                                #else
+                                Label("在线搜索「\(phrase)」", systemImage: "magnifyingglass").lineLimit(1)
+                                #endif
                             }
                         }.disabled(loading).accessibilityIdentifier("seed-search")
                         if let issue { Text(issue).foregroundStyle(.secondary) }

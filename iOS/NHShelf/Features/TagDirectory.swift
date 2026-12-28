@@ -53,7 +53,11 @@ struct TagDirectory: View {
             .listRowSeparator(.hidden)
 
             let items = matches
+            #if DEBUG || os(macOS)
             let scope = local ? "含本机缓存" : store.profile == .demo ? "演示书库" : "已加载的在线结果"
+            #else
+            let scope = local ? "含本机缓存" : "已加载的在线结果"
+            #endif
             Text("\(scope) · \(items.count) 项").font(.footnote).foregroundStyle(.secondary)
                 .listRowSeparator(.hidden)
             if problem != nil && !items.isEmpty {

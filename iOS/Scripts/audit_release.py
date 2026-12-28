@@ -160,10 +160,8 @@ def ipa(file,temp):
     info = metadata(app)
     resources = ROOT/"NHShelf/Resources"
     expected = {"AppIcon60x60@2x.png","AppIcon76x76@2x~ipad.png","Assets.car","Info.plist","NHShelf",
-                "PkgInfo","PrivacyInfo.xcprivacy"}|{p.name for p in resources.glob("*.png")}
+                "PkgInfo","PrivacyInfo.xcprivacy"}
     require(names=={"Payload/NHShelf.app/"+name for name in expected},"应用文件异常，需检查构建产物")
-    for path in resources.glob("*.png"):
-        require(digest(path)==digest(app/path.name),path.name)
     privacy = "PrivacyInfo.xcprivacy"
     require(plistlib.loads((resources/privacy).read_bytes())==plistlib.loads((app/privacy).read_bytes()),privacy)
     arch = subprocess.check_output(["xcrun","lipo","-archs",binary],text=True).split()

@@ -16,7 +16,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
   <br>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ APK"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
 </p>
@@ -31,7 +31,7 @@ Each platform has its own version numbers. Select a version for release notes. A
 | **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [Setup EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [Guide](docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
 | **Android 14+** | [1.3.11](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.11) | [APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.11/NHShelf-Android-1.3.11-SHA256SUMS.txt) |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [Older debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [Guide](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
+| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [Guide](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
 | **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [Guide](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
 
 On Windows, choose Setup for Start menu shortcuts or extract the portable ZIP in full. Android builds are for testing. Re-sign the IPA before sideloading and sign the HAP before installing. HarmonyOS device testing is pending.
@@ -92,7 +92,7 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 - **Android phones** · [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md)
 - **HarmonyOS 7** · [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md)
 
-Android opens the guest library on first launch. iOS starts with an offline demo. To access a Windows library from a phone, pair a browser instead. Back up your library and store recovery codes separately before updating.
+Android opens the guest library on first launch. iOS opens the online guest library on first launch. To access a Windows library from a phone, pair a browser instead. Back up your library and store recovery codes separately before updating.
 
 ### Windows installation and updates
 
@@ -141,7 +141,7 @@ The **interface is in Simplified Chinese**. The English guide includes the Chine
 - Guests can browse and read public works. Site favorites and official full-archive downloads need your own API key. Windows DPAPI protects the stored key for the current user. When online, searches and requests for titles and images reach the service.
 - Phone access is off by default. Paired devices can interact with the PC library. The connection uses **unencrypted HTTP**. Use a trusted home network only and never forward the port to the internet.
 
-On iPhone and iPad, the demo, guest and account libraries are separate. Keep backups and recovery codes private. [Mobile guide](iOS/Docs/GUIDE.en.md)
+On iPhone and iPad, the guest and account libraries are separate. Keep backups and recovery codes private. [Mobile guide](iOS/Docs/GUIDE.en.md)
 
 ## Development and feedback
 

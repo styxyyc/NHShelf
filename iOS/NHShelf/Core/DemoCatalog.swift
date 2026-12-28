@@ -1,3 +1,4 @@
+#if DEBUG || os(macOS)
 import Foundation
 import CoreGraphics
 
@@ -219,3 +220,4 @@ struct DemoCatalog: Catalog {
         throw ShelfError.unavailable
     }
 }
+#endif

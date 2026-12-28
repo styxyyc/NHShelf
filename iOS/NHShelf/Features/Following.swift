@@ -113,7 +113,11 @@ struct FollowEditor: View {
                 var seen = Set<String>()
                 let choices = extra + (store.library.follows ?? []).flatMap(\.tags) + (store.library.starredTags ?? [])
                 let recents = store.options.keepSearches && !store.privateMode ? store.library.recentTags ?? [] : []
+                #if DEBUG || os(macOS)
                 let available = choices + recents + (store.profile == .demo ? DemoCatalog.all.flatMap(\.tags) : [])
+                #else
+                let available = choices + recents
+                #endif
                 tags = (available + store.library.entries.values.flatMap(\.card.tags)).filter {
                     !$0.name.isEmpty && seen.insert($0.ruleKey).inserted
                 }

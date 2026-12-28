@@ -1,6 +1,6 @@
 # NHshelf 1.5.0 (build 6) · User guide
 
-[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6)
+[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2)
 
 > [!WARNING]
 > **18+ · Adults only.** Online mode may display adult material. Do not view, download, install or use this software if you are under 18 or below a higher local age requirement.
@@ -13,11 +13,11 @@
 
 Skip to the next section for a first install. If you have an older or preview build, open Me → Library & Account → Backup & Restore (我的 → 书库与账号 → 备份与恢复). Choose a separate folder outside the app for each library. Tap 立即备份, verify the backup and save the recovery code separately. Let cloud files download. Check for `用户数据.nhbackup` and the archives in `导入作品`. Keep independent copies of mounted originals.
 
-Install the update over the current app with the same effective bundle identifier and a compatible signing team. **Keep the old app installed while you check this.** A change of team or identifier can prevent an update, create a separate library or break access to Keychain items. If you see an empty library, check the selected demo, guest or account library before reconnecting the backup folder.
+Install the update over the current app with the same effective bundle identifier and a compatible signing team. **Keep the old app installed while you check this.** A change of team or identifier can prevent an update, create a separate library or break access to Keychain items. If you see an empty library, check the selected guest or account library before reconnecting the backup folder.
 
 ### If you have the IPA
 
-1. Open the [iOS 1.5.0 (6) release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6). Download `NHshelf-1.5.0-6-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
+1. Open the [iOS 1.5.0 (6) release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2). Download `NHshelf-1.5.0-6-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
 
    ```sh
    shasum -a 256 NHshelf-1.5.0-6-unsigned.ipa
@@ -25,7 +25,7 @@ Install the update over the current app with the same effective bundle identifie
 
 2. Import the original IPA into a local signing tool you trust. Select a signing identity you are authorized to use, an app identifier available to that team and a matching provisioning profile covering the intended device and distribution method. See [Apple’s Ad Hoc requirements](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/) for registered devices. Keep private keys, account passwords and recovery codes away from untrusted services.
 3. Have the tool re-sign the app and install the signed copy on your authorized device. Follow system prompts for pairing, trust and [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) where applicable. If the signature, profile or device authorization expires, renew it and sign again. Renaming the IPA does not sign it.
-4. Launch the demo. After an upgrade, check reading positions, favorites, bookmarks, downloads, mounts and per-book settings. Open an offline book and reopen it after quitting. If your signing tool is unsuitable, you can build directly from source.
+4. Launch the app and import a local book. After an upgrade, check reading positions, favorites, bookmarks, downloads, mounts and per-book settings. Open an offline book and reopen it after quitting. If your signing tool is unsuitable, you can build directly from source.
 
 ### With Xcode
 
@@ -47,7 +47,7 @@ Open Discover (发现). In Continue Reading (继续阅读), tap the cover, title
 
 - **Import a copy.** In 书架 → 本机, tap 导入文件 and select a CBZ or an image ZIP. You can also open a CBZ from Files. The source file stays in place. An independent imported archive may remain in Files after its shelf entry is removed.
 - **Read in place.** Open 我的 → 挂载文件夹. Enter a folder in the system picker and tap 打开, or choose a single CBZ or ZIP. Use the row menu to refresh, grant access again or unmount. If another app’s shared directory sends you back to its parent, copy the archive to an ordinary local folder and choose that copy. Keep the original.
-- **Find related editions.** Tap an author, language or tag on a detail page. The app reads `ComicInfo.xml` from supported local files. In online mode, a local tag or a local starting book can send a tag or identifier query to the site. Use 本机 for local results. Demo mode stays offline.
+- **Find related editions.** Tap an author, language or tag on a detail page. The app reads `ComicInfo.xml` from supported local files. In online mode, a local tag or a local starting book can send a tag or identifier query to the site. Use 本机 for local results.
 - **Organize and explore.** Hold a Continue Reading card to pin or hide it. Restore it from 在读. Link matching editions and align their pages if page counts differ. 少看 lets you adjust recommendations by title, similarity, language or tags. Swiping alone does not lower a book’s ranking. Review preferences under 我的 → 探索与推荐.
 
 ## Reader controls
@@ -75,7 +75,7 @@ Additional recognition takes longer. You can turn the page without waiting. The 
 
 ## Accounts and privacy
 
-Demo, guest and signed-in libraries are separate. Open 书库与账号 → 账号管理 to connect your own authorized account. Use the official sign-in page or an existing API key. The app uses Keychain for daily access. If needed, revoke access on the site as well as removing the local account. Website avatar changes open in Safari.
+Guest and signed-in libraries are separate. Open 书库与账号 → 账号管理 to connect your own authorized account. Use the official sign-in page or an existing API key. The app uses Keychain for daily access. If needed, revoke access on the site as well as removing the local account. Website avatar changes open in Safari.
 
 Under 我的 → 隐私与记录, enable app lock or global privacy. Hold the avatar for a privacy shortcut. Locking hides the app interface. Files outside it remain accessible according to their own permissions. Private reading skips session progress, time and learning. Global privacy also pauses search, reading and exploration history. Explicit actions such as bookmarking, favoriting and downloading still take effect. Third-party sites can see requests you choose to send.
 
@@ -87,7 +87,7 @@ Under 我的 → 隐私与记录, enable app lock or global privacy. Hold the av
 
 ## Feedback and disclaimer
 
-[Report a problem](https://github.com/styxyyc/NHShelf/issues/new/choose) with the OS version, build number, steps and expected result. Reproduce it using the demo or your own synthetic sample. Never post private artwork, books, certificates, credentials, personal paths, backups, sync or recovery codes.
+[Report a problem](https://github.com/styxyyc/NHShelf/issues/new/choose) with the OS version, build number, steps and expected result. Reproduce it using your own synthetic sample. Never post private artwork, books, certificates, credentials, personal paths, backups, sync or recovery codes.
 
 NHshelf is an independent, unofficial reader. It is not affiliated with or endorsed by nHentai. This project does not run the online catalog or produce, host or distribute works from third-party sites. Online data comes from the service you use. Works and trademarks belong to their respective owners. The [demo artwork](演示画稿.md) was created for this project.
 

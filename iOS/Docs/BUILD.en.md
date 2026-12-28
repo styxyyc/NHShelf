@@ -8,7 +8,7 @@
 
 1. On a Mac, install Xcode with the iOS 27 SDK and a compatible simulator runtime. This release uses Xcode 27.3. See [Apple’s Xcode requirements](https://developer.apple.com/xcode/system-requirements/).
 2. Open [NHShelf.xcodeproj](../NHShelf.xcodeproj), select the shared `NHShelf` scheme and a compatible simulator, then press ⌘R. The project uses Swift 6, SwiftUI, UIKit and system libraries including zlib. No additional Swift packages or desktop service are required.
-3. In the offline demo, tap the book icon on the right of 潮汐来信 to resume on page 2. Turn to landscape to try a spread. Tap the center to show or hide the controls. The [guide](GUIDE.en.md) maps English instructions to on-screen Chinese labels.
+3. Release builds exclude the demo library. In Debug builds, tap the book icon on the right of 潮汐来信 to resume on page 2. Turn to landscape to try a spread. Tap the center to show or hide the controls. The [guide](GUIDE.en.md) maps English instructions to on-screen Chinese labels.
 
 ```sh
 Scripts/xcode.sh doctor

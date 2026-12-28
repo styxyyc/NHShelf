@@ -6,6 +6,7 @@ from hashlib import sha256
 import stat
 import subprocess
 import sys
+from release_content import check_release_content
 from icon_catalog import check_bundle, check_universal_assets
 
 archive = Path(sys.argv[1]).resolve()
@@ -27,9 +28,7 @@ check_bundle(info)
 check_universal_assets(source / "Assets.car")
 if not info.get("NSPhotoLibraryAddUsageDescription"):
     raise SystemExit("缺少相册添加用途说明。")
-for name in ("Shelf.png", "Tide-1.png", "Tide-2.png", "Tide-3.png"):
-    if (source / name).read_bytes() != (Path("NHShelf/Resources") / name).read_bytes():
-        raise SystemExit(f"演示原图被构建工具改写或缺失 {name}")
+check_release_content(source, info)
 binary = source / exe
 archs = subprocess.check_output(["xcrun", "lipo", "-archs", str(binary)], text=True).split()
 platform = subprocess.check_output(["xcrun", "vtool", "-show-build", str(binary)], text=True).splitlines()

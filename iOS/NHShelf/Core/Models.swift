@@ -249,7 +249,11 @@ enum Profile: Hashable, Sendable {
 
     var libraryName: String {
         switch self {
+        #if DEBUG || os(macOS)
         case .demo: "演示书库"
+        #else
+        case .demo: "不可用"
+        #endif
         case .guest: "访客书库"
         case .account(let id): "账号 \(id)"
         }
@@ -257,7 +261,9 @@ enum Profile: Hashable, Sendable {
 
     init?(key: String) {
         switch key {
+        #if DEBUG || os(macOS)
         case "demo": self = .demo
+        #endif
         case "guest": self = .guest
         default:
             guard key.hasPrefix("account-"), let id = Int(key.dropFirst("account-".count)),

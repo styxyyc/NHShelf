@@ -3,6 +3,7 @@ from pathlib import Path
 from plistlib import load
 import subprocess
 import sys
+from release_content import check_release_content
 from icon_catalog import check_bundle
 import tempfile
 
@@ -15,6 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     with (app / "Info.plist").open("rb") as handle:
         info = load(handle)
     check_bundle(info)
+    check_release_content(app, info)
     version = tuple(map(int, info["MinimumOSVersion"].split(".")))
     if set(info["UIDeviceFamily"]) != {1, 2} or version[0] != 27 or any(version[1:]):
         raise SystemExit("设备系列或最低系统版本异常")

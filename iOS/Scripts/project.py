@@ -76,7 +76,7 @@ def configs(name):
                                 ENABLE_TESTABILITY="YES", ONLY_ACTIVE_ARCH="YES",
                                 SWIFT_ACTIVE_COMPILATION_CONDITIONS="$(inherited) DEBUG", GCC_OPTIMIZATION_LEVEL="0")
             else:
-                settings.update(SWIFT_OPTIMIZATION_LEVEL="-O", SWIFT_COMPILATION_MODE="wholemodule",
+                settings.update(EXCLUDED_SOURCE_FILE_NAMES="Shelf.png Tide-*.png", SWIFT_OPTIMIZATION_LEVEL="-O", SWIFT_COMPILATION_MODE="wholemodule",
                                 DEBUG_INFORMATION_FORMAT="dwarf-with-dsym",VALIDATE_PRODUCT="YES")
         else:
             suffix = {app:"",tests:".tests",ui:".uitests"}[name]

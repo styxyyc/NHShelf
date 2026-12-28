@@ -133,7 +133,13 @@ actor DiskShelf {
             guard let decoded = try? JSONDecoder().decode(Library.self, from: data),
                   decoded.version == 1 else { throw ShelfError.damagedLibrary }
             shelf = decoded
-        } else { shelf = demo ? DemoCatalog.initialLibrary : Library() }
+        } else {
+        #if DEBUG || os(macOS)
+            shelf = demo ? DemoCatalog.initialLibrary : Library()
+        #else
+            shelf = Library()
+        #endif
+        }
         // Recover committed books if the app was terminated after an atomic
         // directory rename but before the shelf snapshot reached disk.
         let folders = try fm.contentsOfDirectory(at: paths.books, includingPropertiesForKeys: nil)

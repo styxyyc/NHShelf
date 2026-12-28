@@ -275,8 +275,11 @@ struct PreferencesScreen: View {
                 HStack(spacing: 13) {
                     ProfileAvatar(side: 50)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(accounts.name ?? (store.profile == .demo ? "演示书库" : "在线书库"))
-                            .font(.headline).lineLimit(2)
+                        #if DEBUG || os(macOS)
+                        Text(accounts.name ?? (store.profile == .demo ? "演示书库" : "在线书库")).font(.headline).lineLimit(2)
+                        #else
+                        Text(accounts.name ?? "在线书库").font(.headline).lineLimit(2)
+                        #endif
                         Text(store.profile == .guest ? "访客 · 连接账号" : "管理书库与账号")
                             .font(.subheadline).foregroundStyle(.shelfCaption)
                     }
@@ -529,10 +532,15 @@ private struct AccountPreferences: View {
         Form {
             if store.profile.signedIn { AvatarSection().disabled(accounts.switching) }
             Section {
+                #if DEBUG || os(macOS)
                 LabeledContent("当前书库", value: store.profile == .demo ? "演示书库" : "在线书库")
+                #else
+                LabeledContent("当前书库", value: "在线书库")
+                #endif
                 if let name = accounts.name { LabeledContent("账号", value: name) }
                 if let problem = accounts.problem, !entering { Text(problem).foregroundStyle(.red) }
                 if accounts.switching { ProgressView() }
+                #if DEBUG || os(macOS)
                 if store.profile == .demo {
                     Button("切换到在线书库") { Task { await accounts.chooseOnline() } }
                         .accessibilityIdentifier("go-online")
@@ -542,8 +550,15 @@ private struct AccountPreferences: View {
                         Button("退出登录", role: .destructive) { logout = true }
                     }
                 }
+                #else
+                if store.profile.signedIn { Button("退出登录", role: .destructive) { logout = true } }
+                #endif
             } footer: {
+                #if DEBUG || os(macOS)
                 Text("演示、访客和每个账号分别保存书架、下载、挂载目录与阅读方案。外观和设备偏好在本机共用。")
+                #else
+                Text("访客和每个账号分别保存书架、下载、挂载目录与阅读方案。外观和设备偏好在本机共用。")
+                #endif
             }.disabled(accounts.switching)
             Section {
                 ForEach(accounts.savedAccounts, id: \.id) { account in

@@ -188,12 +188,18 @@ final class Accounts {
 
     func start() async {
         guard access.allowsContent, store == nil else { return }
+        #if DEBUG || os(macOS)
         let mode = testing ? "demo" : defaults.string(forKey: sourceKey) ?? "demo"
         if mode == "demo" { await chooseDemo() }
         else { await chooseOnline() }
+        #else
+        await chooseOnline()
+        #endif
     }
 
+    #if DEBUG || os(macOS)
     func chooseDemo() async { await change(.demo) }
+    #endif
     func chooseOnline() async { await change(.online) }
     func connect(_ input: String) async { await change(.login(input)) }
     func logout() async { await change(.logout) }
@@ -236,18 +242,26 @@ final class Accounts {
                     profile = .account(verified.id)
                 } else {
                     credentials = nil
+                    #if DEBUG || os(macOS)
                     profile = backup.profile == "demo" ? .demo : .guest
+                    #else
+                    profile = .guest
+                    #endif
                 }
                 guard backup.profile == profile.key else { throw ShelfError.badBackup }
                 restore = plan
                 reconnect = resume
             case .demo:
+                #if DEBUG || os(macOS)
                 credentials = nil
                 #if DEBUG
                 let fixture = ProcessInfo.processInfo.arguments.contains { ["-TestFavoriteScroll", "-TestProfileAvatar"].contains($0) }
                 profile = testing && fixture ? .account(0) : .demo
                 #else
                 profile = .demo
+                #endif
+                #else
+                throw ShelfError.unavailable
                 #endif
             case .online:
                 credentials = try vault.directory().credentials()
@@ -266,6 +280,7 @@ final class Accounts {
                 profile = .guest
             }
             let service: any Catalog
+            #if DEBUG || os(macOS)
             if profile == .demo || (testing && profile == .account(0)) {
                 var demo = DemoCatalog()
                 #if DEBUG
@@ -278,6 +293,9 @@ final class Accounts {
                 service = demo
             }
             else { service = SiteCatalog(key: credentials?.1, rate: rate) }
+            #else
+            service = SiteCatalog(key: credentials?.1, rate: rate)
+            #endif
             let paths = Paths(profile: profile, sandbox: testRoot)
             var disk = DiskShelf(paths: paths)
             if let store { try await store.flush(localOnly: true) }

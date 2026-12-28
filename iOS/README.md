@@ -2,7 +2,7 @@
 
 <h1 align="center">NHshelf · iOS 与 iPadOS</h1>
 <p align="center">把自己的漫画带在身边。点封面看详情，点书形键从上次那一页继续。</p>
-<p align="center"><a href="../README.md">全部平台</a> · <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">下载与版本</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2">下载与版本</a></p>
 
 > [!WARNING]
 > **18+ · 仅限成年人。** 在线模式可能显示成人内容。未满 18 周岁或未达到所在地更高年龄要求的人，请勿查看、下载、安装或使用。
@@ -10,11 +10,11 @@
 > [!IMPORTANT]
 > **仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。** 本版为 **1.5.0（构建 6）**，应用界面为简体中文。
 >
-> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
+> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt)。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
 
 ## 第一次打开
 
-首次启动进入离线演示书库，无需账号。试着点「潮汐来信」封面，随便打开一张预览图，再关掉返回「发现」。点同一张卡片右侧的书形键，仍会回到原先读到的地方。只有在试读中选择「从此页开始阅读」，新位置才会接替旧进度。
+正式版首次启动进入在线访客书库，无需账号。可从「书架」或「下载」导入自己的作品。演示书库仅供开发测试，正式版不包含示例作品。
 
 移动版独立运行，无需启动 Windows 客户端。切换到在线书库后，可用访客模式搜索。以下为模拟器中独立查询 nHentai.net 的真实结果。[截图来源](../docs/Gallery.md)
 
@@ -36,6 +36,6 @@
 
 ## 免责声明
 
-NHshelf 是独立开发的非官方阅读工具，与 nHentai 没有隶属、合作或背书关系。项目不运营在线目录，不制作、托管或分发第三方站点作品。在线数据由相应服务提供，作品和商标权利归各自权利人。内置离线演示使用[项目自制样本](Docs/演示画稿.md)。
+NHshelf 是独立开发的非官方阅读工具，与 nHentai 没有隶属、合作或背书关系。项目不运营在线目录，不制作、托管或分发第三方站点作品。在线数据由相应服务提供，作品和商标权利归各自权利人。开发版离线演示使用[项目自制样本](Docs/演示画稿.md)。
 
 请遵守所在地法律、网站条款及版权要求，只访问、保存或分享你有权使用的内容。软件按现状提供，无法保证第三方服务、识别和翻译结果、签名有效期或数据恢复结果。请自行妥善保管签名材料、账号和备份。项目不会要求你提交证书、私钥或恢复码。

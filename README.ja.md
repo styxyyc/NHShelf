@@ -16,7 +16,7 @@
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 インストーラー"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 ポータブル版"></a>
   <br>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="iOS / iPadOS 27 以降の未署名 IPA"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="iOS / iPadOS 27 以降の未署名 IPA"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14 以降のテスト版 APK"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 の未署名 HAP"></a>
 </p>
@@ -33,7 +33,7 @@
 | **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [インストーラー EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [ポータブル ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [ガイド](docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
 | **Android 14+** | [1.3.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) | [テスト版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-SHA256SUMS.txt) |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧テスト版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [未署名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [ガイド](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
+| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [未署名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [ガイド](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
 | **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [未署名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [ガイド](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
 
 Android 版はどちらもテスト版です。HarmonyOS 版はスマートフォンとタブレットで同じ HAP を使用します。両方とも実機での再検証はまだ完了していません。
@@ -87,7 +87,7 @@ iPhone または iPad で「我的 → 隐私与记录 → 应用锁与后台遮
 
 ## インストールと更新
 
-Android 版と iOS 版は初回起動時にオフラインデモが開きます。スマートフォンから Windows のライブラリを利用する場合は、スマートフォンのブラウザーでペアリングしてください。
+Android 版は初回起動時にオフラインデモが開きます。iOS 版ではオンラインのゲストライブラリが開きます。スマートフォンから Windows のライブラリを利用する場合は、スマートフォンのブラウザーでペアリングしてください。
 
 更新前にライブラリをバックアップし、復旧コードは別に保管してください。モバイル版を上書きする場合は、同じアプリ ID と互換性のある署名を使用してください。
 
@@ -133,7 +133,7 @@ Android 版と iOS 版は初回起動時にオフラインデモが開きます�
 - Windows の通常のライブラリは `%LOCALAPPDATA%\NHShelf` にあります。スナップショットには履歴とパスが含まれます。漫画の原本は別途バックアップしてください。データフォルダー、スナップショット、鍵を Issues に投稿しないでください。
 - 公開カタログの閲覧と読書にはゲストモードを利用できます。サイトのお気に入りや一括ダウンロードにはご自身の API キーが必要です。保存したキーは現在の Windows ユーザーの DPAPI で保護されます。検索、作品、画像のリクエストはサイトに送信されます。
 - 「手机访问」は初期設定では無効です。ペアリングした端末から PC のライブラリを操作できます。**通信には暗号化されていない HTTP を使用します。** 信頼できる家庭内ネットワークでのみ使用し、インターネットにポートを公開しないでください。
-- iPhone と iPad ではデモ、ゲスト、各アカウントのライブラリを別々に保存します。バックアップや復旧コードを公開しないでください。[データとバックアップ（英語）](iOS/Docs/GUIDE.en.md)
+- iPhone と iPad ではゲスト、各アカウントのライブラリを別々に保存します。バックアップや復旧コードを公開しないでください。[データとバックアップ（英語）](iOS/Docs/GUIDE.en.md)
 
 ## 開発とフィードバック
 

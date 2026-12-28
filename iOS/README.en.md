@@ -2,7 +2,7 @@
 
 <h1 align="center">NHshelf for iOS and iPadOS</h1>
 <p align="center">Carry your comics with you. Tap the cover for details or the book button to pick up where you left off.</p>
-<p align="center"><a href="../README.en.md">All platforms</a> · <a href="README.md">简体中文</a> · <b>English</b> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">Downloads</a></p>
+<p align="center"><a href="../README.en.md">All platforms</a> · <a href="README.md">简体中文</a> · <b>English</b> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2">Downloads</a></p>
 
 > [!WARNING]
 > **18+ · Adults only.** Online mode may display adult material. Do not view, download, install or use this software if you are under 18 or below a higher local age requirement.
@@ -10,11 +10,11 @@
 > [!IMPORTANT]
 > **Requires iOS 27.0 or later, or iPadOS 27.0 or later.** This is **version 1.5.0, build 6**. The app interface is in Simplified Chinese. The English guide includes the labels you will see on screen.
 >
-> **The IPA is unsigned. You must re-sign it yourself before sideloading.** It cannot be installed as downloaded. [Download unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt). Read the [installation and upgrade steps](Docs/GUIDE.en.md#install-or-upgrade) first. Back up your library and store the recovery code separately before updating.
+> **The IPA is unsigned. You must re-sign it yourself before sideloading.** It cannot be installed as downloaded. [Download unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt). Read the [installation and upgrade steps](Docs/GUIDE.en.md#install-or-upgrade) first. Back up your library and store the recovery code separately before updating.
 
-## Try it offline
+## First launch
 
-The app opens an offline demo library on first launch. No account is required. Tap the cover of 潮汐来信, preview a different page and close it. Return to Discover (发现) and tap the book button on the right of the same card. You will resume at your previous page. To make a preview page your new reading position, tap 从此页开始阅读.
+Release builds open the online guest library on first launch. Import your own books from Library or Downloads. Only development builds include the demo library.
 
 The app works independently of Windows. Switch to the online library to search as a guest. These simulator captures show separate nHentai.net searches. [Sources](../docs/Gallery.md)
 
