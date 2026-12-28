@@ -4,9 +4,9 @@
 
 ## 当前约定
 
-- 使用简体中文沟通。版本为 1.4.0 Build 8，包名 `com.nhshelf.reader`。以 HarmonyOS 7.0.0.130 的 SCA-AL00 和 MRDI-W10 为验收对象。使用 ArkTS、ArkUI、Stage 模型和项目内可用的官方 SDK。
+- 使用简体中文沟通。版本为 1.4.0 Build 8，包名 `com.nhshelf.reader`。以 HarmonyOS 7 的手机和 平板 为验收对象。使用 ArkTS、ArkUI、Stage 模型和项目内可用的官方 SDK。
 - 这是直接接入 nhentai.net 的原生漫画阅读器。访客使用真实目录，本机导入和下载完成的漫画可离线读取。保持独立运行，不增加电脑常驻服务、中转依赖或网页套壳。
-- Build 5 有一例 SCA-AL00 启动白屏退出的报告。Build 8 为未签名 Release，已做主机测试和界面预览，尚无两台目标设备的运行通过记录。请先看[启动故障记录](docs/STARTUP.md)及[翻译说明](docs/TRANSLATION.md)。保持端侧处理，按需加载，不上传漫画或原文。
+- Build 5 有一例手机启动白屏退出的报告。Build 8 为未签名 Release，已做主机测试和界面预览，尚无真机的运行通过记录。请先看[启动故障记录](docs/STARTUP.md)及[翻译说明](docs/TRANSLATION.md)。保持端侧处理，按需加载，不上传漫画或原文。
 - 页面和交互以同仓库的 [iOS 工程](../iOS/)为对照，构建、验收和发布范围以当前委托及本工程为准。
 - `tests/`、测试封面、样书和推荐评测答案只用于验证。请勿把《潮汐来信》、百页测试书或预览入口放入正式包，也不要让推荐算法读取答案。正式入口依次为 `EntryAbility`、`pages/Launch` 和 `pages/Index`。`pages/Recovery` 是窗口加载失败时的恢复路径。不要直接在 UIAbility 上下文中构造依赖 ArkUI 的全局状态。
 

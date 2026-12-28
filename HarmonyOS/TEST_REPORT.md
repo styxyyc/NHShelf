@@ -2,7 +2,7 @@
 
 2026-12-28 · NHshelf 1.4.0（8）· `com.nhshelf.reader` · [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap)
 
-目标系统为 HarmonyOS 7.0.0.130。HDC 检查时没有已连接或待授权设备。未签名、未安装，也未使用系统模拟器。SCA-AL00 和 MRDI-W10 均待[真机复测](docs/RETEST.md)。Build 5 的白屏退出原因仍待设备证据确认。
+目标系统为 HarmonyOS 7。HDC 检查时没有已连接或待授权设备。未签名、未安装，也未使用系统模拟器。手机 和 平板 均待[真机复测](docs/RETEST.md)。Build 5 的白屏退出原因仍待设备证据确认。
 
 ## 发行包
 

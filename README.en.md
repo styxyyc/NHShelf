@@ -78,7 +78,7 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 | Android phones | [1.2.0 · Download APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
 | HarmonyOS 7 | [1.4.0 (8) · Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md) |
 
-The HarmonyOS build targets 7.0.0.130 on SCA-AL00 and MRDI-W10. Sign the HAP before installing. Both devices still need on-device testing.
+The HarmonyOS build targets 7 on phones and tablets. Sign the HAP before installing. On-device testing is pending.
 
 All apps use Simplified Chinese. The Android app requires Android 14 or later and opens to an empty bookshelf. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
 

@@ -16,10 +16,7 @@
 
 版本 **1.4.0 Build 8** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
 
-| 目标设备 | 型号 | 目标系统 | 验证进度 |
-|---|---|---|---|
-| HUAWEI Pura 90 Pro Max | SCA-AL00 | HarmonyOS 7.0.0.130 | 手机布局已预览，待真机复测 |
-| HUAWEI MatePad Pro 12.2（2025） | MRDI-W10 | HarmonyOS 7.0.0.130 | 平板布局已预览，待真机复测 |
+面向 HarmonyOS 7 手机和平板。已完成 SDK 布局预览，待签名后真机复测。
 
 **安装前需要签名。** 下载后先核对 [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/SHA256SUMS.txt)，再使用与包名、目标设备及分发方式相符的证书和描述文件签名。覆盖升级前备份书库，单独保存恢复码，沿用原签名身份。遇到签名冲突请保留原安装和数据，先检查签名与版本号。详见[签名、安装和更新](BUILD.md#签名安装和更新)。
 
@@ -40,7 +37,7 @@
 
 原有的目录、导入、下载、阅读器和文字功能继续沿用。Build 8 集中调整启动恢复、断网重试、书架导航与详情页。封面背后的矩形模糊层已移除，平板宽屏采用左侧封面和右侧操作，切换相关作品会同步切换封面、资料、预览与阅读目标。完整记录见[更新日志](CHANGELOG.md)。
 
-[主机回归和 SDK 检查](TEST_REPORT.md)覆盖离线恢复、临时预览、确认进度和异常恢复。此前 Build 5 曾有 SCA-AL00 白屏退出反馈，仍缺少设备故障栈。请按[最短复测步骤](docs/RETEST.md)检查签名后的冷启动和覆盖升级。
+[主机回归和 SDK 检查](TEST_REPORT.md)覆盖离线恢复、临时预览、确认进度和异常恢复。此前 Build 5 曾有手机白屏退出反馈，仍缺少设备故障栈。请按[最短复测步骤](docs/RETEST.md)检查签名后的冷启动和覆盖升级。
 
 ## 构建
 
@@ -65,6 +62,6 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 
 [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
 
-NHshelf 1.4.0 (8) is a native ArkUI reader targeting HarmonyOS 7.0.0.130 on **SCA-AL00** and **MRDI-W10**. Both devices still need physical testing. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
+NHshelf 1.4.0 (8) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 
 Import a CBZ or image ZIP with the plus button under 书架 → 本机. Tap a card to see details or the book icon to resume. Page previews preserve your place until you choose 从此页开始阅读. Completed downloads and imports work offline. Cross-language translation needs a separate local model. The release contains no demo books or GGUF weights.

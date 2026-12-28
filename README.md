@@ -75,10 +75,10 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 | --- | --- | --- |
 | Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
 | iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
-| Android 手机 | [1.2.0 · 下载 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
-| 鸿蒙手机与平板 | [1.4.0（8）· 未签名 HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [机型与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md) |
+| Android手机| [1.2.0 · 下载 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
+| 鸿蒙手机与平板 | [1.4.0（8）· 未签名 HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md) |
 
-鸿蒙版面向 HarmonyOS 7.0.0.130 的 SCA-AL00 和 MRDI-W10。安装前需签名，两款机型均待真机复测。
+鸿蒙版面向 HarmonyOS 7 的手机和 平板。安装前需签名，手机和平板均待真机复测。
 
 应用界面均为简体中文。Android 版支持 Android 14 及以上，首次打开进入空书架。Apple 移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行，首次打开进入离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
 
