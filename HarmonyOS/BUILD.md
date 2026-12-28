@@ -74,7 +74,7 @@ pwsh -NoProfile -File ./tools/Preview.ps1 -View Shelf -Tablet -Dark
 
 第一条离线运行产品逻辑和推荐位置比较。第二条另用 Python 3.9 以上重算 dev、holdout、all 指标。两者默认读取源码包内的 `tests/reference`，也可以用 `-Reference` 指向完整解压的 R2 根目录。GUI 预览需同版 SDK Previewer。预览器用临时工程、合成书目和样本图片，输出写入 `test-output/previews`，不会发布或签名。离线套件不执行 `tests/public.mjs`，后者仅适合获授权的独立匿名查询。
 
-执行 VerifyLaunch 前先在同一工程执行 Release 构建。它读取本次 HAP 的字节码和编译产生的同批资源、模块映射，验证路由进入 Index。命令行 Previewer 不创建完整的 UIAbility 沙箱，在本机停于 `B9-05` 符合预期。请勿把这一项记成设备启动通过。
+执行 VerifyLaunch 前先在同一工程执行 Release 构建。它读取本次 HAP 的字节码和编译产生的同批资源、模块映射，验证路由进入 Index。命令行 Previewer 不创建完整的 UIAbility 沙箱，在本机停于 `B10-05` 符合预期。请勿把这一项记成设备启动通过。
 
 Startup、Recovery、StoreError 使用 `test-output/startup-app` 中的调试副本，传入隔离测试目录，禁用真实网络传输，保留生产页面表和正常的启动调用。StoreError 只在首次访问注入失败，重试应能继续。Discover 等演示页面使用另一份 `test-output/preview-app` 和模拟样本，不验证应用生命周期。
 
@@ -95,7 +95,7 @@ Get-FileHash ./test-output/qa-vision.json, ./tests/preview/qa-vision.json
 
 ## 签名、安装和更新
 
-1. 本版应用 ID 为 `com.nhshelf.reader`，版本 1.4.0，versionCode 9。转交的 HAP 没有签名。请由签名方用与该包名、目标设备和分发方式匹配的有效证书及描述文件处理。无需把私钥或账号发回给开发人员。
+1. 本版应用 ID 为 `com.nhshelf.reader`，版本 1.4.0，versionCode 10。转交的 HAP 没有签名。请由签名方用与该包名、目标设备和分发方式匹配的有效证书及描述文件处理。无需把私钥或账号发回给开发人员。
 2. 签名后由持机人在获授权设备上使用 DevEco Studio 或其已有的受信安装流程安装。调试包需核对设备授权和有效期。实况窗权益需单独确认。先使用测试书库验证，避免覆盖个人资料。
 3. 后续升级保留应用身份、签名体系和用户数据目录，增加 versionCode，先在测试机验证覆盖升级、阅读进度和已下载文件。若提示证书冲突或版本不匹配，先排查签名和版本，不要卸载清库。
 4. 持机人按 [复测说明](docs/RETEST.md) 试启动和断网进入书架。对方签名或重新构建后应单独记下新文件的哈希。本次提供的哈希只用于识别已交付的未签名文件。

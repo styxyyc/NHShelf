@@ -4,7 +4,7 @@
 
 ## 安装前
 
-1. 核对 [Build 9 校验文件](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt)。包名为 `com.nhshelf.reader`，版本号为 1.4.0（9）。
+1. 核对 [Build 10 校验文件](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt)。包名为 `com.nhshelf.reader`，版本号为 1.4.0（10）。
 2. 使用适配设备与分发方式的身份签名。更新现有安装必须沿用兼容的签名身份，保留原数据。若出现签名或版本冲突，先解决冲突，不要卸载清库。
 3. 准备 [三页样书](../tests/reference/QA/Tide-demo.cbz) 与 [百页样书](../tests/reference/QA/Pages-100.cbz)。要验证从 7 升级，请先在旧版测试书库中导入并读至第 68 页，再覆盖安装本版。
 

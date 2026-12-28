@@ -13,7 +13,7 @@ import { common, ConfigurationConstant } from '@kit.AbilityKit'
 import { picker } from '@kit.CoreFileKit'
 import { UIContext } from '@kit.ArkUI'
 import { BookList, Book, Page, ReadingRecord, readRecord, editRecord, inSection, Shelf, ReaderOptions, Preset,
-  SECTIONS, ACCENTS, setMarked, withoutId, clamp, isLocal, readableOffline } from '../core/Models'
+  Follow, SECTIONS, ACCENTS, setMarked, withoutId, clamp, isLocal, readableOffline } from '../core/Models'
 import { ReadingSession, continueAction, markFinished } from '../core/Reading'
 import { LibraryStore } from '../storage/LibraryStore'
 import { MediaCache } from '../storage/MediaCache'
@@ -177,6 +177,7 @@ export class LibraryModel {
   bindShelf(maintenance: boolean = true): void {
     this.sidebar = false
     this.listBook = undefined
+    this.batchBooks = []
     this.sectionQueries.clear()
     this.sectionOrders.clear()
     this.explore.bind()
@@ -259,6 +260,7 @@ export class LibraryModel {
     if (this.screen === 'home') return false
     this.routeToken++
     if (this.screen === 'browse') this.web.leaveFeed()
+    if (this.screen === 'book-lists') this.batchBooks = []
     this.screen = this.backSteps.pop() ?? 'home'
     if (this.screen === 'detail') {
       const book = this.details.pop()
@@ -294,7 +296,35 @@ export class LibraryModel {
   @Trace visibleLists: BookList[] = []
   @Trace listBook: Book | undefined = undefined
 
-  openLists(book?: Book): void {
+  @Trace batchBooks: Book[] = []
+
+  moveTitle(list:BookList,id:string,delta:number): void {
+    const start = list.ids.indexOf(id)
+    if (start < 0 || !this.lists().includes(list)) return
+    const target = clamp(start+Math.round(delta),0,list.ids.length-1)
+    if (target === start) return
+    list.ids.splice(start,1)
+    list.ids.splice(target,0,id)
+    this.persist()
+  }
+
+  addBatch(list:BookList): void {
+    if (!this.lists().includes(list)) return
+    const ids = new Set<string>(list.ids)
+    const before = ids.size
+    for (const b of this.batchBooks) {
+      if (this.shelf.titles[b.id]) ids.add(b.id)
+    }
+    list.ids = Array.from(ids)
+    if (this.persist()) {
+      this.toast('已加入 ' + (ids.size-before) + ' 本，跳过重复作品')
+      this.batchBooks = []
+      this.back()
+    }
+  }
+
+  openLists(book?: Book, batch:Book[] = []): void {
+    this.batchBooks = batch
     this.listBook = book
     this.navigate('book-lists')
   }
@@ -317,6 +347,7 @@ export class LibraryModel {
         editRecord(this.shelf,this.listBook)
         list.ids.push(this.listBook.id)
       }
+      if (this.batchBooks.length) list.ids = this.batchBooks.map(b => b.id)
       this.shelf.bookLists = [list].concat(this.lists())
     }
     return this.persist()
@@ -443,6 +474,35 @@ export class LibraryModel {
     } catch (_) {
       this.toast('进度未能保存，请检查设备空间')
     }
+  }
+
+  followed(tag:number,name:string): boolean {
+    return !!this.shelf.follows?.some(f => f.tag === tag && (tag > 0 || f.name === name))
+  }
+
+  toggleFollow(tag:number,name:string): void {
+    if (this.incognito || !name.trim()) return
+    const follows = this.shelf.follows ?? []
+    if (this.followed(tag,name)) {
+      this.shelf.follows = follows.filter(f => f.tag !== tag || (tag === 0 && f.name !== name))
+    } else {
+      this.shelf.follows = [new Follow(tag,name)].concat(follows)
+    }
+    this.persist(false)
+  }
+
+  nextTitle(book:Book): Book | undefined {
+    const orders = this.lists().filter(l => l.ids.includes(book.id)).map(l => l.ids)
+    if (this.activeTab === 2 && this.section !== 0 && this.section !== 5) orders.push(this.grid.map(b => b.id))
+    for (const order of orders) {
+      const index = order.indexOf(book.id)
+      if (index < 0) continue
+      for (let i=index+1;i<order.length;i++) {
+        const b = this.shelf.titles[order[i]]
+        if (b && !b.missing && !this.record(b).completedRun) return b
+      }
+    }
+    return inSection(this.shelf,2).find(b => b.id !== book.id && !b.missing && !this.record(b).completedRun)
   }
 
   closeReader(): void {

@@ -1,5 +1,5 @@
 import { window } from '@kit.ArkUI'
-import { ReaderOptions, Page, editRecord, clamp, boundPage } from '../core/Models'
+import { Book, ReaderOptions, Page, editRecord, clamp, boundPage } from '../core/Models'
 import { PagePlan, ReadingSession, usePairs, swipeAction, tapAction } from '../core/Reading'
 import { StripGeometry, Transform } from '../core/Geometry'
 import { LibraryModel } from '../state/LibraryModel'
@@ -9,6 +9,45 @@ import { ReaderVision } from '../vision/ReaderVision'
 @ObservedV2
 export class ReadingController {
   @Trace options: ReaderOptions = new ReaderOptions()
+  @Trace nextBook: Book | undefined = undefined
+  private breakTimer: number = -1
+  private elapsed: number = 0
+  private started: number = 0
+
+  private scheduleBreak(active:boolean): void {
+    clearTimeout(this.breakTimer)
+    if (this.started) this.elapsed += Math.max(0,Date.now()-this.started)
+    this.started = 0
+    const minutes = this.options.breakMinutes ?? 0
+    if (!active || !minutes || !this.live || !this.vm.ui) return
+    this.started = Date.now()
+    this.breakTimer = setTimeout(() => {
+      if (this.live && this.vm.reader === this.session) {
+        this.vm.toast('已阅读 ' + minutes + ' 分钟，休息一下眼睛吧')
+        this.elapsed = 0
+        this.started = 0
+        this.scheduleBreak(true)
+      }
+    },Math.max(500,minutes*60000-this.elapsed))
+  }
+
+  private suggestNext(): void {
+    if (this.options.nextPrompt === false || !this.session.writable() || this.session.looking ||
+      !this.vm.record(this.session.book).completedRun) return
+    this.nextBook = this.vm.nextTitle(this.session.book)
+  }
+
+  openNext(): void {
+    const book = this.nextBook
+    if (!book || this.vm.reader !== this.session) return
+    const shelf = this.vm.shelf
+    const route = this.vm.routeToken
+    this.vm.closeReader()
+    setTimeout(() => {
+      if (this.vm.shelf === shelf && this.vm.routeToken === route && !this.vm.reader) this.vm.read(book)
+    },80)
+  }
+
   @Trace current: number = 1
   @Trace plan: PagePlan = new PagePlan([],false,false)
   @Trace preview: boolean = false
@@ -53,6 +92,12 @@ export class ReadingController {
     this.rows.set(vm.pages.length)
     this.reflow()
     this.configureWindow()
+    this.scheduleBreak(true)
+    if (this.vm.ui && this.session.writable() && !this.vm.shelf.settings.gesturesSeen) {
+      this.vm.shelf.settings.gesturesSeen = true
+      this.vm.persist(false)
+      this.vm.toast('轻点中央显示工具栏，双击缩放，长按书页打开菜单')
+    }
   }
 
   private async configureWindow(): Promise<void> {
@@ -65,6 +110,7 @@ export class ReadingController {
 
   finish(): void {
     this.live = false
+    clearTimeout(this.breakTimer)
     this.vision.dispose()
     clearTimeout(this.timer)
     clearTimeout(this.preloadTimer)
@@ -75,6 +121,12 @@ export class ReadingController {
   updateOptions(o: ReaderOptions): void {
     const old = this.options
     this.options = o
+    if (o.nextPrompt === false) this.nextBook = undefined
+    if (old.breakMinutes !== o.breakMinutes) {
+      this.elapsed = 0
+      this.started = 0
+      this.scheduleBreak(true)
+    }
     if (old.keepAwake !== o.keepAwake) this.configureWindow()
     if (old.layout !== o.layout || old.rtl !== o.rtl || old.fitWidth !== o.fitWidth) this.reflow()
     else if (old.preload !== o.preload) this.prefetch(true)
@@ -141,6 +193,7 @@ export class ReadingController {
   }
 
   visibility(active: boolean): void {
+    this.scheduleBreak(active)
     this.vision.visibility(active)
     if (active && this.panel === 'text') this.openText(this.actionPage, this.vision.extractOnly)
   }
@@ -155,7 +208,7 @@ export class ReadingController {
         const p = this.vm.pages[n - 1]
         if (p) this.vm.media.get(this.session.book, p, false, false).catch(() => {})
       }
-    }, 110)
+    }, 65)
   }
 
   confirm(): void {
@@ -168,6 +221,7 @@ export class ReadingController {
   }
 
   jump(target: number): void {
+    this.nextBook = undefined
     const old = this.current
     if (this.session.writable()) this.session.inspect(target)
     else this.session.jump(target)
@@ -177,18 +231,24 @@ export class ReadingController {
 
   step(delta: number): void {
     if (!this.live) return
+    this.nextBook = undefined
     const neighbor = this.plan.neighbor(this.current, delta)
     if (!neighbor) {
       if (delta > 0 && this.session.reachEnd(this.plan)) {
         this.vm.savePosition()
-        this.vm.toast('已读完')
+        this.suggestNext()
+        if (!this.nextBook) this.vm.toast('已读完')
       } else {
-        this.vm.toast(delta > 0 ? '已经是最后一页' : '已经是第一页')
+        if (delta > 0) this.suggestNext()
+        if (!this.nextBook) this.vm.toast(delta > 0 ? '已经是最后一页' : '已经是第一页')
       }
       return
     }
     this.vm.tap('page')
-    if (this.session.travel(neighbor, this.plan)) this.vm.savePosition()
+    if (this.session.travel(neighbor, this.plan)) {
+      this.vm.savePosition()
+      if (delta > 0 && neighbor === this.session.book.count) this.suggestNext()
+    }
     this.refresh(delta > 0)
     if (this.options.layout === 3) this.restoreStrip()
     else if (this.options.turnAnimation) {
@@ -237,6 +297,8 @@ export class ReadingController {
       this.session.fraction = fraction
       if (stop && this.session.save()) this.vm.savePosition()
     }
+    if (last && top > 0) this.suggestNext()
+    else if (n < this.session.book.count) this.nextBook = undefined
     this.syncVision(top)
   }
 

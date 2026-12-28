@@ -4,7 +4,7 @@
 
 <p align="center">从书架打开本地漫画，或在发现页接着读。想先翻几页，点详情里的缩略图就好。</p>
 
-<p align="center"><a href="../README.md">全部平台</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9">1.4.0（9）发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10">1.4.0（10）发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
@@ -14,11 +14,11 @@
 
 ## 设备与安装
 
-版本 **1.4.0 Build 9** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
+版本 **1.4.0 Build 10** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
 
 面向 HarmonyOS 7 手机和平板。已完成 SDK 布局预览，待签名后真机复测。
 
-**安装前需要签名。** 下载后先核对 [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt)，再使用与包名、目标设备及分发方式相符的证书和描述文件签名。覆盖升级前备份书库，单独保存恢复码，沿用原签名身份。遇到签名冲突请保留原安装和数据，先检查签名与版本号。详见[签名、安装和更新](BUILD.md#签名安装和更新)。
+**安装前需要签名。** 下载后先核对 [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt)，再使用与包名、目标设备及分发方式相符的证书和描述文件签名。覆盖升级前备份书库，单独保存恢复码，沿用原签名身份。遇到签名冲突请保留原安装和数据，先检查签名与版本号。详见[签名、安装和更新](BUILD.md#签名安装和更新)。
 
 ## 从哪儿开始读
 
@@ -35,11 +35,10 @@
 
 ## 本版改动
 
-
-- 在翻页模式点缩略图、拖进度或输入页码，可以返回跳转前的位置。确认继续或翻页后更新进度。详情页点“预览”标题可以选页试读。
-- 单指下滑退出翻页阅读，放大时保留拖动操作。可在阅读设置中开启双指退出。
-- 长按继续阅读卡片可以固定或隐藏。长按书封可以整理书单或恢复隐藏的作品。书架支持横滑切换，各分区在本次使用期间分别记住搜索和排序。
-- 从书架排序菜单进入“我的书单”。删除书单保留作品。等待中的任务可以优先下载，正在下载的任务不受影响。
+- 在阅读设置中开启自动裁边或智能夜间显示。黑白页反色，彩页使用暖纸色。裁边保留安全余量，仅用于分页原图。条漫、嵌字和导出保留原构图。
+- 翻到末页后可点“下一本”，优先按包含当前作品的书单顺序，其次参考书架及待读。支持关闭提示。新增首次阅读手势提示和 20、30、60 分钟休息提醒。
+- 书架 → 排序 → 多选作品，可以全选筛选结果，批量加入待读或书单。展开书单后拖动作品右侧手柄调整顺序。
+- 搜索时提供最近用过的关键词和已加载目录中的书名与标签。可以关注作者、标签与搜索组合。发现页对已加载目录中匹配的作者或标签标记新作。没有后台推送，无痕模式隐藏建议和关注。
 
 完整记录见[更新日志](CHANGELOG.md)。
 
@@ -66,8 +65,8 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 
 **Adults only (18+ or the higher local minimum age).** The online catalog may contain adult content. The app interface is in Simplified Chinese.
 
-[All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
+[All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
 
-NHshelf 1.4.0 (9) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
+NHshelf 1.4.0 (10) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 
 Import a CBZ or image ZIP with the plus button under 书架 → 本机. Tap a card to see details or the book icon to resume. Page previews preserve your place until you choose 从此页开始阅读. Completed downloads and imports work offline. Cross-language translation needs a separate local model. The release contains no demo books or GGUF weights.

@@ -7,7 +7,7 @@ import { ExplorePage, SeedPage } from './ExplorePage'
 import { Note, INK, BASE, CARD, SOFT, MUTED, LINE, glass } from '../ui/Elements'
 import { DetailPage } from './DetailPage'
 import { ListsPage } from './ListsPage'
-import { ShelfPage } from './ShelfPage'
+import { BatchPage, ShelfPage } from './ShelfPage'
 import { LibraryModel } from '../state/LibraryModel'
 import { life, Life, Step, diagnostic } from '../state/Lifecycle'
 
@@ -269,13 +269,16 @@ struct MainShell {
       } else {
         this.shell()
         if (this.vm.screen === 'detail') {
-          DetailPage({vm:this.vm})
+          DetailPage({vm:this.vm}).transition(TransitionEffect.OPACITY.combine(
+            TransitionEffect.translate({y:12})).animation({duration:175,curve:Curve.EaseOut}))
         } else if (this.vm.screen === 'browse') {
           Discovery({vm:this.vm,stream:this.vm.web.browse,home:false})
         } else if (this.vm.screen === 'tags') {
           DirectoryPage({vm:this.vm,directory:this.vm.web.tags})
         } else if (this.vm.screen === 'explore-seed') {
           SeedPage({vm:this.vm})
+        } else if (this.vm.screen === 'batch') {
+          BatchPage({vm:this.vm})
         } else if (this.vm.screen === 'book-lists') {
           ListsPage({vm:this.vm})
         } else if (this.vm.screen === 'accounts') {

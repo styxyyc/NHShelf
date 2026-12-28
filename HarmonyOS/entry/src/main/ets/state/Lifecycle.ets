@@ -35,7 +35,7 @@ export function diagnostic(step: Step, error?: Error): string {
   } else if (error instanceof TypeError) part = '-TYPE'
   else if (error instanceof RangeError) part = '-RANGE'
   else if (error instanceof ReferenceError) part = '-REF'
-  const result = 'B9-' + step + part
+  const result = 'B10-' + step + part
   log(result, true)
   return result
 }
@@ -71,13 +71,13 @@ export class Life {
     this.path = ''
     this.writing = false
     this.ready = false
-    log('B9-create-X' + this.exit)
+    log('B10-create-X' + this.exit)
   }
 
   // 仅在应用缓存写 2 位阶段编号。不能写入时也允许正常启动。
   begin(cache: string): void {
     this.stopTimer()
-    this.path = cache ? cache + '/nhshelf-boot-9.step' : ''
+    this.path = cache ? cache + '/nhshelf-boot-10.step' : ''
     let previous = ''
     if (this.path) {
       try {
@@ -89,9 +89,9 @@ export class Life {
     }
     // 正常结束、升级和用户主动停止不判为启动中断。
     if (previous && this.exit !== 2 && this.exit !== 8 && this.exit !== 9) {
-      this.report = 'B9-' + previous + '-X' + this.exit
+      this.report = 'B10-' + previous + '-X' + this.exit
     } else if (!previous && (this.exit === 3 || this.exit === 4 || this.exit === 5)) {
-      this.report = 'B9-X' + this.exit
+      this.report = 'B10-X' + this.exit
     }
     this.exit = 0
     this.writing = true
@@ -102,7 +102,7 @@ export class Life {
 
   mark(step: Step): void {
     if (!this.writing) return
-    log('B9-' + step)
+    log('B10-' + step)
     if (!this.path) return
     try {
       const file = fs.openSync(this.path, fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC)

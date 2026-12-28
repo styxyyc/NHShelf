@@ -145,6 +145,15 @@ export struct ReaderSettings {
               (i:number) => this.apply((o: ReaderOptions) => { o.rtl = i === 1 }))
             this.toggle('适应宽度', this.options.fitWidth, (v:boolean) => this.apply((o: ReaderOptions) => { o.fitWidth = v }))
           }
+          if (this.options.layout !== 3) {
+            this.toggle('自动裁去空边',!!this.options.cropEdges,(v:boolean) => this.apply((o:ReaderOptions) => { o.cropEdges = v }))
+          }
+          this.choice('夜间显示',['原色','智能','反色','暖纸'],this.options.nightPage ?? 0,
+            (i:number) => this.apply((o:ReaderOptions) => { o.nightPage = i }))
+          Text('智能模式下黑白页反色，彩页使用暖纸。裁边仅用于分页原图，保存和分享保留原图。').fontColor(MUTED).fontSize(12)
+          this.toggle('读完提示下一本',this.options.nextPrompt !== false,(v:boolean) => this.apply((o:ReaderOptions) => { o.nextPrompt = v }))
+          this.choice('休息提醒',['关闭','20 分','30 分','60 分'],Math.max(0,[0,20,30,60].indexOf(this.options.breakMinutes ?? 0)),
+            (i:number) => this.apply((o:ReaderOptions) => { o.breakMinutes = [0,20,30,60][i] }))
           this.choice('背景', ['墨黑','纸白','暖灰'],this.options.tone,
             (i: number) => this.apply((o: ReaderOptions) => { o.tone = i }))
           this.choice('向前、向后预加载', ['关闭','1 页','2 页','3 页'],this.options.preload,

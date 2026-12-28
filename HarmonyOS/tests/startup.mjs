@@ -9,7 +9,7 @@ const {life,Life,Step,diagnostic}=await import('../entry/src/main/ets/state/Life
 const {LibraryModel}=await import('../entry/src/main/ets/state/LibraryModel.ets')
 const {listenFault,faultSummary}=await import('../entry/src/main/ets/state/CrashEvent.ets')
 const {Shelf,Book,Page,editRecord}=await import('../entry/src/main/ets/core/Models.ets')
-const base='/data/files/library',dir=base+'/guest',path=dir+'/shelf.json',mark='/data/cache/nhshelf-boot-9.step'
+const base='/data/files/library',dir=base+'/guest',path=dir+'/shelf.json',mark='/data/cache/nhshelf-boot-10.step'
 const ctx={filesDir:'/data/files',cacheDir:'/data/cache',getApplicationContext(){return{setColorMode(){calls.push('theme')}}}}
 const ui={getHostContext(){return ctx},getPromptAction(){return{showToast(){calls.push('toast')}}}}
 let count=0
@@ -24,7 +24,7 @@ async function test(label,fn){
   try {
     await fn()
     a.equal(handles.size,0)
-    for(const n of notes)a.match(n,/^B9-(?:create-X\d+|X\d+|\d\d(?:-X\d+|-E-?\d+|-TYPE|-RANGE|-REF)?)$/)
+    for(const n of notes)a.match(n,/^B10-(?:create-X\d+|X\d+|\d\d(?:-X\d+|-E-?\d+|-TYPE|-RANGE|-REF)?)$/)
     console.log('PASS',++count,label)
   }finally{life().detached()}
 }
@@ -66,7 +66,7 @@ await test('页面同步抛错和异步拒绝均执行独立恢复加载',async(
     }))
     await wait(1)
     a.deepEqual(seen,['pages/Launch','pages/Recovery'])
-    a.equal(life().report,'B9-01-E1300002')
+    a.equal(life().report,'B10-01-E1300002')
     e.onWindowStageDestroy()
   }
 })
@@ -80,7 +80,7 @@ await test('两次窗口失败仍提供脱敏提示，重试次数有界',async(
   const e=ability();let times=0
   e.onWindowStageCreate(stage(async()=>{times++;throw new TypeError('not public')}))
   await wait(1);a.equal(times,2);a.deepEqual(calls,['toast'])
-  a.ok(notes.includes('B9-02-TYPE'))
+  a.ok(notes.includes('B10-02-TYPE'))
 })
 await test('热启动通知转发、重复前后台和损坏的 Want 均可处理',()=>{
   const e=ability(),states=[]
@@ -95,7 +95,7 @@ await test('异常退出后可定位上一次未完成的启动阶段，重试�
   for (const code of [0,3,4,5,10]) {
     const before=new Life();before.create(0);before.begin(ctx.cacheDir);before.mark(Step.Web)
     const after=new Life();after.create(code);after.begin(ctx.cacheDir)
-    a.equal(after.report,'B9-09-X'+code)
+    a.equal(after.report,'B10-09-X'+code)
     after.attempt(true);a.ok(after.localStart);a.equal(after.report,'')
     after.settled();a.equal(fileIo.readTextSync(mark),'12')
     after.visible(false);a.equal(nodes.has(mark),false)
@@ -107,7 +107,7 @@ await test('正常退出、升级和用户主动停止不会误触发恢复页',
     a.equal(life().report,'');a.equal(fileIo.readTextSync(mark),'01')
     life().clear()
   }
-  life().create(4);life().begin('');a.equal(life().report,'B9-X4')
+  life().create(4);life().begin('');a.equal(life().report,'B10-X4')
 })
 await test('无效标记和缓存目录不可写均不影响主流程',()=>{
   seed(mark,'private-data');life().begin(ctx.cacheDir)
@@ -123,7 +123,7 @@ await test('无效标记和缓存目录不可写均不影响主流程',()=>{
 await test('无上下文、空目录、getHostContext 抛错均可重试，失败时禁止写书库',()=>{
   for(const bad of [()=>undefined,()=>({filesDir:'',cacheDir:''}),()=>{throw Error('file:///personal')}]) {
     const vm=new LibraryModel();vm.start({getHostContext:bad})
-    a.equal(vm.booted,false);a.match(vm.failed,/B9-05/);a.doesNotMatch(vm.failed,/personal/)
+    a.equal(vm.booted,false);a.match(vm.failed,/B10-05/);a.doesNotMatch(vm.failed,/personal/)
     vm.background();a.equal(nodes.has(path),false)
     vm.start(ui);a.equal(vm.booted,true);a.equal(vm.failed,'')
   }
@@ -132,7 +132,7 @@ await test('已有账号索引或书库损坏时不会覆盖旧文件，退出�
   for(const file of [base+'/accounts.json',path]){
     seed(file,'{broken')
     const vm=new LibraryModel();vm.start(ui)
-    a.equal(vm.booted,false);a.match(vm.failed,/B9-06/)
+    a.equal(vm.booted,false);a.match(vm.failed,/B10-06/)
     vm.background();vm.foreground()
     a.equal(fileIo.readTextSync(file),'{broken')
     a.equal(nodes.has(file+'.next'),false)
@@ -155,7 +155,7 @@ await test('书库绑定与本机目录准备异常都不可提前通过启动�
     const target=local?vm.web:vm,key=local?'prepareLocal':'bindShelf',original=target[key]
     target[key]=()=>{a.equal(vm.booted,false);throw new TypeError('token file:///abc')}
     vm.start(ui)
-    a.equal(vm.booted,false);a.match(vm.failed,/B9-07-TYPE/);a.doesNotMatch(vm.failed,/token/)
+    a.equal(vm.booted,false);a.match(vm.failed,/B10-07-TYPE/);a.doesNotMatch(vm.failed,/token/)
     vm.background();a.equal(nodes.has(path),false)
     target[key]=original;vm.start(ui)
     a.equal(vm.booted,true);a.equal(vm.failed,'')
@@ -197,7 +197,7 @@ await test('可选服务失败、恢复票据异常和触感服务不可用均�
   a.equal(fileIo.readTextSync(mark),'12')
   a.ok(!calls.includes('vibrate')&&!calls.includes('icons'))
   vm.device.initialize();a.equal(vm.device.haptic,false)
-  a.ok(notes.includes('B9-09'));a.ok(notes.includes('B9-11'));a.ok(notes.includes('B9-10'))
+  a.ok(notes.includes('B10-09'));a.ok(notes.includes('B10-11'));a.ok(notes.includes('B10-10'))
 })
 await test('启动途中进入后台或销毁，不在失效页面启动服务，重新前台只执行一次',async()=>{
   const vm=new LibraryModel()
@@ -231,7 +231,7 @@ await test('仅保留系统错误号、来源白名单和行号，不输出书�
   a.equal(faultSummary({...raw,bundle_name:'different'},now),'')
   a.equal(faultSummary(raw,now+86400001),'')
   a.equal(faultSummary({...raw,time:now+7},now),'')
-  a.equal(diagnostic(Step.Context,{code:'PRIVATE',message:'PRIVATE'}),'B9-05')
+  a.equal(diagnostic(Step.Context,{code:'PRIVATE',message:'PRIVATE'}),'B10-05')
   const result=[],stop=listenFault(s=>result.push(s))
   const item=params=>({params})
   const savedWatcher=watcher
@@ -268,7 +268,7 @@ await test('应用目录权限错误不会伪装成首次启动或覆盖账号�
     const vm=new LibraryModel()
     try {
       vm.start(ui)
-      a.equal(vm.booted,false,name);a.match(vm.failed,/B9-06/)
+      a.equal(vm.booted,false,name);a.match(vm.failed,/B10-06/)
       vm.background()
       a.equal(fileIo.readTextSync(path),before);a.ok(nodes.has(name))
     }finally{fileIo.accessSync=access}
@@ -283,7 +283,7 @@ await test('读主快照时遇到临时 I/O 错误，不用较旧的备份覆盖
   fileIo.readTextSync=p=>{if(p===path)throw Object.assign(Error('I/O error'),{code:13900005});return original(p)}
   const vm=new LibraryModel()
   try {
-    vm.start(ui);a.equal(vm.booted,false);a.match(vm.failed,/B9-06-E13900005/)
+    vm.start(ui);a.equal(vm.booted,false);a.match(vm.failed,/B10-06-E13900005/)
     vm.background()
   }finally{fileIo.readTextSync=original}
   vm.start(ui);a.equal(vm.shelf.records['local-77'].page,6)
@@ -335,7 +335,7 @@ await test('后台通知组件抛错不应丢失正式阅读进度',()=>{
   vm.background()
   const boot=new LibraryModel();boot.start(ui)
   a.equal(boot.shelf.records[b.id].page,6)
-  a.ok(notes.includes('B9-08-TYPE'))
+  a.ok(notes.includes('B10-08-TYPE'))
 })
 await test('首屏加载清单包含全部跳转目的地且首个页面不直接依赖阅读和联网模块',()=>{
   const src=p=>readFileSync('entry/src/main/'+p,'utf8')

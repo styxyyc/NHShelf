@@ -47,7 +47,7 @@ def audit(path):
         manifest = json.loads(z.read('module.json'))
         app, module = manifest['app'], manifest['module']
         require(app['buildMode'] == 'release' and app['debug'] is False, 'debug build')
-        require(app['bundleName'] == 'com.nhshelf.reader' and app['versionCode'] == 9 and
+        require(app['bundleName'] == 'com.nhshelf.reader' and app['versionCode'] == 10 and
                 app['versionName'] == '1.4.0' and app['compileSdkType'] == 'HarmonyOS', 'identity')
         require(app['minAPIVersion'] == app['targetAPIVersion'] == 260000026, 'unexpected SDK')
         require(module['type'] == 'entry' and module['mainElement'] == 'EntryAbility', 'entry')
@@ -67,7 +67,7 @@ def audit(path):
         code = z.read('ets/modules.abc')
         require(code.startswith(b'PANDA') and all(x in code for x in
                 (b'nhentai.net',b'/api/v2/',b'reading.log',b'BackupPage',b'ProgressCard',b'ProgressLock',
-                 b'pages/Launch',b'pages/Recovery',b'pages/Index',b'NHBoot',b'nhshelf-boot-9.step',b'CrashEvent',
+                 b'pages/Launch',b'pages/Recovery',b'pages/Index',b'NHBoot',b'nhshelf-boot-10.step',b'CrashEvent',
                  b'libnhocr.so',b'libnhshelf.so',b'NativeRuntime',b'CoreOCR',b'LocalOCR',b'LetteringView',
                  b'Index-Translate-2B',b'044b313d29342bd3b2c77cbb64023ca0d209bd9b3247763f9d162767ef2d746a')), 'bytecode')
         for marker in ['潮汐来信','Tide-demo','local-demo-','Pages-100','loadSample','shelf_atlas',

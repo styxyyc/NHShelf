@@ -84,6 +84,10 @@ export class ReaderOptions {
   tone: number = 0 // 黑、纸白、暖灰
   fitWidth: boolean = false
   preload: number = 2
+  cropEdges?: boolean
+  nightPage?: number
+  nextPrompt?: boolean
+  breakMinutes?: number
   dim: number = 0
   tapRatio: number = 0.3
   rail: boolean = true
@@ -139,6 +143,7 @@ export class Preferences {
   history: boolean = true
   rememberSearch: boolean = true
   learn: boolean = true
+  gesturesSeen?: boolean
   tagsExpanded: boolean = false
   showLanguages: boolean = true
   showMetadata: boolean = true
@@ -249,7 +254,18 @@ export class BookList {
   constructor(name: string) { this.name = name }
 }
 
+export class Follow {
+  tag: number
+  name: string
+  seen: number = Date.now()
+  constructor(tag:number,name:string) {
+    this.tag = tag
+    this.name = name
+  }
+}
+
 export class Shelf {
+  follows?: Follow[]
   bookLists?: BookList[]
   schema: number = 1
   revision: number = 0

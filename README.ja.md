@@ -18,7 +18,7 @@
   <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="iOS / iPadOS 27 以降の未署名 IPA"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14 以降のテスト版 APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 の未署名 HAP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 の未署名 HAP"></a>
 </p>
 <p align="center">Windows x64 · インストーラー（EXE）またはポータブル版（ZIP）<br>iOS / iPadOS 27 以降 · 未署名の IPA。ご自身で再署名してからサイドロードしてください。<br>Android 14 以降 · テスト版 APK。Android 11～13 用は下の表からダウンロードできます。<br>HarmonyOS 7 · 未署名の HAP。インストール前に署名が必要です。</p>
 
@@ -34,7 +34,7 @@
 | **Android 14+** | [1.3.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) | [テスト版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-SHA256SUMS.txt) |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧テスト版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
 | **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [未署名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [ガイド](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
-| **HarmonyOS 7 ARM64** | [1.4.0 (9)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [未署名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) | [ガイド](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) |
+| **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [未署名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [ガイド](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
 
 Android 版はどちらもテスト版です。HarmonyOS 版はスマートフォンとタブレットで同じ HAP を使用します。両方とも実機での再検証はまだ完了していません。
 

@@ -91,7 +91,9 @@ struct ReaderContent {
   single(n: number, strip: boolean) {
     if (this.vm.pages[n - 1]) {
       Stack() {
-        Picture({vm:this.vm,book:this.c.session.book,page:this.vm.pages[n - 1],thumb:false,full:true,mode:ImageFit.Contain})
+        Picture({vm:this.vm,book:this.c.session.book,page:this.vm.pages[n - 1],thumb:false,full:true,mode:ImageFit.Contain,
+          night:this.c.vision.original ? 0 : this.c.options.nightPage ?? 0,
+          crop:!strip && !!this.c.options.cropEdges && !this.c.vision.original && !this.c.vision.item(n)?.replies.size})
         if (this.c.options.showLettering !== false && !this.c.vision.original && this.c.vision.item(n)?.replies.size) {
           LetteringView({page:this.c.vision.item(n)!})
         }
@@ -527,12 +529,21 @@ struct ReaderContent {
         Row().width('100%').height('100%').backgroundColor(Color.Black).opacity(this.c.options.dim)
           .hitTestBehavior(HitTestMode.None)
       }
-      if (this.c.tools || this.c.preview || this.c.lastJump || this.c.options.counter) {
+      if (this.c.nextBook || this.c.tools || this.c.preview || this.c.lastJump || this.c.options.counter) {
         Column() {
           if (this.c.tools) {
             this.topTools()
           }
           Blank().hitTestBehavior(HitTestMode.None)
+          if (this.c.nextBook && !this.c.lastJump && !this.c.preview) {
+            Row({space:10}) {
+              Text('下一本 · ' + this.c.nextBook.title).maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+                .layoutWeight(1).fontSize(15).fontColor(Color.White).height(44).onClick(() => this.c.openNext())
+              IconButton({icon:$r('sys.symbol.xmark'),label:'收起下一本',color:Color.White,bg:Color.Transparent,
+                diameter:36,action:() => { this.c.nextBook = undefined }})
+            }.width('88%').constraintSize({maxWidth:420}).padding({left:18,right:6}).borderRadius(24)
+              .backgroundColor('#DE242427').margin({bottom:16})
+          }
           if (this.c.lastJump) {
             Row({space:8}) {
               Button('回到第 ' + this.c.lastJump + ' 页').fontSize(14).height(42)

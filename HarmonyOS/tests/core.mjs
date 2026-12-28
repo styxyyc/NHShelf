@@ -202,4 +202,22 @@ test('一千页条漫旋转、页内锚点与双指缩放边界',()=>{
  assert.equal(v.zoom(10,5,20,400,800,800).scale,5)
  assert.deepEqual(v.zoom(1,0,800,400,800,800),start)
 })
+import { measurePage } from '../entry/src/main/ets/core/PageTone.ets'
+test('Conservative crop, letterboxing, edge ink and night classification',()=>{
+ for(const bg of [0,255]){
+   const pixels=new Uint8Array(100*100*4)
+   for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+     const i=(y*100+x)*4
+     pixels.fill(x<10||y<10||x>=90||y>=90?bg:255-bg,i,i+3);pixels[i+3]=255
+   }
+   const tone=measurePage(pixels,100,100)
+   assert.equal(tone.color,false);assert.equal(tone.horizontal,.08)
+   assert.ok(tone.zoom(50,100)>1.18 && tone.zoom(50,100)<1.2)
+   pixels[20000]=127
+   assert.equal(measurePage(pixels,100,100).zoom(100,100),1)
+   for(let i=0;i<500;i+=4){pixels[i]=255;pixels[i+1]=0}
+   assert.ok(measurePage(pixels,100,100).color)
+ }
+ assert.equal(measurePage(new Uint8Array(0),0,0).zoom(0,0),1)
+})
 console.log('Total',n,'passed. Production ArkTS core on Node',process.version)

@@ -8,6 +8,8 @@ export struct ListsPage {
   @Require @Param vm: LibraryModel
   @Local draft: string = ''
   @Local renaming: string = ''
+  @Local moving: string = ''
+  @Local distance: number = 0
   @Local expanded: string = ''
 
   private async remove(list: BookList): Promise<void> {
@@ -52,14 +54,25 @@ export struct ListsPage {
         Stack() { Picture({vm:this.vm,book:book}) }.width(46).height(64).borderRadius(6).clip(true)
         Text(book.title).layoutWeight(1).fontColor(INK).fontSize(15).maxLines(2)
       }.layoutWeight(1).onClick(() => this.vm.detail(book))
+      SymbolGlyph($r('sys.symbol.list_bullet')).fontSize(18).fontColor([MUTED]).width(40).height(46)
+        .accessibilityText('上下拖动调整顺序').priorityGesture(PanGesture({direction:PanDirection.Vertical,distance:5})
+          .onActionStart(() => { this.moving = book.id; this.distance = 0 })
+          .onActionUpdate((event:GestureEvent) => { this.distance = event.offsetY })
+          .onActionCancel(() => { this.moving = ''; this.distance = 0 })
+          .onActionEnd((event:GestureEvent) => {
+            this.moving = ''
+            this.distance = 0
+            this.vm.moveTitle(list,book.id,event.offsetY/76)
+          }))
       Button('移出').fontSize(13).backgroundColor(SOFT).fontColor(MUTED)
         .onClick(() => this.vm.changeList(list,book))
-    }.width('100%')
+    }.width('100%').translate({y:this.moving === book.id ? this.distance : 0})
+      .backgroundColor(this.moving === book.id ? SOFT : CARD).borderRadius(10).zIndex(this.moving === book.id ? 2 : 0)
   }
 
   build() {
     Column() {
-      BarTitle({vm:this.vm,title:this.vm.listBook ? '加入或移出书单' : '我的书单',back:true})
+      BarTitle({vm:this.vm,title:this.vm.batchBooks.length ? '加入书单 · ' + this.vm.batchBooks.length + ' 本' : this.vm.listBook ? '加入或移出书单' : '我的书单',back:true})
       if (this.vm.listBook) {
         Text(this.vm.listBook.title).fontSize(15).fontColor(MUTED).maxLines(2).margin({bottom:10})
       }
@@ -69,6 +82,7 @@ export struct ListsPage {
         Button(this.renaming ? '保存' : '新建').backgroundColor(this.vm.primaryFill).fontColor(Color.White)
           .enabled(this.draft.trim().length > 0).onClick(() => {
             if (this.vm.nameList(this.draft,this.renaming)) {
+              if (this.vm.batchBooks.length) { this.vm.back(); return }
               this.expanded = this.draft.trim()
               this.draft = ''
               this.renaming = ''
@@ -95,7 +109,8 @@ export struct ListsPage {
                     .fontColor([MUTED]).fontSize(15)
                 }
               }.height(44).width('100%').onClick(() => {
-                if (this.vm.listBook) this.vm.changeList(list,this.vm.listBook)
+                if (this.vm.batchBooks.length) this.vm.addBatch(list)
+                else if (this.vm.listBook) this.vm.changeList(list,this.vm.listBook)
                 else this.expanded = this.expanded === list.name ? '' : list.name
               })
               if (!this.vm.listBook && this.expanded === list.name) { this.entries(list) }

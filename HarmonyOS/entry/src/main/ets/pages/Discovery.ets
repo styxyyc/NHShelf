@@ -1,6 +1,6 @@
 import { LibraryModel } from '../state/LibraryModel'
 import { FeedState, TagState } from '../state/FeedState'
-import { Book, Tag, CHART_LABELS, TAG_TITLES, TAG_TYPES } from '../core/Models'
+import { Follow, Book, Tag, CHART_LABELS, TAG_TITLES, TAG_TYPES } from '../core/Models'
 import { Feed } from '../net/Catalog'
 import { Picture, IconButton, Chip, SectionTitle, BarTitle, Note, INK, CARD, MUTED, SOFT, BASE, LINE, glass } from '../ui/Elements'
 import { BookGrid, ContinueStrip } from '../ui/BookViews'
@@ -16,9 +16,58 @@ export struct Discovery {
   @Param home: boolean = true
   @Local query: string = ''
   @Local pulling: boolean = false
+  @Local hints: string[] = []
+
+  private suggest(text:string): void {
+    this.query = text
+    const q = text.trim().toLowerCase()
+    const matches = new Set<string>()
+    if (q && !this.vm.incognito) {
+      const shelf = this.vm.shelf
+      if (shelf.settings.rememberSearch) {
+        for (const term of shelf.searches) {
+          if (term.toLowerCase().includes(q) && term !== text) matches.add(term)
+        }
+      }
+      if (/^[1-9][0-9]{0,10}$/.test(q)) matches.add('#'+q)
+      for (const b of this.vm.web.latest.items.slice(0,100)) {
+        if (matches.size >= 6) break
+        if (b.title.toLowerCase().includes(q) && b.title.length <= 512) matches.add(b.title)
+        for (const tag of b.tags) {
+          if (tag.name.toLowerCase().includes(q)) matches.add(tag.type + ':"' + tag.name + '"')
+        }
+      }
+    }
+    this.hints = Array.from(matches).slice(0,6)
+  }
+
+  private submit(text:string): void {
+    this.hints = []
+    this.query = text
+    this.vm.web.search(text)
+  }
+
+  private hasNew(f:Follow): boolean {
+    return f.tag > 0 && this.stream.items.some(b => b.upload > f.seen && b.tagIds.includes(f.tag))
+  }
+
+  private visit(f:Follow): void {
+    if (f.tag) this.vm.web.openFeed(new Feed('tagged','',f.tag,0,f.name))
+    else this.vm.web.openFeed(new Feed('search',f.name))
+  }
 
   aboutToAppear(): void {
     this.query = this.stream.feed.query
+  }
+
+  @Monitor('stream.items')
+  markSeen(): void {
+    if (this.home || this.vm.incognito || !this.stream.items.length || this.stream.feed.kind !== 'tagged') return
+    const f = this.vm.shelf.follows?.find(item => item.tag === this.stream.feed.tag)
+    if (f) {
+      const latest = this.stream.items.reduce((t:number,b:Book) => Math.max(t,b.upload),f.seen)
+      if (latest > f.seen) { f.seen = latest; this.vm.persist(false) }
+    }
   }
 
   @Monitor('stream.feed')
@@ -184,6 +233,18 @@ export struct Discovery {
     Column() {
       if (this.home) {
         ContinueStrip({vm:this.vm})
+        if (!this.vm.incognito && this.vm.shelf.follows?.length) {
+          Scroll() {
+            Row({space:8}) {
+              Text('关注').fontSize(14).fontWeight(FontWeight.Bold).fontColor(MUTED)
+              ForEach(this.vm.shelf.follows ?? [],(f:Follow) => {
+                Chip({text:(this.hasNew(f) ? '新 · ' : '') + f.name.slice(0,26),active:this.hasNew(f),
+                  color:this.vm.accent, action:() => this.visit(f)})
+              },(f:Follow) => f.tag + '-' + f.name + '-' + this.stream.version + '-' + f.seen)
+            }
+          }.width('100%').align(Alignment.Start).scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off).margin({bottom:10})
+        }
         Row({space:12}) {
           Row({space:2}) {
             this.segment('latest','最新上架')
@@ -253,11 +314,30 @@ export struct Discovery {
       if (!this.home && this.stream.feed.kind === 'search') {
         Row({space: 6}) {
           Search({value:this.query,placeholder:'作品、标签或 #编号'}).layoutWeight(1).backgroundColor(SOFT).height(44)
-            .maxLength(512).onChange((text:string) => { this.query = text })
-            .onSubmit((text:string) => this.vm.web.search(text))
+            .maxLength(512).onChange((text:string) => this.suggest(text))
+            .onSubmit((text:string) => this.submit(text))
           Button('搜索').fontSize(15).backgroundColor(this.vm.accent).fontColor(Color.White).height(42)
-            .onClick(() => this.vm.web.search(this.query))
+            .onClick(() => this.submit(this.query))
         }.width('100%').padding({left:16,right:16,bottom:12})
+      }
+      if (this.hints.length && !this.vm.incognito && this.stream.feed.kind === 'search') {
+        Scroll() {
+          Row({space:8}) {
+            ForEach(this.hints,(s:string) => {
+              Chip({text:s.slice(0,36),action:() => this.submit(s)})
+            },(s:string) => s)
+          }.padding({left:16,right:16})
+        }.width('100%').align(Alignment.Start).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).margin({bottom:10})
+      }
+      if (!this.vm.incognito && (this.stream.feed.kind === 'tagged' ||
+        (this.stream.feed.kind === 'search' && this.stream.feed.query.length > 0))) {
+        Row() {
+          Text(this.stream.feed.kind === 'tagged' ? '作者与标签' : '搜索组合').fontSize(13).fontColor(MUTED)
+          Blank()
+          Button(this.vm.followed(this.stream.feed.tag,this.stream.feed.name || this.stream.feed.query) ? '取消关注' : '＋ 关注')
+            .height(34).fontSize(14).backgroundColor(SOFT).fontColor(this.vm.accent)
+            .onClick(() => this.vm.toggleFollow(this.stream.feed.tag,this.stream.feed.name || this.stream.feed.query))
+        }.width('100%').padding({left:18,right:16,bottom:8})
       }
       Refresh({refreshing:!!this.pulling}) {
         BookGrid({vm:this.vm,items:this.stream.items,list:this.vm.shelf.settings.list,

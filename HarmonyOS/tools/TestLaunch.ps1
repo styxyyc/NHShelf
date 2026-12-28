@@ -22,12 +22,12 @@ Invoke-LaunchScene -Name RetryShelf8 -Page Launch -Width 824 -Color dark -Action
 $summary=foreach($name in @('LaunchBytecode','Startup-phone-light','PhoneLocal8','PhoneRetry8','PhoneOffline8','RetryShelf8','PadDark8','PadRecovery8')){
   $data=[IO.File]::ReadAllText((Join-Path $ProjectRoot "test-output/previews/$name.log"))
   # Previewer 的并发日志会把下一行的时间拼到阶段码后面。阶段码固定两位。
-  $codes=([regex]::Matches($data,'B9-(?:0[1-9]|1[0-2])(?:-TYPE|-REF|-RANGE)?') | ForEach-Object { $_.Value }) -join ' '
+  $codes=([regex]::Matches($data,'B10-(?:0[1-9]|1[0-2])(?:-TYPE|-REF|-RANGE)?') | ForEach-Object { $_.Value }) -join ' '
   $errors=([regex]::Matches($data,'Error message:')).Count
   if ($errors) {throw "$name runtime error"}
-  if ($name -notin @('LaunchBytecode','PadRecovery8') -and $codes -notmatch 'B9-08.*B9-12') {throw "$name missing Home or Ready"}
-  if ($name -eq 'PhoneLocal8' -and $codes -match 'B9-(09|11)') {throw 'Local start launched network or resume'}
-  if ($name -eq 'RetryShelf8' -and $codes -notmatch 'B9-06.*B9-03.*B9-06.*B9-08') {throw 'Missing second attempt'}
+  if ($name -notin @('LaunchBytecode','PadRecovery8') -and $codes -notmatch 'B10-08.*B10-12') {throw "$name missing Home or Ready"}
+  if ($name -eq 'PhoneLocal8' -and $codes -match 'B10-(09|11)') {throw 'Local start launched network or resume'}
+  if ($name -eq 'RetryShelf8' -and $codes -notmatch 'B10-06.*B10-03.*B10-06.*B10-08') {throw 'Missing second attempt'}
   "$name    SDK 'Error message' records = $errors    $codes"
 }
 $summary|Set-Content -Encoding utf8 test-output/boot-traces.txt

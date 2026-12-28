@@ -18,7 +18,7 @@
   <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.1/NHShelf-Android-1.3.1-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
 </p>
 <p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 14+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
 
@@ -32,7 +32,7 @@ Each platform has its own version numbers. Select a version for release notes. A
 | **Android 14+** | [1.3.1](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.1) | [Debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.1/NHShelf-Android-1.3.1-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.1/NHShelf-Android-1.3.1-SHA256SUMS.txt) |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [Older debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
 | **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [Guide](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
-| **HarmonyOS 7 ARM64** | [1.4.0 (9)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) | [Guide](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) |
+| **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [Guide](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
 
 On Windows, choose Setup for Start menu shortcuts or extract the portable ZIP in full. Android builds are for testing. Re-sign the IPA before sideloading and sign the HAP before installing. HarmonyOS device testing is pending.
 

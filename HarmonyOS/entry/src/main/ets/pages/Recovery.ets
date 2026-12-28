@@ -6,7 +6,7 @@ import { StartupPanel } from '../ui/StartupPanel'
 struct Recovery {
   build() {
     Stack() {
-      StartupPanel({ initial: life().report || 'B9-01' })
+      StartupPanel({ initial: life().report || 'B10-01' })
     }.width('100%').height('100%')
   }
 }

@@ -1,3 +1,5 @@
+import { PageTone } from '../core/PageTone'
+import { samplePage } from './PageSample'
 import { uiMaterial } from '@kit.ArkUI'
 import { Book, Page, isLocal } from '../core/Models'
 import { LibraryModel } from '../state/LibraryModel'
@@ -167,6 +169,32 @@ export struct Note {
 
 @ComponentV2
 export struct Picture {
+  @Param crop: boolean = false
+  @Param night: number = 0
+  @Local sample: PageTone = new PageTone()
+  @Local frameW: number = 0
+  @Local frameH: number = 0
+
+  @Monitor('night','crop','url')
+  analyze(): void {
+    const path = this.url
+    if (!this.full || !path || (!this.crop && !this.night)) return
+    samplePage(path).then((value:PageTone) => {
+      if (path === this.url) this.sample = value
+    }).catch(() => {})
+  }
+
+  private zoom(): number {
+    return this.crop ? this.sample.zoom(this.frameW,this.frameH) : 1
+  }
+
+  private tint(): ColorFilter | undefined {
+    if (!this.night) return undefined
+    if (this.night === 2 || (this.night === 1 && !this.sample.color)) {
+      return new ColorFilter([-0.86,0,0,0,235, 0,-0.86,0,0,235, 0,0,-0.86,0,235, 0,0,0,1,0])
+    }
+    return new ColorFilter([0.88,0,0,0,0, 0,0.79,0,0,0, 0,0,0.65,0,0, 0,0,0,1,0])
+  }
   @Require @Param vm: LibraryModel
   @Require @Param book: Book
   @Param page: Page | undefined = undefined
@@ -195,6 +223,7 @@ export struct Picture {
   private async obtain(retry: boolean = false): Promise<void> {
     const token = ++this.serial
     const refresh = retry && this.url.length > 0
+    if (this.full) this.sample = new PageTone()
     this.url = ''
     this.failed = false
     try {
@@ -229,6 +258,11 @@ export struct Picture {
         }
       } else if (this.url) {
         Image(this.url).width('100%').height('100%').objectFit(this.mode).autoResize(true)
+          .colorFilter(this.tint())
+          .scale({x:this.zoom(),y:this.zoom()})
+          .onAreaChange((_,area) => {
+            if (this.full) { this.frameW = Number(area.width); this.frameH = Number(area.height) }
+          })
           .interpolation(this.full ? ImageInterpolation.High : ImageInterpolation.Medium)
           .onError(() => { this.failed = true })
           .onComplete((event) => {
@@ -239,6 +273,6 @@ export struct Picture {
         LoadingProgress().width(32).height(32).color(this.vm.accent)
       }
     }.width('100%').height('100%').backgroundColor(this.full ? Color.Transparent : SOFT)
-      .opacity(this.dim ? 0.62 : 1)
+      .clip(this.full).opacity(this.dim ? 0.62 : 1)
   }
 }

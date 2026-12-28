@@ -1,5 +1,7 @@
 import { LibraryModel } from '../state/LibraryModel'
-import { SECTIONS } from '../core/Models'
+import { Rows } from '../ui/Rows'
+import { Picture, BASE, BarTitle } from '../ui/Elements'
+import { Book, SECTIONS } from '../core/Models'
 import { IconButton, Note, INK, MUTED, CARD, SOFT, LINE, glass } from '../ui/Elements'
 import { BookGrid } from '../ui/BookViews'
 
@@ -10,6 +12,7 @@ export struct ShelfPage {
   sortMenu() {
     Menu() {
       MenuItem({content:'我的书单'}).onClick(() => this.vm.openLists())
+      MenuItem({content:'多选作品'}).enabled(this.vm.grid.length > 0).onClick(() => this.vm.navigate('batch'))
       ForEach(['默认排序','按标题','按页数','按进度'], (label:string, i:number) => {
         MenuItem({content:label}).selected(this.vm.sort === i).onClick(() => {
           this.vm.sort = i
@@ -95,5 +98,60 @@ export struct ShelfPage {
         if (next >= 0 && next < SECTIONS.length) this.vm.chooseSection(next)
       }))
     }.width('100%').height('100%')
+  }
+}
+
+@ComponentV2
+export struct BatchPage {
+  @Require @Param vm: LibraryModel
+  @Local chosen: string[] = []
+  private books: Book[] = []
+  private rows: Rows = new Rows()
+
+  aboutToAppear(): void {
+    this.books = this.vm.grid.slice()
+    this.rows.set(this.books.length)
+  }
+
+  private selected(): Book[] {
+    const ids = new Set<string>(this.chosen)
+    return this.books.filter(b => ids.has(b.id))
+  }
+
+  build() {
+    Column() {
+      BarTitle({vm:this.vm,title:'已选 ' + this.chosen.length + ' 本',back:true})
+      Button(this.chosen.length === this.books.length ? '取消全选' : '全选当前结果')
+        .backgroundColor(Color.Transparent).fontColor(this.vm.accent).onClick(() => {
+          this.chosen = this.chosen.length === this.books.length ? [] : this.books.map(b => b.id)
+        })
+      List({space:8}) {
+        LazyForEach(this.rows,(i:number) => {
+          ListItem() {
+            Row({space:12}) {
+              Picture({vm:this.vm,book:this.books[i]}).width(42).height(58).borderRadius(6).clip(true)
+              Text(this.books[i].title).fontSize(15).fontColor(INK).layoutWeight(1).maxLines(2)
+              SymbolGlyph(this.chosen.includes(this.books[i].id) ? $r('sys.symbol.checkmark_circle') : $r('sys.symbol.circle'))
+                .fontSize(24).fontColor([this.chosen.includes(this.books[i].id) ? this.vm.accent : MUTED])
+            }.padding(10).width('100%').backgroundColor(CARD).borderRadius(16).onClick(() => {
+              const id = this.books[i].id
+              this.chosen = this.chosen.includes(id) ? this.chosen.filter(k => k !== id) : this.chosen.concat([id])
+            })
+          }
+        },(i:number) => this.books[i].id)
+      }.layoutWeight(1).width('100%')
+      Row({space:12}) {
+        Button('加入待读').layoutWeight(1).backgroundColor(SOFT).fontColor(this.vm.accent).onClick(() => {
+          const now = Date.now()
+          for (const b of this.selected()) {
+            const r = this.vm.shelf.records[b.id]
+            if (r && !r.laterAt) r.laterAt = now
+          }
+          if (this.vm.persist()) this.vm.back()
+        })
+        Button('加入书单').layoutWeight(1).backgroundColor(this.vm.primaryFill).fontColor(Color.White)
+          .onClick(() => this.vm.openLists(undefined,this.selected()))
+      }.width('100%').enabled(this.chosen.length > 0).opacity(this.chosen.length ? 1 : 0.45).margin({top:12,bottom:20})
+    }.padding({left:16,right:16}).width('100%').height('100%').backgroundColor(BASE)
   }
 }
