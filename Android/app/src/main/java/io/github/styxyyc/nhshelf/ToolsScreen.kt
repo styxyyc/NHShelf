@@ -97,6 +97,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
             Panel { ToolRow("隐私与记录", onClick = privacy) }
         }
         section == "账号" -> AccountScreen(model,back)
+        section == "更新" -> UpdateScreen(back)
         section == "存储" -> ToolScreen("网络与存储",back){
             NetworkSettings(model)
             Panel{
@@ -123,7 +124,8 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
                 Triple("挂载文件夹",Glyph.Folder,"文件"),
                 Triple("网络与存储",Glyph.Cloud,"存储"),
                 Triple("隐私与记录",Glyph.Shield,"隐私"),
-                Triple("备份与恢复",Glyph.Save,"备份")
+                Triple("备份与恢复",Glyph.Save,"备份"),
+                Triple("检查更新",Glyph.Link,"更新")
             ) + (if(query.isNotBlank())listOf(Triple("书库与账号",Glyph.User,"账号")) else emptyList())+
                 (if(model.signedIn)listOf(Triple("官网收藏",Glyph.Heart,"官网"))else emptyList())
             val matches=options.filter{(label,_,route)->
@@ -142,7 +144,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
                     }
                 }
             }
-            Hint("NHShelf Android · 1.3.0")
+            Hint("NHShelf Android · ${BuildConfig.VERSION_NAME}")
         }
     }
 }

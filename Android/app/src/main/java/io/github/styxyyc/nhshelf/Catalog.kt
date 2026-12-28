@@ -107,6 +107,8 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)
     fun forget() { listings.evictAll(); tags.clear() }
     private val throttle = Mutex()
+    private val mediaThrottle = Mutex()
+    private var nextMedia = 0L
     private var nextRequest = 0L
     private var nextFavorites = 0L
     fun cooldown()=(limitedUntil-System.currentTimeMillis()).coerceAtLeast(0L)
@@ -121,11 +123,11 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         val job = currentCoroutineContext()
         if(!connected()) problem("当前没有网络连接，请联网后重试")
         val api = url.startsWith("https://nhentai.net/api/v2/")
-        throttle.withLock {
+        (if(api) throttle else mediaThrottle).withLock {
             val wait = limitedUntil - System.currentTimeMillis()
             if (wait > 0) problem("请求频繁，请在 ${wait / 1000 + 1} 秒后重试")
             val favoriteList=url.startsWith("https://nhentai.net/api/v2/favorites?")
-            val start=if(favoriteList) maxOf(nextRequest,nextFavorites) else nextRequest
+            val start=if(!api) nextMedia else if(favoriteList) maxOf(nextRequest,nextFavorites) else nextRequest
             delay((start - System.currentTimeMillis()).coerceAtLeast(0))
             val now = System.currentTimeMillis()
             if (api) {
@@ -149,7 +151,7 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
                 }
                 times.addLast(now)
             }
-            nextRequest = now + if (api) 250 else 125
+            if(api) nextRequest=now+250 else nextMedia=now+125
         }
         job.ensureActive()
         require(method in listOf("GET","POST","DELETE"))
@@ -285,15 +287,15 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
 
     suspend fun <T> image(path: String, thumb: Boolean, decode: suspend (File) -> T): T {
         val relative = SiteData.path(path)
-        val config = discovery.withLock {
+        val builtIn = network.builtInMedia(thumb)
+        val pool = builtIn ?: discovery.withLock {
             if (hosts == null || System.currentTimeMillis() >= expires) {
                 hosts = JSONObject(body("cdn",key=null))
                 expires = System.currentTimeMillis() + 7_200_000L
             }
-            checkNotNull(hosts)
+            SiteData.servers(checkNotNull(hosts).optJSONArray(if (thumb) "thumb_servers" else "image_servers"), thumb)
         }
-        val pool = SiteData.servers(config.optJSONArray(if (thumb) "thumb_servers" else "image_servers"), thumb)
-        val start = relative.sumOf { it.code } % pool.size
+        val start = if(builtIn!=null) 0 else relative.sumOf { it.code } % pool.size
         val job = currentCoroutineContext()
         val file = File.createTempFile("media-", ".tmp", cacheDir)
         try {

@@ -97,11 +97,16 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
     }
     private val good=ConcurrentHashMap<Char,Int>()
     private val preferred=ConcurrentHashMap<String,Long>()
+    fun builtInMedia(thumb:Boolean):List<String>? {
+        if(!smart() || line()<0) return null
+        val prefix=if(thumb) "t" else "i"
+        return (1..4).map { "https://$prefix$it.nhentai.net" }
+    }
     fun reset() { good.clear(); preferred.clear() }
 
     fun open(url:String,method:String,key:String?,api:Boolean,allowMirror:Boolean):Response {
         val request=Request.Builder().url(url).method(method,if(method=="POST") ByteArray(0).toRequestBody() else null)
-            .header("User-Agent","NHShelf/1.3.3 (native Android reader)")
+            .header("User-Agent","NHShelf/1.3.4 (native Android reader)")
             .header("Accept",if(api) "application/json" else "image/*")
             .apply { if(key!=null) header("Authorization","Key $key") }.build()
         val host=request.url.host

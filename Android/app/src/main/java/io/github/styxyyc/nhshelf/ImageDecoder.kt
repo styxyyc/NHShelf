@@ -49,7 +49,8 @@ internal class Images(private val library: Library, private val catalog: Catalog
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
     private val decoders = Semaphore(2)
-    private val remotes = Semaphore(3)
+    private val previews = Semaphore(3)
+    private val readerPages = Semaphore(2)
     private val locks = List(37) { Mutex() }
 
     private val generation = java.util.concurrent.atomic.AtomicLong()
@@ -92,7 +93,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
                     val size=local.inputStream().use(ImageDecoder::bounds)
                     local.inputStream().use {ImageDecoder.decode(it,size,kind.edge)}
                 } else if (book.online) {
-                    remotes.withPermit {
+                    (if(kind==Artwork.Reader) readerPages else previews).withPermit {
                         catalog.image(path, kind != Artwork.Reader) { file ->
                             decoders.withPermit {
                                 val size = file.inputStream().use(ImageDecoder::bounds)

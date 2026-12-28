@@ -1,6 +1,6 @@
-# NHShelf Android 1.3.3
+# NHShelf Android 1.3.4
 
-[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.3/NHShelf-Android-1.3.3-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.3) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.4/NHShelf-Android-1.3.4-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.4) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -16,6 +16,10 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 截图来自 Android 15 模拟器，演示作品、语言图标和应用图标取自本仓库 [iOS 资源](../iOS/NHShelf/Resources)。[演示画稿说明](../iOS/Docs/演示画稿.md)
 
 手机默认每行两本，较宽窗口逐步增加至三、四或五本。发现、书架、官网收藏和相关作品使用同样的封面布局。
+
+## 检查更新
+
+在「我的 → 检查更新」手动查询 GitHub 的 Android 发布包。点下载并安装后留在页面，应用将校验大小、SHA-256、包名、签名及版本，再交给系统安装。首次安装可能需允许此来源。也可用浏览器下载。
 
 ## 直连和镜像
 
@@ -59,4 +63,4 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.3.3](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.3). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.
+[Download Android 1.3.4](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.4). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.
