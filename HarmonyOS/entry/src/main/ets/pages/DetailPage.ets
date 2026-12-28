@@ -9,6 +9,8 @@ import { Rows, columns, cells } from '../ui/Rows'
 @ComponentV2
 export struct DetailPage {
   @Require @Param vm: LibraryModel
+  @Local picking: boolean = false
+  private pickerRows: Rows = new Rows()
   @Local allPages: boolean = false
   @Local allTags: boolean = false
   @Local span: number = 4
@@ -52,6 +54,7 @@ export struct DetailPage {
   setRows(): void {
     const count = Math.ceil(this.vm.selectedPages.length / this.span)
     this.data.set(this.allPages ? count : 0)
+    this.pickerRows.set(count)
   }
 
   private titleFor(book: Book): string {
@@ -78,6 +81,7 @@ export struct DetailPage {
     Menu() {
       MenuItem({ content: '从这本开始探索' })
         .onClick(() => this.vm.explore.select(2,this.vm.selected,this.vm.web.related))
+      MenuItem({ content: '加入或移出书单' }).onClick(() => this.vm.openLists(this.vm.selected))
       MenuItem({ content: '从第一页开始' }).onClick(() => this.vm.read(this.vm.selected, 1))
       MenuItem({ content: '无痕阅读' }).onClick(() => this.vm.read(this.vm.selected, 0, false, true))
       MenuItem({ content: this.vm.record(this.vm.selected).laterAt ? '移出待读' : '加入待读' })
@@ -280,7 +284,7 @@ export struct DetailPage {
         }.width('100%')
       }
       if (this.vm.selectedPages.length) {
-        SectionTitle({text: '预览', tint: this.vm.accent,
+        SectionTitle({text: '预览', tint: this.vm.accent, openTitle: () => { this.picking = true },
           more:this.vm.selectedPages.length > 1 ? (this.allPages ? '收起' : '展开全部') : '',
           action: () => { this.allPages = !this.allPages }})
         if (!this.allPages) {
@@ -303,7 +307,33 @@ export struct DetailPage {
         .backgroundColor(!this.vm.incognito && this.vm.record(this.vm.selected).page === index + 1 ? this.vm.accent : '#92000000')
     }.width('100%').aspectRatio(0.72).borderRadius(9).clip(true)
     .accessibilityGroup(true).accessibilityText('临时预览第 ' + (index + 1) + ' 页')
-      .id('preview-' + (index + 1)).onClick(() => this.vm.read(this.vm.selected, index + 1, true))
+      .id('preview-' + (index + 1)).onClick(() => {
+        this.picking = false
+        this.vm.read(this.vm.selected, index + 1, true)
+      })
+  }
+
+  @Builder
+  pagePicker() {
+    Column({space:12}) {
+      Text('选择试读页').fontSize(20).fontWeight(FontWeight.Bold).fontColor(INK)
+      Text(this.vm.selected.title + ' · ' + this.vm.selectedPages.length + ' 页').maxLines(1).fontSize(14).fontColor(MUTED)
+      List({space:10}) {
+        LazyForEach(this.pickerRows, (n: number) => {
+          ListItem() {
+            Row({space: 10}) {
+              ForEach(cells(this.span), (i: number) => {
+                if (this.vm.selectedPages[n * this.span + i]) {
+                  Column() { this.single(n * this.span + i) }.layoutWeight(1)
+                } else {
+                  Blank().layoutWeight(1)
+                }
+              }, (i: number) => String(i))
+            }.width('100%')
+          }
+        }, (row:number) => this.pickerRows.generation + ':' + row)
+      }.layoutWeight(1).width('100%')
+    }.padding({top:26,left:16,right:16,bottom:16}).width('100%').height('100%')
   }
 
   @Builder
@@ -355,5 +385,6 @@ export struct DetailPage {
       this.topBar()
       Column() { this.contentList() }.width('100%').constraintSize({maxWidth:1240}).layoutWeight(1)
     }.width('100%').height('100%').backgroundColor(BASE)
+      .bindSheet($$this.picking,this.pagePicker(),{height:SheetSize.LARGE,showClose:true,dragBar:true,backgroundColor:BASE})
   }
 }

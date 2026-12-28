@@ -105,7 +105,7 @@ export class ReadingController {
   private refresh(forward: boolean): void {
     this.current = this.session.page
     this.visiblePages = this.plan.visible(this.current)
-    this.lastJump = this.session.backPage
+    this.lastJump = this.session.looking ? this.session.backPage : 0
     this.actionPage = this.current
     this.slide = 0
     this.contentH = this.viewH
@@ -169,7 +169,8 @@ export class ReadingController {
 
   jump(target: number): void {
     const old = this.current
-    if (this.session.jump(target)) this.vm.savePosition()
+    if (this.session.writable()) this.session.inspect(target)
+    else this.session.jump(target)
     this.refresh(this.session.page >= old)
     if (this.options.layout === 3) this.restoreStrip()
   }
@@ -243,8 +244,11 @@ export class ReadingController {
     this.transform = new Transform().at(1, 0, (this.contentH - this.viewH) / 2, this.viewW, this.viewH, this.contentH)
   }
 
+  private startY: number = -1
+
   touch(e: TouchEvent): void {
     if (e.type === TouchType.Down && !this.pointerDown) {
+      this.startY = e.touches[0]?.y ?? -1
       this.pointerDown = true
       this.suppressSwipe = this.transform.scale > 1.01
     }
@@ -308,6 +312,12 @@ export class ReadingController {
   release(e: GestureEvent): void {
     this.animation = 0
     if (this.options.layout === 3 || this.suppressSwipe) return
+    if (this.startY >= 0 && this.startY <= Math.min(100,this.viewH*0.2) &&
+      e.offsetY > 96 && e.offsetY > Math.abs(e.offsetX)*2 && this.contentH <= this.viewH && !this.panel) {
+      this.startY = -1
+      this.back()
+      return
+    }
     const action = swipeAction(e.offsetX, e.offsetY, 1, this.transform.scale, this.plan.rtl)
     if (action !== 0) this.step(action)
   }

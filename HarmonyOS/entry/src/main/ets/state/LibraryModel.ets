@@ -12,7 +12,7 @@ import { OnlineModel } from './OnlineModel'
 import { common, ConfigurationConstant } from '@kit.AbilityKit'
 import { picker } from '@kit.CoreFileKit'
 import { UIContext } from '@kit.ArkUI'
-import { Book, Page, ReadingRecord, readRecord, editRecord, inSection, Shelf, ReaderOptions, Preset,
+import { BookList, Book, Page, ReadingRecord, readRecord, editRecord, inSection, Shelf, ReaderOptions, Preset,
   SECTIONS, ACCENTS, setMarked, withoutId, clamp, isLocal, readableOffline } from '../core/Models'
 import { ReadingSession, continueAction, markFinished } from '../core/Reading'
 import { LibraryStore } from '../storage/LibraryStore'
@@ -176,6 +176,9 @@ export class LibraryModel {
 
   bindShelf(maintenance: boolean = true): void {
     this.sidebar = false
+    this.listBook = undefined
+    this.sectionQueries.clear()
+    this.sectionOrders.clear()
     this.explore.bind()
     this.volumes.hint = ''
     this.activeTab = clamp(this.shelf.settings.startup >= 0 ? this.shelf.settings.startup : this.shelf.tab, 0, 4)
@@ -208,8 +211,18 @@ export class LibraryModel {
 
   update(): void {
     this.revision++
+    this.visibleLists = this.lists().slice()
     this.grid = inSection(this.store.shelf, this.section, this.filter, this.sort)
-    this.current = inSection(this.store.shelf, 0).slice(0, 8)
+    const active = inSection(this.store.shelf, 0)
+    this.current = active.filter(b => this.record(b).continueState === 1)
+      .concat(active.filter(b => !this.record(b).continueState).slice(0,8))
+  }
+
+  setContinue(book: Book, mode: number): void {
+    const r = this.shelf.records[book.id]
+    if (!r || this.incognito || !this.shelf.settings.history) return
+    r.continueState = mode
+    this.persist()
   }
 
   persist(refresh: boolean = true): boolean {
@@ -278,11 +291,57 @@ export class LibraryModel {
     this.update()
   }
 
+  @Trace visibleLists: BookList[] = []
+  @Trace listBook: Book | undefined = undefined
+
+  openLists(book?: Book): void {
+    this.listBook = book
+    this.navigate('book-lists')
+  }
+
+  lists(): BookList[] {
+    return this.shelf.bookLists ?? []
+  }
+
+  nameList(text: string, previous: string = ''): boolean {
+    const name = text.trim()
+    if (!name || name.length > 36 || this.lists().some(v => v.name === name)) {
+      this.toast('请输入不重复的书单名')
+      return false
+    }
+    const item = this.lists().find(v => v.name === previous)
+    if (item) item.name = name
+    else {
+      const list = new BookList(name)
+      if (this.listBook) {
+        editRecord(this.shelf,this.listBook)
+        list.ids.push(this.listBook.id)
+      }
+      this.shelf.bookLists = [list].concat(this.lists())
+    }
+    return this.persist()
+  }
+
+  changeList(list: BookList, book: Book): void {
+    if (!this.lists().includes(list)) return
+    if (list.ids.includes(book.id)) list.ids = list.ids.filter(id => id !== book.id)
+    else {
+      editRecord(this.shelf,book)
+      list.ids.unshift(book.id)
+    }
+    this.persist()
+  }
+
+  private sectionQueries: Map<number,string> = new Map<number,string>()
+  private sectionOrders: Map<number,number> = new Map<number,number>()
+
   chooseSection(index: number): void {
+    this.sectionQueries.set(this.section,this.filter)
+    this.sectionOrders.set(this.section,this.sort)
     this.section = index
     this.shelf.section = index
-    this.filter = ''
-    this.sort = this.shelf.settings.shelfSort ?? 0
+    this.filter = this.sectionQueries.get(index) ?? ''
+    this.sort = this.sectionOrders.get(index) ?? this.shelf.settings.shelfSort ?? 0
     this.update()
   }
 

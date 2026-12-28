@@ -1,8 +1,10 @@
-# Build 8 测试报告
+# Build 9 测试报告
 
-2026-12-28 · NHshelf 1.4.0（8）· `com.nhshelf.reader` · [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap)
+2026-12-28 · NHshelf 1.4.0（9）· `com.nhshelf.reader` · [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap)
 
 目标系统为 HarmonyOS 7。HDC 检查时没有已连接或待授权设备。未签名、未安装，也未使用系统模拟器。手机 和 平板 均待[真机复测](docs/RETEST.md)。Build 5 的白屏退出原因仍待设备证据确认。
+
+长按续读卡片另经预览截图检查，可见固定和隐藏菜单。下载调序尚未实网验证。推荐和原生模型结果沿用前版记录。
 
 ## 发行包
 
@@ -10,13 +12,13 @@
 |---|---|
 | 构建方式 | Windows 10 19045，PowerShell 7.6.9，HarmonyOS CLI 26.0.0.865，SDK 26.0.0.105，Hvigor 6.26.9，ohpm 26.0.0.630，Node 24.14.1，JDK 21.0.13.1 |
 | 构建类型 | Release，debug 为 false，phone 与 tablet 共用，arm64-v8a |
-| 包大小 | 26,818,168 字节 |
-| HAP SHA-256 | `fb8ccda604b9c8485b810fc420a1ef7104e90fbf8ec08cc809a9c5d176545bc6` |
-| 字节码 SHA-256 | `86095fb10199e720e3ab04ef01c18d017670b2c65669763a259b34599edfec1e` |
+| 包大小 | 26,849,240 字节 |
+| HAP SHA-256 | `c0e980ce05600f7415db097b2c6a1459fd7b26c1a19e7560446bc3f18b607f46` |
+| 字节码 SHA-256 | `ca8e11c2cc31c6ab570d1bba95b21cd35eadea9da05c229839ac44e2d02be4e6` |
 | 签名 | 构建未配置签名，SDK 的 hap-sign-tool 提示 `No Hap Signing Block before ZIP Central Directory`，符合预期 |
 | 包体检查 | 48 个成员通过 CRC、启动入口、页面表、权限集合、原生库 ABI 和 16 KiB 对齐检查。无测试入口、样书、GGUF、密钥和主机测试模块 |
 
-两份 Build 7 源文件清单逐项比对一致。使用其中一份独立复建，原包与复建包解压后 48 个成员全部相同。Build 8 沿用原生库与图标，构建使用 `tools/Build.ps1 -Mode release -Clean`。签名或重打包会改变整个文件的摘要，内容可用 [compare_haps.py](tools/compare_haps.py) 逐项比较。
+两份 Build 7 源文件清单逐项比对一致。使用其中一份独立复建，原包与复建包解压后 48 个成员全部相同。Build 9 沿用原生库与图标，构建使用 `tools/Build.ps1 -Mode release -Clean`。签名或重打包会改变整个文件的摘要，内容可用 [compare_haps.py](tools/compare_haps.py) 逐项比较。
 
 发布构建有 136 条 ArkTS 文件警告。其中 123 条与可能抛异常的接口有关，11 条涉及设备系统能力覆盖范围，2 条涉及实况卡片的 `@Entry` 存储参数。仍需在目标设备验证备份、系统服务和实况窗。构建与复测命令见[构建说明](BUILD.md)。
 
@@ -54,8 +56,8 @@
 
 ## SDK 界面
 
-- [启动脚本](tools/TestLaunch.ps1)直接加载 Release 字节码，从 Launch 进入 Index，因 Previewer 没有真实私有目录，停在 `B8-05`。隔离副本中手机与平板到达 `B8-12`。本机入口跳过自动联网和续读，注入首次书库读取失败后可以重试。详见[启动记录](docs/STARTUP.md)。
-- [阅读和导航](tools/TestNavigation.ps1)共 **8 组通过**。测试实际点击与滑动，再检查组件树中的可见文本和前后顺序。覆盖卡片、独立续读按钮、横滑、试读返回、确认进度、相关作品的阅读目标、展开至第 100 页和宽屏侧栏切换。
+- [启动脚本](tools/TestLaunch.ps1)直接加载 Release 字节码，从 Launch 进入 Index，因 Previewer 没有真实私有目录，停在 `B9-05`。隔离副本中手机与平板到达 `B9-12`。本机入口跳过自动联网和续读，注入首次书库读取失败后可以重试。详见[启动记录](docs/STARTUP.md)。
+- [阅读和导航](tools/TestNavigation.ps1)共 **11 组通过**。测试实际点击与滑动，再检查组件树中的可见文本和前后顺序。覆盖跳页返回与确认、试读选页、书单入口、卡片、独立续读按钮、横滑、试读返回、确认进度、相关作品的阅读目标、展开至第 100 页和宽屏侧栏切换。
 - [文字界面](tools/TestPages.ps1)共 **10 组通过**。使用隔离工程的实测数据回放，检查长按、提取、对照、嵌字、原图、双页、条漫和错误界面。
 - [界面预览](docs/PREVIEWS.md)包括手机和平板、浅色和深色。系统状态栏、手势区、软键盘和多窗口的最终避让需在设备上核验。
 

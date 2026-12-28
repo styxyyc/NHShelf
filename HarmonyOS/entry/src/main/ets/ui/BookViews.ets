@@ -11,6 +11,17 @@ function language(book: Book): string {
 @ComponentV2
 export struct ContinueStrip {
   @Require @Param vm: LibraryModel
+  @Local selected: Book = new Book()
+  @Local options: boolean = false
+  @Builder
+  continueMenu() {
+    Menu() {
+      MenuItem({content:this.vm.record(this.selected).continueState === 1 ? '取消固定' : '固定到最前'})
+        .onClick(() => this.vm.setContinue(this.selected,this.vm.record(this.selected).continueState === 1 ? 0 : 1))
+      MenuItem({content:'从继续阅读隐藏'}).onClick(() => this.vm.setContinue(this.selected,-1))
+    }
+  }
+
   private initialX: number = 0
   private travel: number = 0
 
@@ -41,7 +52,7 @@ export struct ContinueStrip {
           Column({ space: 6 }) {
             Text(book.title).fontColor(Color.White).fontWeight(FontWeight.Bold).fontSize(15)
               .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text('第 ' + this.vm.record(book).page + ' 页，共 ' + book.count + ' 页')
+            Text((this.vm.record(book).continueState === 1 ? '已固定 · ' : '') + '第 ' + this.vm.record(book).page + ' 页，共 ' + book.count + ' 页')
               .fontColor('#DBFFFFFF').fontSize(12).maxLines(1)
             Progress({value: this.vm.record(book).page, total: Math.max(1, book.count), type: ProgressType.Linear})
               .color(this.vm.accent).backgroundColor('#29FFFFFF').style({strokeWidth: 4}).width('100%').margin({top:5})
@@ -49,6 +60,10 @@ export struct ContinueStrip {
         }.height('100%').layoutWeight(1).padding({left: 14}).onTouch((e: TouchEvent) => this.track(e))
         .accessibilityGroup(true).accessibilityText('作品详情，' + book.title).id('continue-detail-' + book.id)
         .onClick(() => this.vm.continueBook(book, false, this.travel))
+        .priorityGesture(LongPressGesture({duration:520}).onAction(() => {
+          this.selected = book
+          this.options = true
+        }))
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.book_open_fill')).fontSize(21).fontColor([Color.White])
         }.width(44).height(44).backgroundColor('#33FFFFFF').margin({right: 18})
@@ -76,12 +91,12 @@ export struct ContinueStrip {
         Swiper() {
           ForEach(this.vm.current, (book: Book) => {
             this.card(book)
-          }, (book: Book) => book.id + '-' + this.vm.record(book).page)
+          }, (book: Book) => book.id + '-' + this.vm.record(book).page + '-' + this.vm.record(book).continueState)
         }.indicator(false).loop(false).itemSpace(14)
           .displayCount(this.vm.wide && this.vm.width >= 925 && this.vm.current.length > 1 ? 2 : 1)
           .height(this.vm.width < 365 ? 132 : 148).width('100%').margin({ top: 4, bottom: 18 })
       }
-    }.width('100%')
+    }.width('100%').bindMenu(this.options,this.continueMenu,{onDisappear:() => { this.options = false }})
   }
 }
 
@@ -92,6 +107,22 @@ export struct BookTile {
   @Param row: boolean = false
   @Param rank: number = 0
   @Param compact: boolean = false
+
+  @Local options: boolean = false
+  @Builder
+  bookMenu() {
+    Menu() {
+      MenuItem({content:'加入或移出书单'}).onClick(() => this.vm.openLists(this.book))
+      MenuItem({content:'作品详情'}).onClick(() => this.vm.detail(this.book))
+      if (!this.vm.incognito && this.vm.shelf.settings.history && this.vm.record(this.book).page) {
+        MenuItem({content:this.vm.record(this.book).continueState === -1 ? '恢复到继续阅读' : '从继续阅读隐藏'})
+          .onClick(() => this.vm.setContinue(this.book,this.vm.record(this.book).continueState === -1 ? 0 : -1))
+        MenuItem({content:this.vm.record(this.book).continueState === 1 ? '取消固定' : '固定到最前'})
+          .onClick(() => this.vm.setContinue(this.book,this.vm.record(this.book).continueState === 1 ? 0 : 1))
+      }
+      MenuItem({content:'无痕阅读'}).onClick(() => this.vm.read(this.book,0,false,true))
+    }
+  }
 
   @Builder
   fav() {
@@ -124,6 +155,8 @@ export struct BookTile {
           .borderRadius(6).margin({top: 7, left: 7})
       }
     }.width('100%').aspectRatio(0.72).borderRadius(10).clip(true)
+      .priorityGesture(LongPressGesture({duration:520}).onAction(() => { this.options = true }))
+      .bindMenu(this.options,this.bookMenu,{onDisappear:() => { this.options = false }})
       .accessibilityGroup(true).accessibilityText((this.vm.shelf.settings.coverOpensReader ? '开始阅读，' : '作品详情，') + this.book.title)
       .onClick(() => {
         if (this.vm.shelf.settings.coverOpensReader) this.vm.read(this.book)

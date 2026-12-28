@@ -90,6 +90,7 @@ export class ReaderOptions {
   progress: boolean = true
   counter: boolean = false
   hideOnOpen: boolean = false
+  twoFingerExit?: boolean
   holdMenu: boolean = true
   turnAnimation: boolean = true
   keepAwake: boolean = false
@@ -113,6 +114,7 @@ export class ReadingRecord {
   seconds: number = 0
   finishedAt: number = 0
   completedRun: boolean = false
+  continueState?: number // 1 固定，-1 隐藏
   marks: number[] = []
   favorite: boolean = false
   savedAt: number = 0
@@ -241,7 +243,14 @@ export class Transfer {
   validator: string = ''
 }
 
+export class BookList {
+  name: string
+  ids: string[] = []
+  constructor(name: string) { this.name = name }
+}
+
 export class Shelf {
+  bookLists?: BookList[]
   schema: number = 1
   revision: number = 0
   owner: string = 'guest'

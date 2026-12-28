@@ -165,7 +165,8 @@ export struct ReaderSettings {
             (i:number) => this.apply((o: ReaderOptions) => { o.tapRatio = [0,0.15,0.2,0.3,0.4][i] }))
           this.toggle('翻页动画',this.options.turnAnimation,(v:boolean) => this.apply((o: ReaderOptions) => { o.turnAnimation = v }))
           this.toggle('长按图片显示菜单',this.options.holdMenu,(v:boolean) => this.apply((o: ReaderOptions) => { o.holdMenu = v }))
-          Text('轻点中央收放工具栏，双击或双指捏合缩放。').fontColor(MUTED).fontSize(13)
+          this.toggle('双指轻点退出',this.options.twoFingerExit === true,(v:boolean) => this.apply((o: ReaderOptions) => { o.twoFingerExit = v }))
+          Text('轻点中央收放工具栏，双击或双指捏合缩放。分页模式可从页面顶部向下拖动退出。').fontColor(MUTED).fontSize(13)
           if (!this.readonlySession) {
             this.choice('退到后台时的实况窗',['关闭','仅进度','封面和进度'],this.vm.shelf.settings.readWindow,
               (value:number) => {

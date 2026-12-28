@@ -25,6 +25,10 @@ export struct DownloadsPage {
       Column({space:7}) {
         Text(b.title).fontColor(INK).fontWeight(FontWeight.Medium).fontSize(14).maxLines(2)
           .textOverflow({overflow:TextOverflow.Ellipsis}).onClick(() => this.vm.detail(b))
+        if (t.state === 'queued' && this.vm.shelf.transfers.find((task:Transfer) => task.state === 'queued')?.id !== t.id) {
+          Text('优先下载').fontColor(this.vm.accent).fontSize(14).height(36)
+            .onClick(() => this.vm.downloads.prioritize(t))
+        }
         Text(this.label(t)).fontColor(MUTED).fontSize(12)
         if (t.message) { Text(t.message).fontColor(this.vm.accent).fontSize(12).maxLines(2) }
         if (this.vm.downloads.active === t.id) {

@@ -225,10 +225,6 @@ struct ReaderContent {
     Column() {
       if (this.c.options.rail && this.c.viewH > 420) { this.filmstrip() }
       Row({space: 7}) {
-        if (this.c.lastJump) {
-          IconButton({icon:$r('sys.symbol.arrow_counterclockwise'),label:'回到跳转前的位置',
-            color:'#F0FFFFFF',diameter:38,glyphSize:17,action: () => this.c.jump(this.c.lastJump)})
-        }
         Button((this.c.slide || this.c.current) + ' / ' + this.c.session.book.count)
           .fontColor(Color.White).fontSize(13).fontWeight(FontWeight.Medium).padding({left:11,right:11})
           .backgroundColor('#24FFFFFF').height(36).accessibilityText('点按跳页，长按查看阅读进度')
@@ -524,17 +520,27 @@ struct ReaderContent {
           this.spread()
         }
       }.width('100%').height('100%').onTouch((e:TouchEvent) => this.c.touch(e))
+        .parallelGesture(TapGesture({fingers:2,count:1}).onAction(() => {
+          if (this.c.options.twoFingerExit && !this.c.panel) this.c.back()
+        }))
       if (this.c.options.dim > 0) {
         Row().width('100%').height('100%').backgroundColor(Color.Black).opacity(this.c.options.dim)
           .hitTestBehavior(HitTestMode.None)
       }
-      if (this.c.tools || this.c.preview || this.c.options.counter) {
+      if (this.c.tools || this.c.preview || this.c.lastJump || this.c.options.counter) {
         Column() {
           if (this.c.tools) {
             this.topTools()
           }
           Blank().hitTestBehavior(HitTestMode.None)
-          if (this.c.preview) {
+          if (this.c.lastJump) {
+            Row({space:8}) {
+              Button('回到第 ' + this.c.lastJump + ' 页').fontSize(14).height(42)
+                .backgroundColor('#CC29292E').fontColor(Color.White).onClick(() => this.c.jump(this.c.lastJump))
+              Button('从此页继续').fontSize(14).height(42).fontWeight(FontWeight.Bold)
+                .backgroundColor(this.vm.primaryFill).fontColor(Color.White).onClick(() => this.c.confirm())
+            }.margin({bottom:10})
+          } else if (this.c.preview) {
             Button(this.c.session.privateMode ? '从此页开始无痕阅读' : '从此页开始阅读')
               .height(46).padding({left:26,right:26}).fontSize(16).fontColor(Color.White)
               .fontWeight(FontWeight.Bold).backgroundColor(this.vm.primaryFill).id('preview-confirm')

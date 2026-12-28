@@ -71,6 +71,24 @@ export class ReadingSession {
   preview: boolean
   privateMode: boolean
   backPage: number = 0
+  looking: boolean = false
+  private originFraction: number = 0
+
+  inspect(page: number): void {
+    const target = boundPage(page, this.book.count)
+    if (target === this.page) return
+    if (!this.looking) {
+      this.backPage = this.page
+      this.originFraction = this.fraction
+    }
+    this.looking = target !== this.backPage
+    this.page = target
+    this.fraction = this.looking ? 0 : this.originFraction
+    if (!this.looking) this.backPage = 0
+    this.lastSequential = 0
+    this.runStart = 0
+    this.runEnd = 0
+  }
   fraction: number = 0
   lastTick: number = 0
   private lastSequential: number = 0
@@ -95,6 +113,7 @@ export class ReadingSession {
 
   // 在详情中打开页面始终是临时预览。明确开始后，隐私开关仍优先。
   confirm(now: number = Date.now()): boolean {
+    this.looking = false
     this.preview = false
     this.backPage = 0
     this.lastSequential = 0
@@ -104,7 +123,7 @@ export class ReadingSession {
   }
 
   save(now: number = Date.now()): boolean {
-    if (!this.writable()) return false
+    if (this.looking || !this.writable()) return false
     const r = editRecord(this.shelf, this.book)
     r.page = this.page
     r.fraction = this.fraction
@@ -131,6 +150,8 @@ export class ReadingSession {
 
   travel(target: number, plan: PagePlan, now: number = Date.now()): boolean {
     if (target === this.page || target < 1 || target > this.book.count) return false
+    this.looking = false
+    this.backPage = 0
     const prior = this.page
     const forward = plan.neighbor(prior, 1) === target
     const backward = plan.neighbor(prior, -1) === target

@@ -49,7 +49,7 @@ export struct StartupPanel {
     life().attempt(local)
     this.pending = setTimeout(() => {
       if (turn !== this.sequence) return
-      this.detail = 'B8-03-WAIT'
+      this.detail = 'B9-03-WAIT'
       this.moving = false
     }, 8000)
     try {

@@ -118,6 +118,7 @@ export struct BarTitle {
 
 @ComponentV2
 export struct SectionTitle {
+  @Event openTitle: () => void = () => {}
   @Require @Param text: string
   @Param more: string = ''
   @Param tint: ResourceColor = MUTED
@@ -125,7 +126,7 @@ export struct SectionTitle {
 
   build() {
     Row() {
-      Text(this.text).fontSize(20).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1)
+      Text(this.text).fontSize(20).fontWeight(FontWeight.Bold).fontColor(INK).layoutWeight(1).onClick(() => this.openTitle())
         .maxLines(1).textOverflow({overflow: TextOverflow.Ellipsis})
       if (this.more) {
         Button({type: ButtonType.Capsule}) {

@@ -1,5 +1,5 @@
 # 从本次构建的未签名 HAP 读取真实字节码，搭配同批 loader.json 和资源测试路由。
-# Previewer 没有 UIAbility 的沙箱路径，预期停在 B8-05。这里不能验证真机文件与网络。
+# Previewer 没有 UIAbility 的沙箱路径，预期停在 B9-05。这里不能验证真机文件与网络。
 param([string]$ToolRoot='')
 . "$PSScriptRoot/Environment.ps1" -ToolRoot $ToolRoot
 $hap = (Resolve-Path 'entry/build/default/outputs/default/entry-default-unsigned.hap').Path
@@ -27,6 +27,6 @@ if ($LASTEXITCODE) {throw '预览器没有返回有效首帧。'}
 $log=Get-Content -Raw -Encoding utf8 'test-output/previews/LaunchBytecode.log'
 if ($log -match 'Error message:|Cannot find module|Uri error\. Uri error' -or
     $log -notmatch 'url: pages/Launch' -or $log -notmatch 'url: pages/Index' -or
-    $log -notmatch 'B8-0[56]') {throw '请检查 LaunchBytecode.log，尚未确认到达书库上下文。'}
+    $log -notmatch 'B9-0[56]') {throw '请检查 LaunchBytecode.log，尚未确认到达书库上下文。'}
 "Matched modules.abc SHA-256 $expected"
 "SDK page load ok. Launch -> Index -> context. Device support and installation remain untested."

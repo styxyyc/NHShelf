@@ -18,7 +18,7 @@
   <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="下载 Android 14+ 测试版 APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · 下载未签名 HAP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · 下载未签名 HAP"></a>
 </p>
 <p align="center">Windows x64 · EXE 安装版或 ZIP 免安装版<br>iOS / iPadOS 27+ · IPA 未签名，须自行重签后侧载。<br>Android 14+ · APK 测试版。<br>HarmonyOS 7 · HAP 未签名，需签名后安装。</p>
 
@@ -76,7 +76,7 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 | Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
 | iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
 | Android手机| [1.2.0 · 下载 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
-| 鸿蒙手机与平板 | [1.4.0（8）· 未签名 HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md) |
+| 鸿蒙手机与平板 | [1.4.0（9）· 未签名 HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md) |
 
 鸿蒙版面向 HarmonyOS 7 的手机和 平板。安装前需签名，手机和平板均待真机复测。
 

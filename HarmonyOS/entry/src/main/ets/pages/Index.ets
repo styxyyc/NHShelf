@@ -6,6 +6,7 @@ import { SettingsPage } from './SettingsPage'
 import { ExplorePage, SeedPage } from './ExplorePage'
 import { Note, INK, BASE, CARD, SOFT, MUTED, LINE, glass } from '../ui/Elements'
 import { DetailPage } from './DetailPage'
+import { ListsPage } from './ListsPage'
 import { ShelfPage } from './ShelfPage'
 import { LibraryModel } from '../state/LibraryModel'
 import { life, Life, Step, diagnostic } from '../state/Lifecycle'
@@ -275,6 +276,8 @@ struct MainShell {
           DirectoryPage({vm:this.vm,directory:this.vm.web.tags})
         } else if (this.vm.screen === 'explore-seed') {
           SeedPage({vm:this.vm})
+        } else if (this.vm.screen === 'book-lists') {
+          ListsPage({vm:this.vm})
         } else if (this.vm.screen === 'accounts') {
           AccountsPage({vm:this.vm})
         } else if (this.vm.screen !== 'home') {

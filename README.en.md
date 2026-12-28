@@ -18,7 +18,7 @@
   <br>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
   <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-8/NHshelf-1.4.0-8-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
+  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
 </p>
 <p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 14+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
 
@@ -76,7 +76,7 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 | Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
 | iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
 | Android phones | [1.2.0 · Download APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.2.0/NHShelf-Android-1.2.0-debug.apk) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
-| HarmonyOS 7 | [1.4.0 (8) · Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-8) | [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md) |
+| HarmonyOS 7 | [1.4.0 (9) · Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md) |
 
 The HarmonyOS build targets 7 on phones and tablets. Sign the HAP before installing. On-device testing is pending.
 

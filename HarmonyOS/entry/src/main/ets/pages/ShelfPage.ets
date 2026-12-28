@@ -9,6 +9,7 @@ export struct ShelfPage {
   @Builder
   sortMenu() {
     Menu() {
+      MenuItem({content:'我的书单'}).onClick(() => this.vm.openLists())
       ForEach(['默认排序','按标题','按页数','按进度'], (label:string, i:number) => {
         MenuItem({content:label}).selected(this.vm.sort === i).onClick(() => {
           this.vm.sort = i
@@ -88,6 +89,11 @@ export struct ShelfPage {
           density: this.vm.shelf.settings.density, marker: this.vm.section + '-' + this.vm.sort + this.vm.filter,
           footer: this.emptyShelf})
       }.layoutWeight(1)
+      .parallelGesture(PanGesture({direction:PanDirection.Horizontal,distance:26}).onActionEnd((ev:GestureEvent) => {
+        if (Math.abs(ev.offsetX) < 60 || Math.abs(ev.offsetX) < Math.abs(ev.offsetY)*1.6) return
+        const next = this.vm.section + (ev.offsetX < 0 ? 1 : -1)
+        if (next >= 0 && next < SECTIONS.length) this.vm.chooseSection(next)
+      }))
     }.width('100%').height('100%')
   }
 }

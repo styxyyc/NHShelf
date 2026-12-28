@@ -139,6 +139,16 @@ export class Downloads {
     for (const suffix of ['','.info','.ready','.segment']) discardFile(path + suffix)
   }
 
+  prioritize(item: Transfer): void {
+    const queue = this.vm.shelf.transfers
+    const index = queue.findIndex((t:Transfer) => t.id === item.id && t.state === 'queued')
+    const first = queue.findIndex((t:Transfer) => t.state === 'queued')
+    if (index <= first || first < 0) return
+    queue.splice(first,0,queue.splice(index,1)[0])
+    this.save()
+    this.schedule()
+  }
+
   private save(): void {
     this.refresh()
     this.vm.persist()

@@ -2,7 +2,7 @@
   "app": {
     "bundleName": "com.nhshelf.reader",
     "vendor": "NHshelf",
-    "versionCode": 8,
+    "versionCode": 9,
     "versionName": "1.4.0",
     "icon": "$media:app_icon",
     "alternateIcons": [
