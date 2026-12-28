@@ -107,6 +107,7 @@ internal fun FilesScreen(model:ShelfModel,back:()->Unit,detail:(String)->Unit) {
                     model.library.mounts.clear()
                     model.images.clear()
                     model.catalog.media.clear()
+                    model.catalog.clearLatest()
                     model.catalog.forget()
                 }) {tick++;model.notify("已清理临时文件与图片缓存")}
             }

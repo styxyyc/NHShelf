@@ -1,14 +1,26 @@
 [
   {
+    "tag_name": "android-v1.3.11",
+    "body": "目录断流重试、更新测速、免卸载切换历史版本。",
     "assets": [
       {
-        "digest": "sha256:9266a668d64ad54653735b5befe004e53b1c0ae1081fe7d916c60b7a89fa0809",
+        "state": "uploaded",
+        "digest": "sha256:ff8812b60aa08c072e1b9d68482e9c0afc3da058245019cd3b8f2c99b733e4c7",
+        "size": 8283719,
+        "name": "NHShelf-Android-1.3.11.apk"
+      },
+      {
+        "state": "uploaded",
+        "digest": "sha256:981b39345ca72b966bc3e1c9284b25c73728fe9c54405c2a18474a20ec6318d8",
         "size": 8267335,
-        "name": "NHShelf-Android-1.3.10.apk",
-        "state": "uploaded"
+        "name": "NHShelf-Android-1.3.9-compat-1.3.11.apk"
+      },
+      {
+        "state": "uploaded",
+        "digest": "sha256:67dce9060237a9a906a6e9f536fc5f48c9536f56f6f1d30753e429331ae45de4",
+        "size": 8283719,
+        "name": "NHShelf-Android-1.3.10-compat-1.3.11.apk"
       }
-    ],
-    "body": "默认预载 3 页。退出阅读器释放本次阅读缓存，保留封面与离线下载。",
-    "tag_name": "android-v1.3.10"
+    ]
   }
 ]

@@ -108,6 +108,8 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
                        private val accessKey:()->String? = {null}) {
     val media=MediaCache(cacheDir)
     fun keepsImages()=retainMedia()
+    private val latestFile=File(cacheDir,"guest-latest-v1.json")
+    fun clearLatest() { latestFile.delete() }
     private val tags = java.util.concurrent.ConcurrentHashMap<Int,SiteTag>()
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)
     fun forget() { listings.evictAll(); tags.clear() }
@@ -213,9 +215,31 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
             listings.get(key)?.takeIf { now-it.first < 180000L }?.let { return@withContext it.second }
         }
         if(feed==Feed.Favorites && accessKey()==null) problem("请先连接站点账号")
-        val raw=body(route)
-        val json=if(feed==Feed.Hot) JSONObject().put("result",JSONArray(raw)) else JSONObject(raw)
-        val result=SiteData.list(json,page)
+        val saveLatest=feed==Feed.Latest && page==1 && query.isBlank() && accessKey()==null && retainMedia()
+        val raw:String
+        val json:JSONObject
+        val result:Listing
+        try {
+            raw=body(route)
+            json=if(feed==Feed.Hot) JSONObject().put("result",JSONArray(raw)) else JSONObject(raw)
+            result=SiteData.list(json,page)
+        } catch(e:Exception) {
+            currentCoroutineContext().ensureActive()
+            if(e is ReadingError && e.message!=SiteData.INVALID && connected()) throw e
+            if(saveLatest && retainMedia() && latestFile.isFile &&
+                System.currentTimeMillis()-latestFile.lastModified() in 0..86400000L) {
+                val cached=runCatching { SiteData.list(JSONObject(latestFile.readText()),1) }.getOrNull()
+                if(cached!=null) return@withContext cached.copy(cached=true)
+            }
+            throw e
+        }
+        if(saveLatest && result.books.isNotEmpty() && retainMedia()) runCatching {
+            val tmp=File.createTempFile("latest-",".tmp",cacheDir)
+            try {
+                tmp.writeText(raw)
+                if(retainMedia()) tmp.renameTo(latestFile)
+            } finally { tmp.delete() }
+        }
         if(feed==Feed.Favorites) {
             if(!json.has("num_pages") || page>result.pageCount || result.books.size!=json.getJSONArray("result").length() ||
                 (result.pageCount>1 && result.books.isEmpty())) problem("站点收藏列表不完整，已保留原记录")

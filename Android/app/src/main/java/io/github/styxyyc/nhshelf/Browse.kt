@@ -110,7 +110,7 @@ internal fun Book.withTags(resolved:List<String>):Book {
 
 internal data class Listing(
     val books:List<Book>,val page:Int,val pageCount:Int,val ranks:Map<String,Int> = emptyMap(),
-    val tagIds:Map<String,List<Int>> = emptyMap()
+    val tagIds:Map<String,List<Int>> = emptyMap(),val cached:Boolean=false
 ) {
     fun plus(other:Listing)=Listing((books+other.books).distinctBy {it.id},other.page,other.pageCount,
         other.ranks+ranks,tagIds+other.tagIds)

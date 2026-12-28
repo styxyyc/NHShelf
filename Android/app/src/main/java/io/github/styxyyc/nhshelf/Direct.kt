@@ -136,12 +136,24 @@ internal class SiteNetwork(private val smart:()->Boolean={true},private val mirr
                     failure=IOException("Upstream unavailable")
                     continue
                 }
+                // A valid response header does not guarantee a complete catalog body.
+                if(api && method=="GET" && result.isSuccessful && result.code==200) {
+                    try {
+                        val source=result.body?.source() ?: throw java.io.EOFException()
+                        if(source.request(6L*1024*1024+1)) problem("站点文件过大，已停止加载")
+                        if(source.buffer.size==0L) throw java.io.EOFException()
+                    } catch(e:Exception) {
+                        result.close()
+                        throw e
+                    }
+                }
                 if(client in routes && result.isSuccessful) good[slot]=routes.indexOf(client)
                 if(client===direct) preferred[host]=System.nanoTime()+SECONDS.toNanos(300)
                 else preferred.remove(host)
                 return result
             } catch(e:IOException) {
-                if(call.isCanceled() || sent && !publicRead) throw e
+                if(e is ReadingError) throw e
+                if((call.isCanceled() && !api) || sent && !publicRead) throw e
                 failure=e
             }
         }

@@ -140,7 +140,8 @@ internal class Online(private val model: ShelfModel) {
                 }
                 ensureActive()
                 listing=before?.plus(response) ?: response
-                if(!model.demo && !filter.needsTags && blocked.isEmpty() && response.tagIds.isNotEmpty()){
+                if(response.cached) model.notify("网络暂时不可用，正在显示上次成功加载的目录，下拉可刷新")
+                if(!response.cached && !model.demo && !filter.needsTags && blocked.isEmpty() && response.tagIds.isNotEmpty()){
                     try {
                         val enriched=api.enriched(response)
                         ensureActive()
@@ -149,7 +150,15 @@ internal class Online(private val model: ShelfModel) {
                     catch(_:Exception){ /* Retain the immediately usable listing if tag lookup fails. */ }
                 }
             } catch(e:CancellationException) {throw e}
-            catch(e:Exception) {error=e.explain("在线目录暂时不可用，请稍后重试")}
+            catch(e:Exception) {
+                error=when(e) {
+                    is org.json.JSONException -> "目录数据不完整，请重试"
+                    is javax.net.ssl.SSLException -> "安全连接失败，请检查系统时间或更换网络"
+                    is java.io.IOException -> if(e is ReadingError) e.message else
+                        "目录连接失败（${e.javaClass.simpleName}），请重试"
+                    else -> e.explain("目录加载失败（${e.javaClass.simpleName}），请重试")
+                }
+            }
             finally {if(isActive) {loading=false;queue=""}}
         }
     }

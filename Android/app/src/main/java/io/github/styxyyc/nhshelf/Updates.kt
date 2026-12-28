@@ -23,8 +23,10 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 internal const val RELEASES="https://github.com/styxyyc/NHShelf/releases"
-internal data class Upgrade(val version:String,val bytes:Long,val digest:String,val notes:String,val asset:Long=0) {
-    val url get()="$RELEASES/download/android-v$version/NHShelf-Android-$version.apk"
+internal data class Upgrade(val version:String,val bytes:Long,val digest:String,val notes:String,val asset:Long=0,val bundle:String=version) {
+    val recovery get()=version!=bundle
+    val filename get()=if(recovery) "NHShelf-Android-$version-compat-$bundle.apk" else "NHShelf-Android-$version.apk"
+    val url get()="$RELEASES/download/android-v$bundle/$filename"
 }
 
 internal object Updates {
@@ -44,9 +46,30 @@ internal object Updates {
         Upgrade(v,apk.optLong("size"),apk.optString("digest"),row.optString("body").take(600),apk.optLong("id"))
     }.maxByOrNull { number(it.version) }
 
+    fun choices(rows:JSONArray):List<Upgrade> {
+        val main=latest(rows) ?: return emptyList()
+        val results=mutableListOf(main)
+        val name=Regex("""NHShelf-Android-([0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5})-compat-${Regex.escape(main.version)}\.apk""")
+        for(i in 0 until rows.length()) {
+            val release=rows.getJSONObject(i)
+            if(release.optString("tag_name")!="android-v${main.version}" || release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+            val assets=release.optJSONArray("assets") ?: continue
+            for(j in 0 until assets.length()) {
+                val apk=assets.getJSONObject(j)
+                val v=name.matchEntire(apk.optString("name"))?.groupValues?.get(1) ?: continue
+                if(apk.optString("state")!="uploaded" || number(v)>=number(main.version)) continue
+                results.add(Upgrade(v,apk.optLong("size"),apk.optString("digest"),
+                    "历史兼容包，保留原版阅读和浏览功能，更新组件与当前版相同。建议先备份书库。",apk.optLong("id"),main.version))
+            }
+        }
+        return results.distinctBy { it.version }.sortedByDescending { number(it.version) }
+    }
+
     fun newer(v:String)=number(v)>number(BuildConfig.VERSION_NAME)
 
-    fun checkRelease():Upgrade {
+    fun checkRelease():Upgrade=available().first()
+
+    fun available():List<Upgrade> {
         val sources=listOf(
             "https://api.github.com/repos/styxyyc/NHShelf/releases?per_page=30",
             "https://raw.githubusercontent.com/styxyyc/NHShelf/main/Android/latest.json",
@@ -61,7 +84,7 @@ internal object Updates {
                     require(response.isSuccessful)
                     val source=checkNotNull(response.body).source()
                     require(!source.request(4L*1024*1024))
-                    latest(JSONArray(source.readUtf8()))
+                    choices(JSONArray(source.readUtf8())).takeIf { it.isNotEmpty() }
                 }
             }.getOrNull()
             if(result!=null) return result
@@ -99,7 +122,9 @@ internal object Updates {
         val flags=PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
         val current=pm.getPackageInfo(context.packageName,flags)
         val next=checkNotNull(pm.getPackageArchiveInfo(file.path,flags))
-        require(next.packageName==current.packageName && next.versionName==update.version && next.longVersionCode>installed)
+        require(next.packageName==current.packageName && next.versionName==update.version && (next.longVersionCode>installed ||
+            next.longVersionCode==installed && update.version!=BuildConfig.VERSION_NAME &&
+            (update.recovery || newer(update.version))))
         val signers=checkNotNull(current.signingInfo).apkContentsSigners
         require(signers.isNotEmpty() && signers.contentEquals(checkNotNull(next.signingInfo).apkContentsSigners))
     }
@@ -107,37 +132,26 @@ internal object Updates {
     suspend fun download(context:Context,update:Upgrade,progress:(Float)->Unit):File {
         require(update.bytes in 1..150_000_000 && update.digest.matches(Regex("sha256:[a-f0-9]{64}")))
         val dir=File(context.cacheDir,"updates").apply { mkdirs() }
-        val file=File(dir,"NHShelf-${update.version}.apk")
+        val file=File(dir,update.filename)
         if(file.exists() && runCatching { verify(context,file,update) }.isSuccess) return file
         val tmp=File.createTempFile("download-",".apk",dir)
         try {
-            val job=currentCoroutineContext()
-            for(url in sources(update,direct(context))) {
-                job.ensureActive()
+            val routes=sources(update,direct(context)).toMutableList()
+            while(routes.isNotEmpty()) {
+                currentCoroutineContext().ensureActive()
                 progress(0f)
+                val winner=java.util.concurrent.atomic.AtomicReference<String?>()
                 try {
-                    client.newCall(Request.Builder().url(url).header("Accept","application/octet-stream").build()).execute().use { response ->
-                        require(response.code==200 && response.header("Content-Type")?.contains("text/",true)!=true)
-                        val input=checkNotNull(response.body).byteStream()
-                        tmp.outputStream().use { output ->
-                            val buffer=ByteArray(65536)
-                            var total=0L
-                            while(true) {
-                                job.ensureActive()
-                                val n=input.read(buffer)
-                                if(n<0) break
-                                total+=n
-                                require(total<=update.bytes)
-                                output.write(buffer,0,n)
-                                progress(total.toFloat()/update.bytes)
-                            }
-                        }
-                    }
+                    raceDownload(client,routes,update.bytes,tmp,winner,progress)
+                    currentCoroutineContext().ensureActive()
                     verify(context,tmp,update)
                     check(tmp.renameTo(file))
                     return file
                 } catch(e:CancellationException) { throw e }
-                catch(_:Exception) { job.ensureActive() }
+                catch(_:Exception) {
+                    currentCoroutineContext().ensureActive()
+                    if(!routes.remove(winner.get() ?: break)) break
+                }
             }
             error("Download or integrity check failed")
         } finally { tmp.delete() }
@@ -149,6 +163,8 @@ internal fun UpdateScreen(back:()->Unit) {
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var status by remember { mutableStateOf("正在检查 GitHub 发布版本…") }
+    var options by remember { mutableStateOf(emptyList<Upgrade>()) }
+    var history by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<Upgrade?>(null) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
@@ -178,7 +194,9 @@ internal fun UpdateScreen(back:()->Unit) {
         busy=true
         status="正在检查 GitHub 发布版本…"
         try {
-            val result=withContext(Dispatchers.IO) { Updates.checkRelease() }
+            options=withContext(Dispatchers.IO) { Updates.available() }
+            val result=options.first()
+            ready=null
             release=result.takeIf { Updates.newer(it.version) }
             status=if(release==null) "已是最新版本" else "发现新版本 ${result.version}"
         } catch(e:CancellationException) { throw e }
@@ -191,25 +209,44 @@ internal fun UpdateScreen(back:()->Unit) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 Text("NHShelf Android · "+BuildConfig.VERSION_NAME)
                 Text(status,color=tones.onSurfaceVariant)
+                val previous=options.filter { it.recovery && it.version!=BuildConfig.VERSION_NAME }
+                if(!busy && previous.isNotEmpty()) {
+                    TextButton(onClick={ history=!history }) { Text(if(history) "收起历史版本" else "回退历史版本") }
+                    if(history) previous.forEach { old ->
+                        OutlinedButton(onClick={
+                            ready=null
+                            release=old
+                            status="已选择历史版本 ${old.version}"
+                            history=false
+                        }) { Text("回退到 ${old.version}") }
+                    }
+                }
+                if(!busy && release?.recovery==true) {
+                    TextButton(onClick={
+                        ready=null
+                        release=options.firstOrNull()?.takeIf { Updates.newer(it.version) }
+                        status=if(release==null) "已是最新版本" else "发现新版本 ${release?.version}"
+                    }) { Text("返回最新版") }
+                }
                 val update=release
                 if(update!=null) {
                     if(update.notes.isNotBlank()) Text(update.notes)
-                    Text("直连时优先使用 gh-proxy.com，使用 VPN 或系统代理时优先从 GitHub 下载。失败自动换线，安装前校验文件和签名。",style=MaterialTheme.typography.bodySmall)
+                    Text("同时测试 GitHub 和 gh-proxy.com，优先使用最先传完 96 KB 的线路。安装前校验文件及签名。",style=MaterialTheme.typography.bodySmall)
                     if(busy) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
                     Button(enabled=!busy,onClick={
                         if(ready!=null) requestInstall()
                         else scope.launch {
                             busy=true
                             progress=0f
-                            status="正在下载并校验，请留在此页…"
+                            status="正在测速、下载并校验，请留在此页…"
                             try {
-                                ready=withContext(Dispatchers.IO) { Updates.download(context,update) { progress=it } }
+                                ready=withContext(Dispatchers.IO) { Updates.download(context,update) { if(it==0f || it==1f || it-progress>=.01f) progress=it } }
                                 requestInstall()
                             } catch(e:CancellationException) { throw e }
                             catch(_:Exception) { status="下载或安装包校验失败，已停止安装。请重试。" }
                             finally { busy=false }
                         }
-                    }) { Text(if(ready!=null) "继续安装" else if(busy) "下载中 ${(progress*100).toInt()}%" else "下载并安装 · ${update.bytes/1000000} MB") }
+                    }) { Text(if(ready!=null) "继续安装" else if(busy) "下载中 ${(progress*100).toInt()}%" else if(update.recovery) "下载并回退至 ${update.version}" else "下载并安装 · ${update.bytes/1000000} MB") }
                 } else if(!busy) OutlinedButton(onClick={scope.launch { refresh() }}) { Text("重新检查") }
                 TextButton(onClick={
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(update?.url ?: RELEASES))) }
