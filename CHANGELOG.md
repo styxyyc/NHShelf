@@ -2,6 +2,8 @@
 
 **18+**　仅限年满 18 周岁的成年人使用和观看。Only adults aged 18 or older may use this software or view its content.
 
+[按系统下载](README.md) · [Downloads](README.en.md) · [全部发行记录 / All releases](https://github.com/styxyyc/NHShelf/releases)
+
 ## 5.6.2 LAN · Windows x64
 
 ### 简体中文
@@ -96,3 +98,11 @@
 - Mobile favorites give immediate feedback, prevent duplicate taps while awaiting confirmation and revert on failure. Site favorites and recommendation feedback have distinct controls in discovery.
 - The self-contained Windows x64 release includes a separate demo launcher and both user guides. SHA-256 checksums are published alongside the ZIP. The UI is in Simplified Chinese.
 - Before upgrading, exit the old copy from the tray, back up the library and retain the original comic files. Reload the page on paired devices.
+
+## 发布维护
+
+四个平台独立编号。Windows 沿用 `vX.Y.Z`，Android 使用 `android-vX.Y.Z`，iOS 和鸿蒙分别使用 `ios-vX.Y.Z-N`、`harmonyos-vX.Y.Z-N`，其中 N 是构建号。保留历史标签和附件地址。
+
+1. 标题按「系统与最低要求 · 版本（构建号） · 文件类型与签名状态」填写。Android 测试包标为预发布。仓库的 Latest 留给 Windows 正式版。
+2. 在发行说明顶部链接 [按系统下载](https://github.com/styxyyc/NHShelf#按系统下载) 和 [All platforms](https://github.com/styxyyc/NHShelf/blob/main/README.en.md#downloads-by-platform)，列出本版安装文件和 SHA-256，源码包单列。
+3. 发布后同步中英文首页、平台 README 和使用指南。核对版本号、系统要求、附件名与校验文件。若提高最低系统要求，保留旧系统最后可用的版本入口。

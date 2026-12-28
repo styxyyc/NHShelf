@@ -1,6 +1,8 @@
 # NHShelf Android 1.3.0
 
-[下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+ 测试版](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+
+Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
 **仅限成年人。** 第三方在线目录可能包含成人内容。未满 18 岁或未达到当地更高年龄要求者请勿下载、安装或使用。只访问和保存有权使用的作品。
 
@@ -46,5 +48,7 @@
 在断网的竖屏模拟器访客书库中只导入未读的 Pages-100.cbz，执行 `.\qa\Verify-Reader.ps1 -Serial $serial` 可核对页面排序、临时回看和强制结束进程后续读。
 
 ## English
+
+[All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
 [Download Android 1.3.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0). Android 14+, Simplified Chinese, adults only. Fresh installs start in the iPhone offline demo. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleDebug testDebugUnitTest lintDebug`.

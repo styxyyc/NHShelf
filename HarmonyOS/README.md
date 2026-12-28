@@ -4,13 +4,13 @@
 
 <p align="center">从书架打开本地漫画，或在发现页接着读。想先翻几页，点详情里的缩略图就好。</p>
 
-<p align="center"><a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9">1.4.0（9）发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9">1.4.0（9）发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
 ![平板深色详情页，封面与阅读操作并排，下面是可以左右滑动的书页预览](docs/images/tablet-detail.jpg)
 
-<p align="center"><a href="docs/PREVIEWS.md">更多界面</a>　·　<a href="BUILD.md">从源码构建</a>　·　<a href="TEST_REPORT.md">测试报告</a>　·　<a href="docs/RETEST.md">真机复测</a>　·　<a href="../README.md">其他平台</a></p>
+<p align="center"><a href="docs/PREVIEWS.md">更多界面</a>　·　<a href="BUILD.md">从源码构建</a>　·　<a href="TEST_REPORT.md">测试报告</a>　·　<a href="docs/RETEST.md">真机复测</a></p>
 
 ## 设备与安装
 
@@ -66,7 +66,7 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 
 **Adults only (18+ or the higher local minimum age).** The online catalog may contain adult content. The app interface is in Simplified Chinese.
 
-[Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
+[All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
 
 NHshelf 1.4.0 (9) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 

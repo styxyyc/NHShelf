@@ -2,7 +2,7 @@
 
 <h1 align="center">NHshelf · iOS 与 iPadOS</h1>
 <p align="center">把自己的漫画带在身边。点封面看详情，点书形键从上次那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">下载与版本</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6">下载与版本</a></p>
 
 > [!WARNING]
 > **18+ · 仅限成年人。** 在线模式可能显示成人内容。未满 18 周岁或未达到所在地更高年龄要求的人，请勿查看、下载、安装或使用。
@@ -10,7 +10,7 @@
 > [!IMPORTANT]
 > **仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。** 本版为 **1.5.0（构建 6）**，应用界面为简体中文。
 >
-> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6)中的文件名为 `NHshelf-1.5.0-6-unsigned.ipa`。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
+> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
 
 ## 第一次打开
 

@@ -8,19 +8,25 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center">在 Windows、iPhone、iPad、Android 手机和鸿蒙设备上读漫画。打开 CBZ 或图片 ZIP，从上次读到的那一页继续。</p>
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a> · <a href="docs/GUIDE.zh-CN.md">Windows 指南</a> · <a href="iOS/Docs/GUIDE.zh-CN.md">iOS 指南</a> · <a href="Android/README.md">Android 源码与构建</a> · <a href="HarmonyOS/README.md">鸿蒙版说明</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
-<p align="center">
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="下载 Windows x64 安装包"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="下载 Windows x64 免安装 ZIP"></a>
-  <br>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="下载 iOS 与 iPadOS 27+ 未签名 IPA"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="下载 Android 14+ 测试版 APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · 下载未签名 HAP"></a>
-</p>
-<p align="center">Windows x64 · EXE 安装版或 ZIP 免安装版<br>iOS / iPadOS 27+ · IPA 未签名，须自行重签后侧载。<br>Android 14+ · APK 测试版。<br>HarmonyOS 7 · HAP 未签名，需签名后安装。</p>
+## 按系统下载
+
+各平台独立发布，点击版本号查看更新说明。应用界面均为简体中文。
+
+| 系统 | 版本 | 下载 | 指南与校验 |
+| --- | --- | --- | --- |
+| **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [安装版 EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [使用说明](docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
+| **Android 14+** | [1.3.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) | [测试版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-SHA256SUMS.txt) |
+| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧版测试 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
+| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [使用说明](iOS/Docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
+| **HarmonyOS 7 ARM64** | [1.4.0 (9)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) | [使用说明](HarmonyOS/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) |
+
+Windows 常规安装选 EXE，免安装选 ZIP 并完整解压。Android 两版均为测试包。iPhone 和 iPad 需自行重签后侧载，鸿蒙需签名后安装，手机和平板均待真机复测。
+
+[全部版本](https://github.com/styxyyc/NHShelf/releases) · [Windows 源码 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)
 
 [![Windows 最新上架、iPad 横屏探索和 iPhone 作品详情](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
@@ -69,26 +75,16 @@ iPad 的「发现」页把阅读进度放在最上方。iPhone 的「书架」�
 
 </details>
 
-## 选择版本
+## 使用指南与源码
 
-| 平台 | 发布与下载 | 使用与开发 |
-| --- | --- | --- |
-| Windows x64 | [v5.6.2 · 安装包与免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md) |
-| iOS 与 iPadOS | [1.5.0（6）· 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md) |
-| Android手机| [1.3.0 · 下载 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [使用与构建](Android/README.md) · [与 iPhone 的功能差距和开发顺序](Android/docs/ROADMAP.md) |
-| 鸿蒙手机与平板 | [1.4.0（9）· 未签名 HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md) |
+- **Windows x64** · [使用说明](docs/GUIDE.zh-CN.md) · [从源码构建](docs/BUILD.md)
+- **iOS 与 iPadOS** · [功能与截图](iOS/README.md) · [重签、升级与操作](iOS/Docs/GUIDE.zh-CN.md) · [构建](iOS/Docs/BUILD.zh-CN.md)
+- **Android 手机** · [使用与构建](Android/README.md) · [功能对照与路线图](Android/docs/ROADMAP.md)
+- **鸿蒙手机与平板** · [安装与签名](HarmonyOS/README.md) · [构建](HarmonyOS/BUILD.md) · [测试报告](HarmonyOS/TEST_REPORT.md)
 
-鸿蒙版面向 HarmonyOS 7 的手机和 平板。安装前需签名，手机和平板均待真机复测。
+Android 和 iOS 独立应用首次安装后均进入离线演示。若要从手机访问 Windows 书库，请用浏览器配对。升级前备份书库并单独保存恢复码，移动端请沿用原应用标识和兼容签名。
 
-应用界面均为简体中文。Android 版支持 Android 14 及以上，首次安装进入离线演示。Apple 移动版要求 iOS 或 iPadOS 27.0 及以上，可独立运行，首次打开进入离线演示。Windows 的「手机访问」另需用浏览器配对。未签名 IPA 需自行重签后侧载。更新前请备份书库、另存恢复码并沿用原标识和兼容的签名。
-
-**iPhone / iPad**　[1.5.0 (6) · 未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
-
-## Windows x64 下载
-
-**NHShelf 5.6.2**　[**下载安装包**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1)　·　[**下载免安装 ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1)　·　[源码 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip?download=1)　·　[SHA-256 校验和](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt?download=1)
-
-[本版更新说明](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2)　·　[全部版本](https://github.com/styxyyc/NHShelf/releases)　·　[自行构建](docs/BUILD.md)
+### Windows 安装与升级
 
 两种版本都带 .NET 运行时。安装包会添加开始菜单入口，可选桌面快捷方式。ZIP 完整解压后即可使用。两者共用当前 Windows 用户的正式书库。升级前请备份书库，并从托盘选择「退出并保存」。
 

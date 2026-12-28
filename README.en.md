@@ -8,19 +8,25 @@
 
 <h1 align="center">NHShelf</h1>
 <p align="center">Open CBZ and image ZIP files, organize your comics and pick up where you left off on Windows, iPhone, iPad, Android phones and HarmonyOS devices.</p>
-<p align="center"><a href="README.md">简体中文</a> · <b>English</b> · <a href="docs/GUIDE.en.md">Windows guide</a> · <a href="iOS/Docs/GUIDE.en.md">iOS guide</a> · <a href="Android/README.md#english">Android source and build</a> · <a href="HarmonyOS/README.md#english">HarmonyOS guide</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
 > **18+ · Adults only.** Online catalogs may contain adult material. Do not view previews, download, install or use the app if you are under 18 or below the higher local minimum age.
 
-<p align="center">
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1"><img src="docs/images/download-setup.svg" width="210" alt="Windows x64 installer"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1"><img src="docs/images/download-zip.svg" width="210" alt="Windows x64 portable ZIP"></a>
-  <br>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa?download=1"><img src="docs/images/download-ipa.svg" width="210" alt="Unsigned IPA for iOS and iPadOS 27+"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk?download=1"><img src="docs/images/download-apk.svg" width="210" alt="Android 14+ test APK"></a>
-  <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap?download=1"><img src="docs/images/download-hap.svg" width="210" alt="HarmonyOS 7 · Download unsigned HAP"></a>
-</p>
-<p align="center">Windows x64 · EXE installer or portable ZIP<br>iOS / iPadOS 27+ · Re-sign the unsigned IPA before sideloading.<br>Android 14+ · Test APK.<br>HarmonyOS 7 · Sign the HAP before installing.</p>
+## Downloads by platform
+
+Each platform has its own version numbers. Select a version for release notes. All apps use Simplified Chinese.
+
+| System | Version | Download | Help & verification |
+| --- | --- | --- | --- |
+| **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [Setup EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [Guide](docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
+| **Android 14+** | [1.3.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.0) | [Debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-SHA256SUMS.txt) |
+| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [Older debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
+| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) | [Guide](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt) |
+| **HarmonyOS 7 ARM64** | [1.4.0 (9)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/NHshelf-1.4.0-9-HarmonyOS-release-unsigned.hap) | [Guide](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-9/SHA256SUMS.txt) |
+
+On Windows, choose Setup for Start menu shortcuts or extract the portable ZIP in full. Android builds are for testing. Re-sign the IPA before sideloading and sign the HAP before installing. HarmonyOS device testing is pending.
+
+[All releases](https://github.com/styxyyc/NHShelf/releases) · [Windows source ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
@@ -69,26 +75,16 @@ On iPhone or iPad, go to My → Privacy & History → App Lock & Background Cove
 
 </details>
 
-## Choose a version
+## Guides and source code
 
-| Platform | Releases and downloads | Guides |
-| --- | --- | --- |
-| Windows x64 | [v5.6.2 · Installer and portable ZIP](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md) |
-| iOS and iPadOS | [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6) | [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md) |
-| Android phones | [1.3.0 · Download APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.0/NHShelf-Android-1.3.0-debug.apk) | [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md) |
-| HarmonyOS 7 | [1.4.0 (9) · Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-9) | [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md) |
+- **Windows x64** · [User guide](docs/GUIDE.en.md) · [Build](docs/BUILD.md)
+- **iOS and iPadOS** · [Overview and screenshots](iOS/README.en.md) · [Signing, upgrades and controls](iOS/Docs/GUIDE.en.md) · [Build](iOS/Docs/BUILD.en.md)
+- **Android phones** · [Usage and build](Android/README.md#english) · [Feature comparison and roadmap (Chinese)](Android/docs/ROADMAP.md)
+- **HarmonyOS 7** · [Devices and signing](HarmonyOS/README.md#english) · [Build](HarmonyOS/BUILD.md)
 
-The HarmonyOS build targets 7 on phones and tablets. Sign the HAP before installing. On-device testing is pending.
+The Android and iOS apps start with an offline demo on first installation. To access a Windows library from a phone, pair a browser instead. Back up your library and store recovery codes separately before updating.
 
-All apps use Simplified Chinese. The Android app requires Android 14 or later and starts with an offline demo. The iPhone and iPad app requires iOS or iPadOS 27.0 or later and starts with its own offline demo. Windows phone access uses a paired browser. Re-sign unsigned IPAs before sideloading. Back up your library and save the recovery code separately. Keep the bundle ID and a compatible signing identity when updating.
-
-**iPhone / iPad** · [1.5.0 (6) · Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/NHshelf-1.5.0-6-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6/SHA256SUMS.txt)
-
-## Windows x64 downloads
-
-**NHShelf 5.6.2** · [**Download Setup**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe?download=1) · [**Download portable ZIP**](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip?download=1) · [Source ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip?download=1) · [SHA-256 checksums](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt?download=1)
-
-[Release notes](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) · [All releases](https://github.com/styxyyc/NHShelf/releases) · [Build from source](docs/BUILD.md)
+### Windows installation and updates
 
 Both packages include .NET and use the same main library for your Windows account. Setup creates Start menu shortcuts and offers a desktop shortcut. For the portable version, extract the entire ZIP. Before upgrading, back up your library and choose 退出并保存 in the system tray.
 
