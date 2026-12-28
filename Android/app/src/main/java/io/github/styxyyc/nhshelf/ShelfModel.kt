@@ -31,6 +31,14 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     val ui = NavigationState(this)
     val signedIn get() = profile!=null && !privacy.options.privateMode
     private val connectivity=app.getSystemService(android.net.ConnectivityManager::class.java)
+    private val displayPrefs=app.getSharedPreferences("display",android.content.Context.MODE_PRIVATE)
+    var coverColumns by mutableIntStateOf(displayPrefs.getInt("columns",2).coerceIn(2,4))
+        private set
+    fun changeColumns(count:Int) {
+        require(count in 2..4)
+        coverColumns=count
+        displayPrefs.edit().putInt("columns",count).apply()
+    }
     val netPrefs=app.getSharedPreferences("network",android.content.Context.MODE_PRIVATE)
     private val network=SiteNetwork({netPrefs.getBoolean("smart",true)},{
         if(profile==null && !demo && !privacy.options.privateMode) netPrefs.getString("mirror",null) else null

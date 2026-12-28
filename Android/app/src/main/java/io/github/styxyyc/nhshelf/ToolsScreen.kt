@@ -86,6 +86,15 @@ internal fun Choices(values: List<String>, active: Int, choose: (Int) -> Unit) {
 }
 
 @Composable
+internal fun CoverSizes(model:ShelfModel,done:()->Unit={}) {
+    Text("每行封面数量",fontSize=15.sp,fontWeight=FontWeight.Medium)
+    Choices(listOf("2 本","3 本","4 本"),model.coverColumns-2) {
+        model.changeColumns(it+2)
+        done()
+    }
+}
+
+@Composable
 internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String,Int) -> Unit) {
     var section by rememberSaveable { mutableStateOf("") }
     val back = { section = "" }
@@ -118,6 +127,10 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
                 SearchBox(query,"搜索设置",{query=it})
             }
             if(query.isBlank()) ProfileCard(model,model.profile?.name ?: if(model.demo)"演示书库" else "访客书库"){section="账号"}
+            if(query.isBlank() || "封面大小每行列数布局".contains(query.trim())) {
+                Column(Modifier.fillMaxWidth().background(tones.surface,RoundedCornerShape(22.dp))
+                    .padding(horizontal=16.dp,vertical=10.dp)) { CoverSizes(model) }
+            }
             val options=listOf(
                 Triple("阅读与手势",Glyph.Books,"阅读"),
                 Triple("阅读统计",Glyph.Layers,"历史"),
@@ -132,7 +145,7 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
                 val keywords=when(route){"阅读"->"预载 预加载 亮度 翻页 双页 条漫";"文件"->"导入 失效 重复";"隐私"->"面容 指纹 应用锁 密码 历史";"存储"->"Wi-Fi 下载 缓存 DNS 直连 镜像";else->""}
                 (label+keywords).contains(query.trim(),true)
             }
-            if(matches.isEmpty()) Hint("没有匹配的设置")
+            if(matches.isEmpty() && !"封面大小每行列数布局".contains(query.trim())) Hint("没有匹配的设置")
             Column(Modifier.clip(RoundedCornerShape(22.dp)).background(tones.surface)){
                 matches.forEachIndexed{i,(label,icon,route)->
                     if(i>0)HorizontalDivider(Modifier.padding(start=52.dp),color=tones.outlineVariant)

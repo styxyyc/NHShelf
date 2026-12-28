@@ -95,7 +95,7 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
             }
             PullToRefreshBox(isRefreshing=online.loading && listing.page==1 && !grid.canScrollBackward,
                 onRefresh=online::refresh,modifier=Modifier.fillMaxSize()) {
-                LazyVerticalGrid(if(list)GridCells.Fixed(1) else GridCells.Fixed(coverColumns()),state=grid,modifier=Modifier.fillMaxSize(),
+                LazyVerticalGrid(if(list)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),state=grid,modifier=Modifier.fillMaxSize(),
                     horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp),
                     contentPadding=PaddingValues(bottom=18.dp)) {
                     if(main && !searching && history.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){

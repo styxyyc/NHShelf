@@ -1,14 +1,14 @@
 [
   {
-    "tag_name": "android-v1.3.6",
     "assets": [
       {
-        "digest": "sha256:b6fb2d2e7bfcbd77e9b7a9472235ed46cc58d34aeafe638f1ef15290b077f715",
-        "state": "uploaded",
         "size": 23158230,
-        "name": "NHShelf-Android-1.3.6.apk"
+        "state": "uploaded",
+        "name": "NHShelf-Android-1.3.7.apk",
+        "digest": "sha256:573998b198b738635adddc56cc4a7ca72a25c319885a0d268633232a7da4da9e"
       }
     ],
-    "body": "直连时优先使用备用线路下载更新，VPN 和系统代理优先 GitHub。"
+    "body": "每行封面可选 2、3、4 本，支持在书架浏览方式和我的页面中调整。",
+    "tag_name": "android-v1.3.7"
   }
 ]

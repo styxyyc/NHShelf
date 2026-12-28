@@ -94,7 +94,7 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, detail
                 }
             }
         }
-        val columns = coverColumns()
+        val columns = model.coverColumns
         LazyVerticalGrid(
             GridCells.Adaptive(74.dp), horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.weight(1f).fillMaxWidth(),

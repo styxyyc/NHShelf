@@ -126,6 +126,10 @@ private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String
                 RoundAction("浏览方式",{menu=true}){Symbol(Glyph.Grid)}
                 DropdownMenu(menu,{menu=false}){
                     DropdownMenuItem({Text(if(list)"封面" else "列表")},{list=!list;menu=false})
+                    Column(Modifier.padding(horizontal=14.dp)) {
+                        CoverSizes(model) { list=false;menu=false }
+                    }
+                    HorizontalDivider()
                     DropdownMenuItem({Text("书单")},{panel="书单";menu=false})
                     DropdownMenuItem({Text("检查重复与失效文件")},{panel="文件";menu=false})
                 }
@@ -172,7 +176,7 @@ private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String
                     }
                 }
                 if(books.isEmpty()) Box(Modifier.fillMaxSize(),Alignment.Center){Hint("暂无"+filters[index]+"作品")}
-                LazyVerticalGrid(if(list || index>=4)GridCells.Fixed(1) else GridCells.Fixed(coverColumns()),
+                LazyVerticalGrid(if(list || index>=4)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),
                     horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
                     items(books,key={it.id}){book->
                         if(index==4)Column { book.notes.bookmarks.sorted().forEach {n->
@@ -266,16 +270,5 @@ internal fun BookTile(images: Images, book: Book, hold: (() -> Unit)? = null, fa
         Text(book.title, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
         Text(if(book.info.author.isBlank())book.label else "${book.info.author} · ${book.count} 页",maxLines=1,overflow=TextOverflow.Ellipsis, fontSize = 12.sp, color = tones.onSurfaceVariant)
-    }
-}
-
-@Composable
-internal fun coverColumns(): Int {
-    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    return when {
-        width < 540 -> 2
-        width < 720 -> 3
-        width < 960 -> 4
-        else -> 5
     }
 }
