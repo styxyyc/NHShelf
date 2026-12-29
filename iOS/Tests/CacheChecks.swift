@@ -479,3 +479,191 @@ extension Checks {
         try check(early[2] == 1 && early[24] == nil && shown[2] == 1, "load upcoming discovery thumbnails before scrolling, once: \(early)")
     }
 }
+
+#if os(iOS) && targetEnvironment(simulator) && canImport(NHShelf)
+import XCTest
+
+private actor BrowseHTTP: HTTPClient {
+    let cover: Data
+    private(set) var pages = [Int]()
+    private(set) var requests = [Int]()
+    private(set) var cancelled = [Int]()
+    private(set) var finished = [Int]()
+    private(set) var speculative = [Int]()
+    init(_ data: Data) { cover = data }
+
+    func send(_ request: URLRequest, limit: Int) async throws -> Data {
+        guard let url = request.url else { throw ShelfError.invalidURL }
+        func rows(_ ids: ClosedRange<Int>) -> String {
+            ids.map { n in
+                #"{"id":\#(n),"english_title":"Synthetic \#(n)","thumbnail":"galleries/45/\#(n).png","num_pages":1}"#
+            }.joined(separator: ",")
+        }
+        if url.path.hasSuffix("/cdn") {
+            return Data(#"{"image_servers":["https://i4.nhentai.net"],"thumb_servers":["https://t2.nhentai.net"]}"#.utf8)
+        }
+        if url.path.hasSuffix("/search") {
+            return Data(#"{"result":[\#(rows(51...70))],"num_pages":1,"per_page":25,"total":20}"#.utf8)
+        }
+        if url.path.hasSuffix("/galleries") {
+            let page = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "page" }?.value
+            let n = Int(page ?? "") ?? 1
+            pages.append(n)
+            let start = (n - 1) * 24 + 1
+            return Data(#"{"result":[\#(rows(start...(start+23)))],"num_pages":3,"total":72}"#.utf8)
+        }
+        guard let n = Int(url.deletingPathExtension().lastPathComponent) else { throw ShelfError.invalidURL }
+        if url.pathExtension.isEmpty {
+            return Data(#"{"id":\#(n),"title":{"pretty":"Synthetic"},"cover":{"path":"galleries/45/\#(n).png"},"num_pages":1,"tags":[],"pages":[{"number":1,"width":72,"height":100,"path":"galleries/45/99.png"}],"related":[\#(rows(81...90))]}"#.utf8)
+        }
+        requests.append(n)
+        if Throttle.demand == .speculative { speculative.append(n) }
+        do { try await Task.sleep(for: .milliseconds(95)) }
+        catch { cancelled.append(n); throw error }
+        finished.append(n)
+        return cover
+    }
+}
+
+final class BrowseWindowTests: XCTestCase {
+    @MainActor func testExploreAhead() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = Paths(profile: .guest, sandbox: root)
+        try paths.prepare()
+        let http = BrowseHTTP(try SampleArt.bundled.data(2))
+        var library = Library()
+        let cards = (1...12).map { i in
+            Card(id: .site(i), title: "Synthetic", cover: .remote(path: "galleries/45/\(i).png", thumbnail: true), pageCount: 1)
+        }
+        library.lastTab = HomeTab.explore.rawValue
+        library.explore.deck = Deck(cards: cards, batch: 1, furthest: -1, issuedDay: Exploration.localDay(.now))
+        let store = ShelfStore(profile: .guest, service: SiteCatalog(http: http), disk: DiskShelf(paths: paths), library: library)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let screen = UIWindow(windowScene: scene)
+        defer { screen.isHidden = true; screen.rootViewController = nil }
+        screen.rootViewController = UIHostingController(rootView: ExploreScreen().environment(store).environment(BookNavigation()).environment(\.scenePhase, .active))
+        screen.isHidden = false
+        for _ in 0..<140 {
+            if await store.images.cachedCover(cards[4].cover, pixels: 1100) != nil { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let first = await http.finished
+        print("EXPLORE decoded before turn", first, "visits", store.library.exploreVisits?.count ?? 0)
+        XCTAssertEqual(first.first, 1)
+        XCTAssertTrue(first.contains(5))
+        let ahead = await store.images.cachedCover(cards[4].cover, pixels: 1100)
+        XCTAssertNotNil(ahead)
+        XCTAssertEqual(store.library.exploreVisits?.map(\.card.id), [.site(1)])
+        store.moveRecommendation(1)
+        try await Task.sleep(for: .milliseconds(450))
+        XCTAssertEqual(store.library.explore.deck.current?.id, .site(2))
+        XCTAssertEqual(store.library.exploreVisits?.map(\.card.id), [.site(2), .site(1)])
+        store.moveRecommendation(-1)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(store.library.explore.deck.current?.id, .site(1))
+        let requests = await http.requests
+        XCTAssertEqual(requests.filter { $0 == 2 }.count, 1)
+        store.updateExploration { $0.deck.move(7) }
+        for _ in 0..<120 where store.exploration.ready == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let future = try XCTUnwrap(store.exploration.ready?.choices.first)
+        XCTAssertFalse(store.library.explore.hasDisplayed(future.card.id, day: Exploration.localDay(.now)))
+        XCTAssertTrue(store.library.items(.history).isEmpty)
+        XCTAssertTrue(store.library.explore.feedback.isEmpty)
+        print("EXPLORE prepared", store.exploration.ready?.choices.count ?? 0, "current", store.library.explore.deck.index)
+        await store.deactivate()
+    }
+
+    @MainActor func testContinuousBrowsing() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = Paths(profile: .guest, sandbox: root)
+        try paths.prepare()
+        let art = UIGraphicsImageRenderer(size: CGSize(width: 72, height: 100)).pngData { ctx in
+            UIColor.magenta.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 72, height: 100))
+        }
+        let http = BrowseHTTP(art)
+        let store = ShelfStore(profile: .guest, service: SiteCatalog(http: http), disk: DiskShelf(paths: paths), library: Library())
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let screen = UIWindow(windowScene: scene)
+        defer { screen.isHidden = true; screen.rootViewController = nil }
+        let navigation = BookNavigation()
+        let result = Results()
+        let host = UIHostingController(rootView: ResultsView(feed: .latest, result: result) { EmptyView() }
+            .environment(store).environment(navigation))
+        screen.rootViewController = host
+        screen.isHidden = false
+        func scroll(_ view: UIView) -> UIScrollView? {
+            if let s = view as? UIScrollView, s.contentSize.height > s.bounds.height { return s }
+            for child in view.subviews { if let s = scroll(child) { return s } }
+            return nil
+        }
+        func waitUntil(_ condition: () async -> Bool) async throws {
+            for _ in 0..<160 {
+                if await condition() { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            print("BROWSE timeout", result.window as Any, result.page, result.error as Any, store.canWarmBrowse,
+                  await http.pages, await http.requests, await http.speculative)
+            throw ShelfError.timeout
+        }
+        func displayed() -> Bool {
+            let image = UIGraphicsImageRenderer(bounds: screen.bounds).image { _ in
+                screen.drawHierarchy(in: screen.bounds, afterScreenUpdates: true)
+            }
+            guard let cg = image.cgImage else { return false }
+            var pixels = [UInt8](repeating: 0, count: 32 * 32 * 4)
+            return pixels.withUnsafeMutableBytes { bytes in
+                guard let context = CGContext(data: bytes.baseAddress, width: 32, height: 32, bitsPerComponent: 8,
+                    bytesPerRow: 128, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.draw(cg, in: CGRect(x: 0, y: 0, width: 32, height: 32))
+                return stride(from: 0, to: bytes.count, by: 4).filter {
+                    bytes[$0] > 200 && bytes[$0+1] < 60 && bytes[$0+2] > 200
+                }.count > 12
+            }
+        }
+        try await waitUntil { result.window != nil && result.cards.count >= 24 }
+        let window = try XCTUnwrap(result.window)
+        let list = try XCTUnwrap(scroll(host.view))
+        let ahead = window.upperBound + 2
+        try await waitUntil { await store.images.cachedCover(result.cards[ahead-1].cover, pixels: 640) != nil }
+        let finished = await http.finished
+        XCTAssertTrue(finished.contains(ahead))
+        XCTAssertTrue(displayed())
+        print("BROWSE initial", window, "decoded", ahead, "speculative", await http.speculative)
+        list.setContentOffset(CGPoint(x: 0, y: 390), animated: true)
+        try await waitUntil { result.page >= 2 && (result.window?.upperBound ?? 0) > window.upperBound }
+        let nextWindow = try XCTUnwrap(result.window)
+        print("BROWSE advance", nextWindow, await http.pages)
+        XCTAssertLessThan(nextWindow.upperBound, 23)
+        let hits = await http.requests.filter { $0 == ahead }.count
+        XCTAssertEqual(hits, 1)
+        list.setContentOffset(CGPoint(x: 0, y: min(1700, list.contentSize.height - list.bounds.height)), animated: false)
+        try await Task.sleep(for: .milliseconds(220))
+        list.setContentOffset(CGPoint(x: 0, y: 200), animated: false)
+        try await waitUntil { (result.window?.lowerBound ?? 100) < 5 }
+        print("BROWSE reverse", result.window as Any, "cancelled", await http.cancelled)
+        let offset = list.contentOffset.y
+        let detail = UIHostingController(rootView: NavigationStack { DetailScreen(card: result.cards[0]) }
+            .environment(store).environment(navigation))
+        detail.modalPresentationStyle = .fullScreen
+        host.present(detail, animated: false)
+        try await waitUntil { await store.images.cachedCover(.remote(path: "galleries/45/81.png", thumbnail: true), pixels: 640) != nil }
+        XCTAssertTrue(displayed())
+        detail.dismiss(animated: false)
+        try await Task.sleep(for: .milliseconds(350))
+        XCTAssertEqual(list.contentOffset.y, offset, accuracy: 2)
+        XCTAssertTrue(displayed())
+        let reloads = await http.requests.filter { $0 == 1 }.count
+        XCTAssertEqual(reloads, 1)
+        XCTAssertNil(store.library.exploreVisits)
+        XCTAssertTrue(store.library.items(.history).isEmpty)
+        result.stopCovers()
+        await store.deactivate()
+    }
+}
+#endif

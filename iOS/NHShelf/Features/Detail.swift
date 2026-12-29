@@ -117,6 +117,7 @@ struct DetailScreen: View {
     @State private var following = false
     @State private var versionChoice: VersionChoice?
     @State private var chosenPage: Int?
+    @Environment(\.dynamicTypeSize) private var browseType
     @State private var previewsExpanded = false
     @State private var position = ScrollPosition()
 
@@ -258,6 +259,12 @@ struct DetailScreen: View {
         .onChange(of: store.library[card.id]?.downloaded == true) { _, _ in
             book = nil
             attempts += 1
+        }
+        .task(id: store.canWarmBrowse ? book?.id : nil, priority: .utility) {
+            guard store.canWarmBrowse, let book, !book.related.isEmpty else { return }
+            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            let list = store.options.layout == .list || browseType.isAccessibilitySize
+            await store.images.prefetch(store.upcomingThumbnails(book.related.prefix(6)), pixels: list ? 240 : 640)
         }
         .task(id: attempts) {
             if card.id.isImport && store.library[card.id]?.downloaded != true && store.library[card.id]?.offline == nil {
