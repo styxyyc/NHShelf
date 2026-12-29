@@ -2,6 +2,18 @@
 
 第二轮基于 core-unification 9112e5319d7834ff6a987ecc69a26d235a0d90d9。第一轮基于 939eed5831620065bf5d5d1e10756f7b459ec523，独立分支 core-ios。原 Mac 工程与同步副本留在原处。开始前逐文件比对，受跟踪的 Apple 工程、源码、脚本和测试与本机工作版本一致，文档存在差异。未改公共 Rust、main、数据库或 UI。
 
+## 第四轮 · Release 体验包
+
+5a9ac5e 合入 55d5482，83b13b8 合入公共分支 654949c44ab5e96aeee40a50d52a12286efa7af8（补入 Apple 第三轮，合并前后代码相同）。8623933 验证公共修复并优化挂载索引，4543ec4 接入增量同步。未改公共 Rust、Apple 数据库、Bundle ID 或阅读交互。
+
+- 使用 Scripts/apple-core.sh 重建 aarch64-apple-ios 及 aarch64-apple-ios-sim Release 静态库，同步生成头文件。iPhone 17 Pro Max 模拟器运行时 ABI 1。ExchangeFileTests/testCompetingPositionsAndSharedBaseline 用 Apple 和 Windows 的 account-77 样本验证 272c848。双向合并均由 desktop 胜出，9/9，NHSF1 加解密后仍有 appleDevice、appleRevision、appleFinished，重放无增量。旧完成标志仍须核对事件来源。
+- 用 Android 样本继续交换，确认共同基线加增量等于完整结果。若接收设备仍停在较早的 Apple 快照，会遗漏上次 Windows 修改。更换设备、未收到文件或无法确认共同基线时须先传完整文件。仍沿用每账号一个文件基线，已补充入口提示。
+- Windows 阅读进度页在勾选自动同步这本作品后可选同步本机收藏和待读。初次需双方标志一致，有差异先用公共文件对齐。仅限当前明确授权的一本，替换旧选择，不默认上传整库。账号钥匙串保存电脑确认的 point，与文件基线分离。无修改仅发 base，有修改发 base 和 value。空响应不确认写入，冲突需核对，保留正在阅读的位置。收藏和待读按作品，进度按版本，不向站点发送收藏请求。局域网仍为可信网络内 HTTP。
+- WindowsPeerTests/testShelfDelta 在 Mac 上通过回环请求调用 .NET 8 编译的原版 App/Bookshelf/LanShelf.cs，复用 ShelfEdit、SiteEdition 及 nh_progress。HTTP 外层、授权和数据库由临时隔离宿主提供。合成站点作品 42 从 4/6 开始，确认 base-only 空响应、待读和进度 7 上传、另一端取消收藏并回读 2 后自动取回 2/7。不代表 Windows 桌面、正式账号校验、WPF 落盘或真实 Wi-Fi 联调。测试需要临时 .build/r4host/ticket，未保留临时密钥或宿主。
+- 大文件连续阅读命中最近索引时直接返回，避开每页搜索、移除和重新追加。仍先校验文件版本并保留协调访问、句柄释放和系统解码。LargeArchiveTests/testRepeatedManifestReads 用 catalog.cbz 逐页核对 1→2→3→2→1 及变更拒绝。未重测 507 MiB 或推断新的性能数字。
+- Scripts/xcode.sh unsigned 生成 1.5.0 (6) ARM64 iPhoneOS Release，dev.nhshelf.reader，iPhone 与 iPad，最低 27.0。未签名，需匹配原标识的合法签名身份、描述文件和获准设备。未上传或发布。无物理设备，需真机安装、权限、局域网及阅读实测。
+- 最终 NHshelf-1.5.0-6-unsigned.ipa 共 17,444,161 字节，SHA-256 为 d9a9ce321f0024700c4bda51338a60bfc3089d395b028f10dafee85bf7951767。归档和 IPA 内容一致，UUID 对应的 dSYM 包含 nh_abi_version、nh_unpack、nh_crc32、nh_exchange 和 WindowsPeer.exchange。核对了 CryptoKit AES.GCM、文件原位打开及本地网络权限说明。
+
 ## 第三轮 · 手动交换与 Windows 进度
 
 公共基线 afd6156688bd23b593595a49a16fad1cb49237a4 经 ff78d77 正常合并，随后 e4c922a 合入 0a204cec61be0ed4f14ad77290121cfbf7eb5aaf。Core/src、头文件和依赖未变，复用 ABI 1。e0062e1 为 PNG 布局探测和性能检查，43ab2d6 为文件入口和交换基线。功能需先按下方构建步骤启用 Rust，演示书库不显示真实交换入口。
