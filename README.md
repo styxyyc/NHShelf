@@ -21,16 +21,19 @@
 
 | 系统 | 版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
-| **iOS / iPadOS 27+** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
-| **Android 14+** | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
-| **HarmonyOS 7 ARM64** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
+| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
+| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
+| **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
+| **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
-**[Rust Core Edition](docs/CORE.md)** · 四端保留独立原生界面，逐步共享 Rust 归档校验、元数据和书架交换。首次或缺少增量请使用完整交换。Windows 配对仅限可信局域网，Android 前台自动同步可选。Apple 新功能以对应 IPA 发布说明为准。
+**从收藏发现下一本。** 四端共享推荐引擎，结合收藏和近期兴趣，在熟悉的作者和新题材之间穿插推荐。网络和设置允许时，浏览列表会提前加载后续封面和下一页，探索时也会预备下一批作品。
+
+Windows 的「关注作者」已移到「发现」。在详情页点「以这本书探索」就能找相似作品，设置里也有「备份与恢复」快捷入口。
+
+**跨设备续读**　清除进度后再读，旧记录不会把最远页带回来。普通回翻仍保留最远页。建议各端一起升级。首次同步或漏收增量时请使用[完整交换](docs/CORE.md)。Windows 配对仅限可信局域网，Android 前台自动同步可选。
 
 Windows 常规安装选 EXE，免安装选 ZIP 并完整解压。IPA 需要自行重签，HAP 需要签名后安装。鸿蒙手机和平板仍待真机复测。
 Windows 包未签名。安装或重签前，请在同一发布页下载文件名以 `SHA256SUMS.txt` 结尾的清单，核对原包。不要把 Source code 当作安装包。[安装与升级自查](COMPATIBILITY.md#安装与升级自查)
-Windows 发布包未做代码签名，安装前请核对 SHA-256。
 
 <details>
 <summary>Android 11–13 旧版与历史兼容包</summary>
@@ -39,7 +42,7 @@ Windows 发布包未做代码签名，安装前请核对 SHA-256。
 | --- | --- | --- | --- |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [使用说明](Android/README.md) |
 
-Android 14 及以上通常安装上表的标准 APK。1.3.13 的历史兼容包保留在旧发布页，不能直接覆盖安装 1.4.0。
+Android 14 及以上通常安装上表的标准 APK。1.3.13 的历史兼容包保留在旧发布页，不能直接覆盖安装 1.5.0。
 
 </details>
 

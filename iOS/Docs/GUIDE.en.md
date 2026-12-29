@@ -1,6 +1,6 @@
-# NHshelf 1.6.0 · User guide
+# NHshelf 1.7.0 · User guide
 
-[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)
+[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0)
 
 > [!WARNING]
 > **18+ · Adults only.** Online mode may display adult material. Do not view, download, install or use this software if you are under 18 or below a higher local age requirement.
@@ -17,10 +17,10 @@ Install the update over the current app with the same effective bundle identifie
 
 ### If you have the IPA
 
-1. Open the [iOS 1.6.0 release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7). Download `NHshelf-1.6.0-7-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
+1. Open the [iOS 1.7.0 release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0). Download `NHshelf-1.7.0-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
 
    ```sh
-   shasum -a 256 NHshelf-1.6.0-7-unsigned.ipa
+   shasum -a 256 NHshelf-1.7.0-unsigned.ipa
    ```
 
 2. Import the original IPA into a local signing tool you trust. Select a signing identity you are authorized to use, an app identifier available to that team and a matching provisioning profile covering the intended device and distribution method. See [Apple’s Ad Hoc requirements](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/) for registered devices. Keep private keys, account passwords and recovery codes away from untrusted services.
@@ -42,6 +42,10 @@ Open Discover (发现). In Continue Reading (继续阅读), tap the cover, title
 | Library 书架 | Tap or swipe between Reading 在读, Favorites 收藏, Read Later 待读, Local 本机, Bookmarks 书签 and History 历史. Each section keeps its own settings. Multi-selection locks the current section. Use the display menu for book lists. |
 | Downloads 下载 | Check saved ranges, find missing pages and complete a partial book. Hold a queue item to change priority. You can pause, resume and retry failed items. |
 | Me 我的 | Type 面容, 预载 or 备份 in the search field to find authentication, preloading or backup controls. Tap the field to revisit recent settings. |
+
+## Discover more
+
+Favorites, feedback and permitted reading history shape your picks. When enabled and the connection allows, Discover, charts and search prepare covers and the next page. Prefetching alone never adds a history entry or counts as a recommendation view.
 
 ## Bring your own books
 

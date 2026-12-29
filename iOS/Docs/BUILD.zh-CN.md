@@ -1,4 +1,4 @@
-# NHshelf 1.5.0（6）构建与测试
+# NHshelf 1.7.0 构建与测试
 
 [项目首页](../README.md) · [安装与升级](GUIDE.zh-CN.md#安装与升级) · [English](BUILD.en.md)
 

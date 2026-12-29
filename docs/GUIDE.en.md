@@ -8,10 +8,10 @@
 
 ## 1　Download and launch
 
-Choose one Windows x64 package and keep its matching `SHA256SUMS.txt`. Both formats include the .NET desktop runtime and use the same main library for your Windows account.
+Choose one package from the [Windows 5.8.0 x64 release](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) and keep its matching `SHA256SUMS.txt`. Both formats include the .NET desktop runtime and use the same main library for your Windows account.
 
 - **Installer**  Run `NHShelf-5.8.0-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
-- **Portable ZIP**  Extract `NHShelf-5.8.0-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
+- **Portable ZIP**  Extract `NHShelf-5.8.0-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all DLLs and the subfolders next to the executable.
 
 **The interface is in Simplified Chinese.** The labels below match the ones in the app.
 
@@ -67,6 +67,8 @@ The mobile site has its own appearance setting under 我的 → 设置 → 外�
 
 ## 2　Find and organize books
 
+Look for followed creators in 发现. Choose 以这本书探索 on a detail page to find similar books. Daily picks balance recent interests with longer-term favorites and spread out similar titles. Go back to resume browsing the loaded list.
+
 - **Open a file**  Press `Ctrl+O` and select a CBZ or image ZIP. Books stay in place. Use 本地书架 → 校验文件 to check an entire archive or 打开文件位置 to locate it in Explorer. Reopen a moved file from its new location.
 - **Choose where to search**  `Ctrl+K` searches the site by keywords, numeric ID or a gallery URL. 筛选 at the top adds query options such as language and page count. The controls above the list, 筛选已加载作品 and 详细筛选, narrow the loaded results only. They remain active as you page. If nothing matches, clear the text or reset the detailed filters.
 - **Preview a book**  Hover over an online cover to sample three pages. Move across it to choose a section. Leave the cover or press `Esc` to close. Hover previews do not save reading progress. Opening details can change recency order. Selecting a page thumbnail in details starts a reading session.
@@ -109,6 +111,8 @@ Access is off by default. **Use a trusted home network only.** Paired devices ca
 4. Export important copies as CBZ before changing browsers, changing the address or clearing site data. The PC library is unavailable when the PC sleeps or the app exits. Stop access or revoke trusted devices on the PC when done.
 
 ## 6　Backups, upgrades and troubleshooting
+
+Open 备份与恢复 directly from Settings.
 
 Go to 设置 → 本机数据 → 书库与下载设置 → 管理 for backup and restore. Snapshots include titles, paths, preferences and history. Keep comic archives separately. Snapshots exclude the actual CBZ files, website sign-in and API key. Before upgrading, choose 退出并保存 from the tray, back up your files and use Setup or extract the ZIP into a new folder.
 

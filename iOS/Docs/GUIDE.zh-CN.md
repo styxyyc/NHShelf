@@ -1,6 +1,6 @@
-# NHshelf 1.6.0使用说明
+# NHshelf 1.7.0 使用说明
 
-[回到项目](../README.md) · [English](GUIDE.en.md) · [构建与测试](BUILD.zh-CN.md) · [发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)
+[回到项目](../README.md) · [English](GUIDE.en.md) · [构建与测试](BUILD.zh-CN.md) · [发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0)
 
 > [!WARNING]
 > **18+ · 仅限成年人。** 在线模式可能显示成人内容。未满 18 周岁或未达到所在地更高年龄要求的人，请勿查看、下载、安装或使用。
@@ -17,10 +17,10 @@
 
 ### 已有 IPA
 
-1. 从 [iOS 1.6.0发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)下载 `NHshelf-1.6.0-7-unsigned.ipa` 和同一发布下的校验文件。在 Mac 的下载目录运行以下命令，比较重签**之前**的 SHA-256。校验不一致时停止安装，重新获取原包。
+1. 从 [iOS 1.7.0 发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0)下载 `NHshelf-1.7.0-unsigned.ipa` 和同一发布下的校验文件。在 Mac 的下载目录运行以下命令，比较重签**之前**的 SHA-256。校验不一致时停止安装，重新获取原包。
 
    ```sh
-   shasum -a 256 NHshelf-1.6.0-7-unsigned.ipa
+   shasum -a 256 NHshelf-1.7.0-unsigned.ipa
    ```
 
 2. 用自己信任的本地签名工具导入原包。选择你的签名身份、团队允许使用的应用标识、与标识及安装方式相符的描述文件。确认目标设备在允许的范围内。开发和 Ad Hoc 分发条件不同，详见 [Apple 签名与设备要求](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/)。不要把私钥、账号密码或恢复码上传给陌生服务。
@@ -36,6 +36,8 @@
 正式版首次打开进入在线访客书库。先打开一本作品并阅读几页。点「发现 → 继续阅读」卡片上的书名、封面或进度打开详情，点一张预览图翻到别处，再关掉预览。回到「发现」，点原卡片最右侧的书形按钮，应该仍从原位置继续。要从预览位置读下去，点「从此页开始阅读」。试读到最后一页也不算读完。
 
 ## 常用操作
+
+发现、榜单和搜索会按网络条件与预载设置准备后续封面和下一页。探索根据收藏、允许使用的阅读记录和反馈推荐作品。预载本身不会写入阅读历史，也不计作看过推荐。
 
 | 想做什么 | 入口和操作 |
 | --- | --- |

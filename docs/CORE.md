@@ -1,6 +1,6 @@
 # Rust Core · ABI 1
 
-Core/src 与 Core/nhshelf.h 提供归档读取、解压和校验、ComicInfo、搜索、目录、续传判断、进度与书架合并。Windows App/Core 通过 P/Invoke 加载 DLL，Android 通过 Core/android JNI，Apple 通过 Swift 和 C 静态库，HarmonyOS 通过 Core/ohos N-API。各端管理文件权限、解码、UI、数据与网络。Apple 自行管理 ZIP 索引和排序，Windows 的 Native 图像模块独立构建。App/Mobile 和 WebBuild 提供 Windows 手机访问。
+Core/src 与 Core/nhshelf.h 提供推荐排序、主题选择、归档读取、解压和校验、ComicInfo、搜索、目录、续传判断、进度与书架合并。Windows App/Core 通过 P/Invoke 加载 DLL，Android 通过 Core/android JNI，Apple 通过 Swift 和 C 静态库，HarmonyOS 通过 Core/ohos N-API。各端管理文件权限、解码、UI、数据与网络。Apple 自行管理 ZIP 索引和排序，Windows 的 Native 图像模块独立构建。App/Mobile 和 WebBuild 提供 Windows 手机访问。
 
 ## 数据交换
 

@@ -4,7 +4,7 @@
 
 <p align="center">从书架打开本地漫画，或在发现页接着读。想先翻几页，点详情里的缩略图就好。</p>
 
-<p align="center"><a href="../README.md">全部平台</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/NHshelf-1.5.0-11-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11">1.5.0（11）发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.6.0/NHshelf-1.6.0-HarmonyOS-release-unsigned.hap"><strong>下载未签名 HAP</strong></a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0">1.6.0 发布说明</a>　·　<a href="https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.6.0/SHA256SUMS.txt">SHA-256</a>　·　<a href="#english">English</a></p>
 
 > **18+ · 仅限成年人。** 在线目录可能包含成人内容。未满 18 岁或未达当地更高年龄要求者，请勿查看预览、下载、安装或使用。
 
@@ -14,11 +14,13 @@
 
 ## 设备与安装
 
-版本 **1.5.0** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
+探索会把熟悉的作者与新题材穿插推荐。接近本批末尾时，应用会准备下一批作品并复用已缓存的封面。
+
+版本 **1.6.0** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
 
 面向 HarmonyOS 7 手机和平板。已完成 SDK 布局预览，待签名后真机复测。
 
-**安装前需要签名。** 下载后先核对 [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/SHA256SUMS.txt)，再使用与包名、目标设备及分发方式相符的证书和描述文件签名。覆盖升级前备份书库，单独保存恢复码，沿用原签名身份。遇到签名冲突请保留原安装和数据，先检查签名与版本号。详见[签名、安装和更新](BUILD.md#签名安装和更新)。
+**安装前需要签名。** 下载后先核对 [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.6.0/SHA256SUMS.txt)，再使用与包名、目标设备及分发方式相符的证书和描述文件签名。覆盖升级前备份书库，单独保存恢复码，沿用原签名身份。遇到签名冲突请保留原安装和数据，先检查签名与版本号。详见[签名、安装和更新](BUILD.md#签名安装和更新)。
 
 ## 从哪儿开始读
 
@@ -42,7 +44,7 @@
 
 完整记录见[更新日志](CHANGELOG.md)。
 
-[主机回归和 SDK 检查](TEST_REPORT.md)覆盖离线恢复、临时预览、确认进度和异常恢复。此前 Build 5 曾有手机白屏退出反馈，仍缺少设备故障栈。请按[最短复测步骤](docs/RETEST.md)检查签名后的冷启动和覆盖升级。
+[主机回归和 SDK 检查](TEST_REPORT.md)覆盖离线恢复、临时预览、确认进度和异常恢复。早期版本 曾有手机白屏退出反馈，仍缺少设备故障栈。请按[最短复测步骤](docs/RETEST.md)检查签名后的冷启动和覆盖升级。
 
 ## 构建
 
@@ -65,9 +67,11 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 
 **Adults only (18+ or the higher local minimum age).** The online catalog may contain adult content. The app interface is in Simplified Chinese.
 
-[All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/NHshelf-1.5.0-11-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
+[All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.6.0/NHshelf-1.6.0-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.6.0/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
 
-NHshelf 1.5.0 is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
+Explore mixes familiar creators with new topics and prepares the next batch as you approach the end.
+
+NHshelf 1.6.0 is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 
 Import a CBZ or image ZIP with the plus button under 书架 → 本机. Tap a card to see details or the book icon to resume. Page previews preserve your place until you choose 从此页开始阅读. Completed downloads and imports work offline. Cross-language translation needs a separate local model. The release contains no demo books or GGUF weights.
 

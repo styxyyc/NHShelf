@@ -21,16 +21,19 @@ Platforms ship independently. Select a version to open its release page and choo
 
 | System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
-| **iOS / iPadOS 27+** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
-| **Android 14+** | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | APK without `compat` | [Guide](Android/README.md#english) |
-| **HarmonyOS 7 ARM64** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
+| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
+| **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | APK without `compat` | [Guide](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
-**[Rust Core Edition](docs/CORE.md)** · Four native clients share Rust archive checks, metadata and shelf exchange. Start with a full exchange. Pair with Windows on trusted LANs only. Android foreground sync is opt-in. Check the published IPA for available Apple features.
+**Find your next read.** All four apps share a recommendation engine that uses favorites and recent interests to mix familiar creators with new themes. When your settings and connection allow, the apps prepare covers, the next results page and upcoming picks as you browse.
+
+On Windows, find followed creators in Discover. Choose “以这本书探索” on a book’s detail page to explore similar titles, or open “备份与恢复” directly from Settings.
+
+**Continue across devices.** Clearing your progress now resets the furthest page when records merge. Flipping back still preserves it. Update all devices and use a [full exchange](docs/CORE.md) the first time or after missing an update. Pair with Windows only on trusted LANs. Android foreground sync is optional.
 
 Choose the Windows installer or extract the entire portable ZIP. Re-sign the IPA or sign the HAP before installation. HarmonyOS phone and tablet testing is pending.
 Windows packages are unsigned. Before installing or re-signing, verify the original file against the matching entry in the file ending in `SHA256SUMS.txt` on the same release page. Skip the Source code archives.
-Windows packages are not code-signed. Check SHA-256 before installation.
 
 <details>
 <summary>Android 11–13 and compatibility builds</summary>
@@ -39,7 +42,7 @@ Windows packages are not code-signed. Check SHA-256 before installation.
 | --- | --- | --- | --- |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [Guide](Android/README.md#english) |
 
-For Android 14+, use the standard APK above. Older 1.3.13 compatibility builds cannot replace 1.4.0 in place.
+For Android 14+, use the standard APK above. Older 1.3.13 compatibility builds cannot replace 1.5.0 in place.
 
 </details>
 

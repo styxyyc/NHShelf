@@ -5,19 +5,19 @@
   "clients": {
     "windows": {
       "platform": "Windows",
-      "version": "5.7.0",
-      "tag": "v5.7.0",
-      "commit": "fc7b911d9325ab9bd1d0e7132afec3930f8eda35",
+      "version": "5.8.0",
+      "tag": "v5.8.0",
+      "commit": "831fcee72e929387c06db41bfdcef34ceb3a7ef3",
       "system": "Windows",
       "arch": "x64",
       "internal": {},
       "packages": [
-        "NHShelf-5.7.0-LAN-Windows-x64-Setup.exe",
-        "NHShelf-5.7.0-LAN-Windows-x64.zip"
+        "NHShelf-5.8.0-LAN-Windows-x64-Setup.exe",
+        "NHShelf-5.8.0-LAN-Windows-x64.zip"
       ],
       "requiresSigning": false,
       "checksums": "SHA256SUMS.txt",
-      "coreVersion": "0.1.0",
+      "coreVersion": "0.2.0",
       "abiVersion": 1,
       "shelfExchange": [
         1
@@ -25,20 +25,20 @@
     },
     "android": {
       "platform": "Android",
-      "version": "1.4.0",
-      "tag": "android-v1.4.0",
-      "commit": "fc7b911d9325ab9bd1d0e7132afec3930f8eda35",
+      "version": "1.5.0",
+      "tag": "android-v1.5.0",
+      "commit": "831fcee72e929387c06db41bfdcef34ceb3a7ef3",
       "system": "Android 14+",
       "arch": null,
       "internal": {
-        "versionCode": 18
+        "versionCode": 19
       },
       "packages": [
-        "NHShelf-Android-1.4.0.apk"
+        "NHShelf-Android-1.5.0.apk"
       ],
       "requiresSigning": false,
       "checksums": "SHA256SUMS.txt",
-      "coreVersion": "0.1.0",
+      "coreVersion": "0.2.0",
       "abiVersion": 1,
       "shelfExchange": [
         1
@@ -46,20 +46,20 @@
     },
     "ios": {
       "platform": "iOS / iPadOS",
-      "version": "1.6.0",
-      "tag": "ios-v1.6.0-7",
-      "commit": "6fe6f4f777f0d755f028637b060386b7b5f080db",
+      "version": "1.7.0",
+      "tag": "ios-v1.7.0",
+      "commit": "831fcee72e929387c06db41bfdcef34ceb3a7ef3",
       "system": "iOS / iPadOS 27+",
-      "arch": null,
+      "arch": "arm64",
       "internal": {
-        "CFBundleVersion": "7"
+        "CFBundleVersion": "8"
       },
       "packages": [
-        "NHshelf-1.6.0-7-unsigned.ipa"
+        "NHshelf-1.7.0-unsigned.ipa"
       ],
       "requiresSigning": true,
       "checksums": "SHA256SUMS.txt",
-      "coreVersion": "0.1.0",
+      "coreVersion": "0.2.0",
       "abiVersion": 1,
       "shelfExchange": [
         1
@@ -67,20 +67,20 @@
     },
     "harmonyos": {
       "platform": "HarmonyOS",
-      "version": "1.5.0",
-      "tag": "harmonyos-v1.5.0-11",
-      "commit": "fc7b911d9325ab9bd1d0e7132afec3930f8eda35",
+      "version": "1.6.0",
+      "tag": "harmonyos-v1.6.0",
+      "commit": "831fcee72e929387c06db41bfdcef34ceb3a7ef3",
       "system": "HarmonyOS 7",
       "arch": "arm64",
       "internal": {
-        "versionCode": 11
+        "versionCode": 12
       },
       "packages": [
-        "NHshelf-1.5.0-11-HarmonyOS-release-unsigned.hap"
+        "NHshelf-1.6.0-HarmonyOS-release-unsigned.hap"
       ],
       "requiresSigning": true,
       "checksums": "SHA256SUMS.txt",
-      "coreVersion": "0.1.0",
+      "coreVersion": "0.2.0",
       "abiVersion": 1,
       "shelfExchange": [
         1

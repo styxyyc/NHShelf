@@ -8,12 +8,14 @@
 
 | 客户端 | 正式版 | 系统或架构 | Rust Core | ABI | 书架交换 |
 | --- | --- | --- | --- | --- | --- |
-| Windows | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | Windows x64 | 0.1.0 | 1 | 1 |
-| Android | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | Android 14+ | 0.1.0 | 1 | 1 |
-| iOS / iPadOS | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | iOS / iPadOS 27+ | 0.1.0 | 1 | 1 |
-| HarmonyOS | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | HarmonyOS 7 arm64 | 0.1.0 | 1 | 1 |
+| Windows | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | Windows x64 | 0.2.0 | 1 | 1 |
+| Android | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | Android 14+ | 0.2.0 | 1 | 1 |
+| iOS / iPadOS | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | iOS / iPadOS 27+ arm64 | 0.2.0 | 1 | 1 |
+| HarmonyOS | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | HarmonyOS 7 arm64 | 0.2.0 | 1 | 1 |
 
 以上为正式标签对应的源码接口。相同书架协议允许交换约定字段，仍需账号和作品版本匹配。各端完整备份、局域网功能和签名要求独立，未进行全部设备组合的实机互测。Android 11–13 的历史测试包不计入当前正式版。
+
+各端升级后，清除阅读记录会重置最远页，正常回读则保留最远页。旧客户端已丢弃的重置信息无法补回。
 
 ## 选择安装包
 
@@ -28,7 +30,7 @@
 
 | 遇到的情况 | 建议操作 |
 | --- | --- |
-| 最新发布没有自己的系统 | 打开[全部版本](https://github.com/styxyyc/NHShelf/releases)，按[下载表](README.md#按系统下载)中的前缀寻找正式版。Windows 的标签以 v 加数字开头。 |
+| 最新发布没有自己的系统 | 从[下载表](README.md#按系统下载)点击对应平台的版本号。仓库的 Latest 指向 Windows。 |
 | 摘要不一致 | 在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件路径"`，或在 Mac 终端运行 `shasum -a 256 "文件路径"`。对照同一版本、同一文件名的摘要。若不一致，停止安装并重新下载原包。 |
 | Windows 解压后无法启动 | 确认下载的是 Windows x64 便携包，完整解压后再启动。更新前先退出托盘程序。 |
 | Android 有多个 APK | Android 14+ 优先选择文件名不含 compat 的标准包。Android 11–13 请查看历史测试版。 |
@@ -42,6 +44,7 @@
 
 | 使用场景 | Windows | iOS / iPadOS | Android | HarmonyOS |
 | --- | --- | --- | --- | --- |
+| 发现与探索 | 今日推荐、根据收藏、以这本书探索 | 按兴趣推荐，预载不计入历史 | 收藏与相似作品，按网络条件预取 | 主题推荐与下一批预载 |
 | 本地 CBZ、图片 ZIP 与续读 | 支持 | 支持 | 支持 | 有实现，待真机复测 |
 | 书库迁移 | 快照，原件另存 | 备份校验、恢复预览 | ZIP、增量目录 | 备份与合并，待真机复测 |
 | 隐私控制 | 手机访问默认关闭 | 应用锁、无痕、切换遮盖 | 应用锁、隐藏记录 | 无痕阅读 |

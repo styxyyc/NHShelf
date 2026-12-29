@@ -28,9 +28,9 @@ cargo --version
 pwsh -File .\Build.ps1
 ```
 
-输出在 `dist\NHShelf-5.7.0-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
+输出在 `dist\NHShelf-5.8.0-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
 
-The output is in `dist\NHShelf-5.7.0-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
+The output is in `dist\NHShelf-5.8.0-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
 
 `Build.ps1` 依照 `Native/Cargo.lock` 构建 x64 DLL，并将散列写入应用元数据。直接运行 `dotnet build Checks -c Release` 也可以调试托管回退路径。只有先生成 `.build/native/nhshelf_pixels.dll`，再构建应用，才会启用匹配的模块。请始终分发完整目录。
 

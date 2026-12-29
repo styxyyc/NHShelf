@@ -1,6 +1,6 @@
-# NHShelf Android 1.4.0
+# NHShelf Android 1.5.0
 
-[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.4.0/NHShelf-Android-1.4.0.apk) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
+[全部平台](../README.md) · [下载 Android 14+](https://github.com/styxyyc/NHShelf/releases/download/android-v1.5.0/NHShelf-Android-1.5.0.apk) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.5.0/SHA256SUMS.txt) · [发行说明](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) · [iPhone 对照与开发顺序](docs/ROADMAP.md) · [English](#english)
 
 Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)。
 
@@ -17,6 +17,10 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 在「我的 → 每行封面数量」或「书架 → 浏览方式」选择每行 2、3 或 4 本，默认 2 本。发现、书架、官网收藏和相关作品使用同样的封面布局。
 
+## 探索与连续浏览
+
+从收藏或选中的作品出发探索，推荐会尽量减少重复。允许预取时，靠近列表末尾会提前获取下一页。切换作品时复用封面，优先显示当前屏幕上的图片。
+
 ## 图片缓存与预加载
 
 阅读器默认前后各预载最多 3 页，优先准备翻页方向的页面。已保存的全局和单本配置继续生效，可在「我的 → 阅读与手势」调整。退出阅读器会取消预载并释放本次阅读的临时页图，保留封面、进度和离线下载。
@@ -31,7 +35,7 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## 检查更新
 
-1.4.0 暂无同版本码的回退兼容包。历史版本 1.3.13 提供 1.3.9、1.3.10、1.3.11 和 1.3.12 四个版本，取自 8217066、3b00c56、f38dd52 和 afa8f1f，保留历史版功能并替换 Updates.kt、RaceDownload.kt 和安装版本号。五个包使用相同签名和 versionCode 17，可切换后再检查更新回到最新版。安装前建议备份，若系统拒绝覆盖请勿卸载。
+1.5.0 请使用正式 APK，可覆盖升级上一正式版。独立体验版与正式版数据分开。历史兼容包仍保留在 1.3.13 发布页，不能覆盖安装当前版本。
 
 访客目录首条直连线路异常后，自动尝试 HTTP/1.1 和 TLS 1.2 兼容连接，保留证书验证。连接全部失败时显示各线路失败阶段。访客首页在网络异常时可使用最近 24 小时的成功目录。隐私模式和第三方内容镜像不写入该缓存。
 
@@ -80,8 +84,10 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 
 ## English
 
+Explore from favorites or a selected title. When network settings permit, the app prepares upcoming covers and fetches the next page near the end of the list.
+
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
-[Download Android 1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+[Download Android 1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
 
 构建当前版本前请按 [共享库构建说明](../docs/BUILD.md) 生成 ARM64 和 x86_64 两种 JNI 库。「我的 → 备份与恢复」可配对 Windows。前台自动同步需主动开启，阅读中不会每翻一页就联网。

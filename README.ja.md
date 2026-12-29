@@ -21,16 +21,19 @@
 
 | 対応 OS | バージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
-| **iOS / iPadOS 27+** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
-| **Android 14+** | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
-| **HarmonyOS 7 ARM64** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
+| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
+| **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
-**[Rust Core Edition](docs/CORE.md)** · 各 OS の操作性を保ちながら、Rust で書庫の検証、メタデータ処理、本棚の交換を共有します。初回は完全なデータを交換してください。Windows とのペアリングは信頼できる LAN 内に限ります。Android の同期は任意です。
+**お気に入りから次の一冊へ。** 4 つのアプリで共通の推薦エンジンを使い、お気に入りや最近の関心に合わせて、好きな作者の作品と新しいジャンルを織り交ぜて紹介します。通信環境と設定に応じて、表紙や検索結果の次のページ、探索で次に表示する作品を先読みします。
+
+Windows ではフォロー中の作者を「发现」で確認できます。作品詳細の「以这本书探索」から似た作品を探せるほか、設定から「备份与恢复」を直接開けます。
+
+**端末をまたいで続きを読む**　進捗を消去した後に同期しても、以前の最終到達ページが復活しないよう修正しました。ページを戻るだけなら最終到達ページは残ります。各端末を更新し、初回や差分を受け取れなかった場合は[全件交換](docs/CORE.md)を使ってください。Windows とのペアリングは信頼できる LAN 内に限ります。Android のフォアグラウンド自動同期は任意です。
 
 Windows は通常 EXE を選び、ポータブル版は ZIP をすべて展開します。IPA は再署名、HAP は署名が必要です。HarmonyOS のスマートフォンとタブレットは実機での再検証が必要です。
 Windows 版は未署名です。インストールや再署名の前に、同じリリースの `SHA256SUMS.txt` で終わるファイルで元の配布物を照合してください。Source code はインストール用ではありません。
-Windows 配布版はコード署名されていません。インストール前に SHA-256 を確認してください。
 
 <details>
 <summary>Android 11～13 と互換版</summary>
@@ -39,7 +42,7 @@ Windows 配布版はコード署名されていません。インストール前
 | --- | --- | --- | --- |
 | **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [ガイド](Android/README.md#english) |
 
-Android 14 以降では通常、上の標準 APK を選びます。1.3.13 の互換版は 1.4.0 に上書きできません。
+Android 14 以降では通常、上の標準 APK を選びます。1.3.13 の互換版は 1.5.0 に上書きできません。
 
 </details>
 
