@@ -77,7 +77,11 @@ struct ResumeInfo: Sendable {
         if validator.hasPrefix("\""), validator.hasSuffix("\""),
            response.value(forHTTPHeaderField: "ETag") == validator,
            (response.value(forHTTPHeaderField: "Content-Encoding") ?? "identity").lowercased() == "identity" {
-            let body = response.value(forHTTPHeaderField: "Content-Length").flatMap(Int.init) ?? -1
+            let body: Int
+            if let length = response.value(forHTTPHeaderField: "Content-Length") {
+                guard let size = Int(length), size >= 0 else { throw ShelfError.corruptArchive }
+                body = size
+            } else { body = -1 }
             guard AppleCore.matchesRange(offset: offset, end: end, total: total, body: body)
             else { throw ShelfError.corruptArchive }
         }

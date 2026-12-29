@@ -62,7 +62,7 @@ actor MountedBooks {
         }
     }
 
-    private func manifest(_ source: MountedSource, at local: URL) throws -> Manifest {
+    private func manifest(_ source: MountedSource, at local: URL, handle: FileHandle? = nil) throws -> Manifest {
         var key = source
         if source.kind == .archive {
             let attrs = try local.resourceValues(forKeys: FolderAccess.keys)
@@ -81,7 +81,8 @@ actor MountedBooks {
         let value: Manifest
         switch source.kind {
         case .archive:
-            let archive = try ComicArchive(url: local)
+            guard let handle else { throw ShelfError.corruptArchive }
+            let archive = try ComicArchive(url: local, file: handle)
             value = .archive(archive.entries, archive.metadata)
         case .images:
             var names: [String] = []
@@ -113,10 +114,10 @@ actor MountedBooks {
             switch source.kind {
             case .archive:
                 return try readFile(location, allowDownload: allowDownload) { file in
-                    guard case .archive(let entries, _) = try manifest(source, at: file),
-                          entries.indices.contains(number - 1) else { throw ShelfError.folderChanged }
                     let handle = try FileHandle(forReadingFrom: file)
                     defer { try? handle.close() }
+                    guard case .archive(let entries, _) = try manifest(source, at: file, handle: handle),
+                          entries.indices.contains(number - 1) else { throw ShelfError.folderChanged }
                     return try ComicArchive.contents(entries[number - 1], from: handle)
                 }
             case .images:
@@ -146,9 +147,9 @@ actor MountedBooks {
             switch source.kind {
             case .archive:
                 return try readFile(location, allowDownload: allowDownload) { file in
-                    let listing = try manifest(source, at: file)
                     let archive = try FileHandle(forReadingFrom: file)
                     defer { try? archive.close() }
+                    let listing = try manifest(source, at: file, handle: archive)
                     return try makeBook(card, source, listing, file, archive)
                 }
             case .images:

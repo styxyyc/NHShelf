@@ -411,12 +411,24 @@ struct Library: Codable, Equatable, Sendable {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let number: Int?
         if case .book(let id, _) = try? Lookup.parse(needle) { number = id } else { number = nil }
+        #if canImport(NHShelfRust)
+        let plainSearch = !needle.isEmpty && entries.count <= 100 &&
+            ["zh", "en", "ja"].contains(Locale.current.language.languageCode?.identifier ?? "")
+        #endif
+        func matches(_ field: String) -> Bool {
+            #if canImport(NHShelfRust)
+            if plainSearch {
+                return AppleCore.plainMatch(field, needle)
+            }
+            #endif
+            return field.localizedStandardContains(needle)
+        }
         func includes(_ item: Entry) -> Bool {
             if let directory, item.card.mountedSource?.parent != directory { return false }
             guard !needle.isEmpty else { return true }
             let card = item.card
-            return card.title.localizedStandardContains(needle) || card.original?.localizedStandardContains(needle) == true ||
-                card.tags.contains(where: { $0.localized.localizedStandardContains(needle) || $0.name.localizedStandardContains(needle) }) ||
+            return matches(card.title) || card.original.map(matches) == true ||
+                card.tags.contains(where: { matches($0.localized) || matches($0.name) }) ||
                 card.mountedSource?.path.joined(separator: "/").localizedStandardContains(needle) == true ||
                 (number != nil && card.galleryNumber.map { $0 == number || String($0).contains(needle) } == true)
         }

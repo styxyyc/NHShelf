@@ -28,9 +28,13 @@ struct ComicArchive: Sendable {
     static let extensions: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif", "tif", "tiff"]
 
     init(url: URL) throws {
-        self.url = url
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
+        try self.init(url: url, file: file)
+    }
+
+    init(url: URL, file: FileHandle) throws {
+        self.url = url
         let length = try file.seekToEnd()
         guard length <= UInt64(Limits.archiveBytes) else { throw ShelfError.oversized }
         let size = Int(length)
@@ -125,6 +129,12 @@ struct ComicArchive: Sendable {
             guard item.compressed == item.uncompressed else { throw ShelfError.corruptArchive }
             output = bytes
         } else {
+            #if canImport(NHShelfRust)
+            // ABI 1 checks StreamEnd, both byte counts and CRC. Layout needs a prefix only.
+            if !headerOnly, AppleCore.abiVersion == 1 {
+                return try AppleCore.inflate(bytes, size: item.uncompressed, crc: item.checksum)
+            }
+            #endif
             var result = Data(count: headerOnly ? min(item.uncompressed, 16384) : item.uncompressed)
             let used = result.withUnsafeMutableBytes { (destination: UnsafeMutableRawBufferPointer) -> Int in
                 bytes.withUnsafeBytes { (source: UnsafeRawBufferPointer) -> Int in
@@ -232,8 +242,12 @@ private extension Data {
         word(UInt16(truncatingIfNeeded: value >> 16))
     }
     var checksum: UInt32 {
+        #if canImport(NHShelfRust)
+        AppleCore.crc32(self)
+        #else
         withUnsafeBytes { bytes in
             UInt32(truncatingIfNeeded: crc32(0, bytes.bindMemory(to: UInt8.self).baseAddress, UInt32(bytes.count)))
         }
+        #endif
     }
 }
