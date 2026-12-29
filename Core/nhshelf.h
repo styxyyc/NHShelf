@@ -6,6 +6,24 @@
 extern "C" {
 #endif
 typedef struct Book NHBook;
+// Runtime ABI generation, independent of product and Cargo versions.
+uint32_t nh_abi_version(void);
+typedef struct {
+    const uint8_t *name;
+    size_t name_len;
+    uint64_t size, compressed;
+    uint32_t crc;
+    uint16_t method; // 0 stored, 8 deflate, UINT16_MAX unsupported
+    bool directory, encrypted;
+} NHEntry;
+// Same open status as nh_open. Unfiltered, zero-based central directory order.
+// Serialize calls per handle. Release exactly once via nh_close.
+int32_t nh_raw_open(const char *path, NHBook **out, size_t *count);
+// On success copy borrowed UTF-8 name[0..name_len] before next call or close.
+bool nh_raw_info(NHBook *book, size_t index, NHEntry *out);
+// Caller owns writable dest[len]. Supply expected CRC and expanded size.
+// Stored/deflate, 1 byte to 48 MiB. Discard output on failure.
+bool nh_raw_read(NHBook *book, size_t index, uint32_t crc, uint8_t *dest, size_t len);
 // Non-null inputs. UTF-8 path. 0 success, 1 path/IO, 2 invalid or unsupported archive.
 int32_t nh_open(const char *path, NHBook **out);
 size_t nh_count(const NHBook *book);

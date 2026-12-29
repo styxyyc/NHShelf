@@ -125,6 +125,7 @@ export class ReadingSession {
   save(now: number = Date.now()): boolean {
     if (this.looking || !this.writable()) return false
     const r = editRecord(this.shelf, this.book)
+    r.furthestPage = Math.max(r.furthestPage ?? 0, r.page, this.page)
     r.page = this.page
     r.fraction = this.fraction
     r.lastRead = now

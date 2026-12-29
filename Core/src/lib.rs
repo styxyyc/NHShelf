@@ -8,6 +8,7 @@ use std::{
 use zip::ZipArchive;
 mod catalog;
 mod metadata;
+mod raw;
 mod shelf;
 
 pub struct Book {
@@ -220,12 +221,22 @@ pub unsafe extern "C" fn nh_unpack(
     }
     let input = std::slice::from_raw_parts(src, n);
     let out = std::slice::from_raw_parts_mut(dest, len);
+    unpack(input, deflate, out, crc)
+}
+
+fn unpack(input: &[u8], deflate: bool, out: &mut [u8], crc: u32) -> bool {
     if deflate {
-        let mut reader = flate2::read::DeflateDecoder::new(input);
-        if reader.read_exact(out).is_err() || !matches!(reader.read(&mut [0]), Ok(0)) {
+        use flate2::{Decompress, FlushDecompress, Status};
+        let mut inflater = Decompress::new(false);
+        if !matches!(
+            inflater.decompress(input, out, FlushDecompress::Finish),
+            Ok(Status::StreamEnd)
+        ) || inflater.total_in() != input.len() as u64
+            || inflater.total_out() != out.len() as u64
+        {
             return false;
         }
-    } else if n == len {
+    } else if input.len() == out.len() {
         out.copy_from_slice(input)
     } else {
         return false;

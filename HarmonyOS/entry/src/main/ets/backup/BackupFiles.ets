@@ -201,7 +201,10 @@ async function plan(target:BackupTarget,s:Shelf,code:string):Promise<ReadPlan> {
   const data = parseBackup(unlock(bytes,code),target.owner)
   if (data.exchange) {
     const core = await import('./Exchange')
-    core.applyPacket(data.shelf,data.exchange)
+    if (data.packetOnly) {
+      data.entries = core.applyPacket(s,data.exchange,true)
+      if (!data.entries) throw new Error('没有匹配的作品或版本')
+    } else core.applyPacket(data.shelf,data.exchange)
   }
   const result = new ReadPlan(data)
   const report = result.report
@@ -209,6 +212,7 @@ async function plan(target:BackupTarget,s:Shelf,code:string):Promise<ReadPlan> {
   report.index = hex(sha256(bytes))
   report.count = data.entries
   report.skipped = data.skipped
+  if (data.packetOnly) return result
   const locals = dir ? candidates(dir+'/'+LOCAL,true) : new Map<string,string>()
   const offline = dir && target.offline ? candidates(dir+'/'+OFFLINE,false) : new Map<string,string>()
   for (const id of Object.keys(data.shelf.records)) {
@@ -269,7 +273,7 @@ export async function restoreBackup(target:BackupTarget,current:string,code:stri
       taskpool.Task.sendData(result.fresh.length,report.copies+1)
     }
     canceled()
-    result.snapshot = JSON.stringify(mergeShelves(s,info.data.shelf,options))
+    result.snapshot = JSON.stringify(info.data.packetOnly ? s : mergeShelves(s,info.data.shelf,options))
     if (new util.TextEncoder().encodeInto(result.snapshot).byteLength > 64000000) throw new Error('合并后的书库索引过大')
     canceled()
     return result
