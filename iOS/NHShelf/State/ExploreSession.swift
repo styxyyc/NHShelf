@@ -180,10 +180,17 @@ extension ShelfStore {
         return true
     }
 
+    func stopSpeculativeBatch() {
+        guard !exploration.loading, let work = exploration.work else { return }
+        exploration.generation = UUID()
+        work.cancel()
+        exploration.work = nil
+    }
+
     func prepareNextIfNeeded(after id: BookID) {
         let deck = library.explore.deck
         guard active, options.preloadExplore, !inBackground, library.lastTab == HomeTab.explore.rawValue,
-              reader == nil, deck.current?.id == id, deck.cards.count - deck.index <= 3,
+              reader == nil, deck.current?.id == id, deck.cards.count - deck.index <= min(5, max(3, deck.cards.count / 2)),
               !library.explore.reviewing, exploration.message == nil else { return }
         requestBatch(preload: true)
     }

@@ -442,7 +442,7 @@ struct BookGrid: View {
     var selection: Binding<Set<BookID>>?
     var shelfLayout: CoverLayout?
     var source: ReadingSequence?
-    var onBrowse: ((Int, Int) -> Void)?
+    var trackBrowse = false
 
     var body: some View {
         let layout = shelfLayout ?? store.options.layout
@@ -491,9 +491,9 @@ struct BookGrid: View {
                     }
                 }
                 .shelfTarget(card.id.key, tracking: shelfLayout != nil)
-                .onAppear { onBrowse?(index, list ? 240 : 640) }
             }
         }
+        .scrollTargetLayout(isEnabled: trackBrowse)
         .padding(.horizontal, 18)
     }
 

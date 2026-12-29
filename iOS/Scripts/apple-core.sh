@@ -12,6 +12,7 @@ printf 'module NHShelfRust { header "nhshelf.h" link "nhshelf_apple" export * }\
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 printf '#define NHSHELF_CORE_VERSION "%s"\n' "$version" >> target/apple/nhshelf.h
 cat > target/apple/Core.xcconfig <<'CONFIG'
+OTHER_SWIFT_FLAGS = $(inherited) -D NHSHELF_DISCOVERY
 SWIFT_INCLUDE_PATHS = $(inherited) "$(SRCROOT)/../Core/target/apple"
 LIBRARY_SEARCH_PATHS[sdk=iphoneos*] = $(inherited) "$(SRCROOT)/../Core/target/aarch64-apple-ios/release"
 LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*] = $(inherited) "$(SRCROOT)/../Core/target/aarch64-apple-ios-sim/release"

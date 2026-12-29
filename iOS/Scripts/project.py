@@ -54,6 +54,10 @@ def group(folder, target=None):
     return put("group-" + str(folder),"PBXGroup", children=children, path=Path(folder).name, sourceTree="<group>")
 
 groups = [group("NHShelf",app),group("Tests",tests),group("UITests",ui),group("Config")]
+# Share the offline discovery fixtures with simulator tests, never with the app.
+fixture = "Scripts/DiscoveryParity.swift"
+groups.append(put(fixture, "PBXFileReference", path=fixture, lastKnownFileType=types[".swift"], sourceTree="<group>"))
+sources[tests].append(put("build-" + fixture, "PBXBuildFile", fileRef=key(fixture)))
 products = {}
 for name in sources:
     ext = ".app" if name == app else ".xctest"

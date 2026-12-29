@@ -50,6 +50,7 @@ actor ImagePipeline {
     private let mountedCovers = SharedLoads<Request, CGImage>()
     private let networkLimit = WorkLimit(5)
     private let thumbnailLimit = WorkLimit(2)
+    private let browseLimit = WorkLimit(1)
     private let decodeLimit = WorkLimit(2)
     private var cachedAtlas: CGImage?
     private var storedPages = StoredPageReader()
@@ -164,7 +165,12 @@ actor ImagePipeline {
             // transfers are busy, a previously read page can decode at once.
             let bytes: Data
             if isThumb {
-                try await Task.sleep(for: .milliseconds(95))
+                // Visible cells debounce fast flings. The browsing window already
+                // debounced its queue once, so don't add 95 ms to every item.
+                if Throttle.demand != .speculative {
+                    let offscreen = SharedPriority.current?.level() == Throttle.MediaPriority.speculative.rawValue
+                    try await Task.sleep(for: .milliseconds(offscreen ? 145 : 95))
+                }
                 bytes = try await thumbnailLimit.run { [networkLimit, api] in
                     try await networkLimit.run(priority: Throttle.demand ?? .thumbnail) {
                         try await api.image(path, priority: .thumbnail, willSend: willSend)
@@ -227,10 +233,19 @@ actor ImagePipeline {
         if bytesSinceTrim >= trimInterval { scheduleTrim() }
     }
 
+    func cachedCover(_ source: Artwork, pixels: Int) -> CGImage? {
+        bitmapCache.object(forKey: Request(artwork: source, pixels: pixels).key)
+    }
+
     func prefetch(_ artwork: [Artwork], pixels: Int) async {
-        for item in artwork.prefix(2) {
+        for item in artwork {
             if Task.isCancelled { return }
-            _ = try? await picture(item, pixels: pixels)
+            guard case .remote(_, true) = item, cachedCover(item, pixels: pixels) == nil else { continue }
+            try? await Throttle.$demand.withValue(.speculative) {
+                try await browseLimit.run(priority: .speculative) { [self] in
+                    _ = try await picture(item, pixels: pixels)
+                }
+            }
         }
     }
 
