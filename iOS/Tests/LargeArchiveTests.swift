@@ -15,6 +15,28 @@ final class LargeArchiveTests: XCTestCase {
         return result == KERN_SUCCESS ? Int(info.resident_size / 1048576) : -1
     }
 
+    func testRepeatedManifestReads() async throws {
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Core/samples/catalog.cbz").standardizedFileURL
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".cbz")
+        try FileManager.default.copyItem(at: source, to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let index = try await FolderScanner().index(url: url, in: [])
+        let mounted = MountedBooks(folders: [index.folder])
+        let card = try XCTUnwrap(index.cards.first)
+        let origin = try XCTUnwrap(card.mountedSource)
+        let archive = try ComicArchive(url: url)
+        for page in [1, 2, 3, 2, 1] {
+            let bytes = try await mounted.data(origin, number: page)
+            XCTAssertEqual(bytes, try archive.contents(at: page - 1))
+        }
+        try Data([0]).write(to: url)
+        do {
+            _ = try await mounted.data(origin, number: 1)
+            XCTFail("Stale manifest")
+        } catch ShelfError.folderChanged {}
+    }
+
     @MainActor func testMountedSequence() async throws {
         let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../.build/reader-trial").standardizedFileURL

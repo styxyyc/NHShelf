@@ -98,7 +98,7 @@ struct ExchangeSettings: View {
                 }.disabled(encrypted && code.isEmpty)
                 Button("选择文件导入") { importing = true }
             } footer: {
-                Text("交换站点作品编号、收藏、待读和进度。首次交换请导出完整文件。仅合并当前账号已知的作品，不修改站点收藏。明文文件请妥善保管。")
+                Text("交换站点作品编号、收藏、待读和进度。首次交换或对方未收到上次交换内容时，请导出完整文件。仅合并当前账号已知的作品，不修改站点收藏。明文文件请妥善保管。")
             }
             if busy { ProgressView("正在处理…") }
             if !issue.isEmpty { Text(issue).foregroundStyle(.red) }
