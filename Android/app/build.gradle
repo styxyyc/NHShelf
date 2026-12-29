@@ -59,3 +59,11 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }
+
+if (providers.gradleProperty('coreProbe').isPresent()) {
+    android.sourceSets.androidTest {
+        java.srcDir '../../Core/android'
+        assets.srcDir '../../Core/samples'
+        jniLibs.srcDir '../../Core/target/jniLibs'
+    }
+}
