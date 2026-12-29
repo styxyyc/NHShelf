@@ -103,3 +103,7 @@ Android CorePage 与鸿蒙 libnhcbz_ohos.so 新增 listing 和 exchange。响应
     adb shell am start -n io.github.styxyyc.nhcoreprobe/io.github.styxyyc.nhshelf.CoreProbeActivity
 
 已按脚本内步骤构建一次并运行。启动检查黑名单、去重、空增量、截断异常，随后显示 catalog.cbz，点击图片循环翻页。日志与屏幕中心像素依次为 1.png 红、2.png 绿、10.png 蓝、1.png 红。隔离模拟器已关闭。早期记录的 adb 无设备为首次验证时状态。ARM64 仍只有构建结果。
+
+## 局域网进度定向检查
+
+在仓库根执行 dotnet run --project Checks -- --rust-lan。测试使用临时演示书架，通过本机回环接口启动真实 MobileHost，完成一次性配对。客户端写入第 4 页后，桌面推进到第 8 页，基于第 4 页的延迟写入被拒绝。重新以第 8 页为基准回读第 2 页，最远页仍为 8。4 项通过。测试没有对局域网网卡开放端口，也未使用真实账号。

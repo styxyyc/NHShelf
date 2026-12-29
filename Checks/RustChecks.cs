@@ -1,11 +1,54 @@
 using NativeShelf.Core;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using NativeShelf.Mobile;
+using NativeShelf.UI;
 using System.Text.Json;
 
 namespace NativeChecks;
 
 internal static partial class Program
 {
+    static async Task RustLanChecks()
+    {
+        Check(RustCore.Available,"LAN progress uses Rust");
+        var root=Fresh();
+        var demo=new ReviewSource {DelayMs=2};
+        var desk=new NativeShelf.Bookshelf.Shelf(root,demo,true);
+        var shell=Offscreen(new Session(desk,demo,true),new(Area.Mobile));
+        try {
+            shell.Show();
+            await shell.Ready;
+            await shell.SwitchMobile(LanInterface.Available().Single(n=>n.Address.Equals(IPAddress.Loopback)),0);
+            var host=shell.Mobile ?? throw new Exception("loopback host failed");
+            using var client=new HttpClient(new HttpClientHandler {UseProxy=false}){BaseAddress=new Uri(host.Url)};
+            client.DefaultRequestHeaders.Add("X-NHShelf","mobile");
+            client.DefaultRequestHeaders.Add("Origin",host.Url.TrimEnd('/'));
+            using var paired=await client.PostAsJsonAsync("api/pair",new {code=host.Pairing.Current.Scan});
+            paired.EnsureSuccessStatusCode();
+            async Task<JsonElement> Send(object request) {
+                using var reply=await client.PostAsJsonAsync("api/action",request);
+                reply.EnsureSuccessStatusCode();
+                return await reply.Content.ReadFromJsonAsync<JsonElement>();
+            }
+            const int id=820003;
+            await Send(new {op="read",id});
+            var saved=await Send(new {op="progress",id,page=4,basePage=0});
+            Check(saved.GetProperty("page").GetInt32()==4 && desk.Find(id)?.Page==4,"paired mobile write");
+            desk.Visit(ReviewSource.Sample(id),8);
+            var stale=await Send(new {op="progress",id,page=5,basePage=4});
+            Check(stale.GetProperty("conflict").GetBoolean() && desk.Find(id)?.Page==8,"offline replay cannot overwrite desktop");
+            var reread=await Send(new {op="progress",id,page=2,basePage=8});
+            Check(reread.GetProperty("furthest").GetInt32()==8 && desk.Find(id)?.Page==2,"paired reread");
+        } finally {
+            await shell.SwitchMobile(null);
+            desk.EndSession();
+            shell.Close();
+        }
+    }
+
     static void RustImportChecks()
     {
         var fields=RustCore.ComicInfo("<ComicInfo><Penciller>A</Penciller><Web>https://nhentai.net/g/42/</Web></ComicInfo>"u8.ToArray());
