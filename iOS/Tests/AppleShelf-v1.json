@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "profile": "fixture",
+  "records": [
+    {
+      "work": "site-42",
+      "edition": "media-314-pages-10",
+      "field": "reading",
+      "revision": 2,
+      "device": "apple",
+      "value": {
+        "page": 2,
+        "furthest": 8,
+        "total": 10
+      },
+      "extensions": {
+        "appleDevice": "apple",
+        "appleFinished": false,
+        "appleRevision": 2
+      }
+    },
+    {
+      "work": "site-42",
+      "edition": "work",
+      "field": "favorite",
+      "revision": 2,
+      "device": "apple",
+      "value": null
+    },
+    {
+      "work": "site-42",
+      "edition": "work",
+      "field": "later",
+      "revision": 1,
+      "device": "apple",
+      "value": true
+    },
+    {
+      "work": "site-43",
+      "edition": "pages-12",
+      "field": "reading",
+      "revision": 1,
+      "device": "apple",
+      "value": {
+        "page": 11,
+        "furthest": 12,
+        "total": 12
+      },
+      "extensions": {
+        "appleDevice": "apple",
+        "appleFinished": true,
+        "appleRevision": 1
+      }
+    },
+    {
+      "work": "site-43",
+      "edition": "work",
+      "field": "favorite",
+      "revision": 1,
+      "device": "apple",
+      "value": true
+    }
+  ]
+}
