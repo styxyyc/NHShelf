@@ -191,18 +191,24 @@ export class ComicZip {
     return start
   }
 
-  extract(source: ByteSource, item: ZipEntry): Uint8Array {
+  extract(source: ByteSource, item: ZipEntry,
+    unpack?: (source:ArrayBuffer, deflate:boolean, size:number, crc:number) => ArrayBuffer): Uint8Array {
     const bytes = readAt(source, this.locate(source, item), item.compressed)
+    if (unpack) return new Uint8Array(unpack(bytes.buffer as ArrayBuffer, item.method === 8, item.size, item.crc))
     const out = item.method === 8 ? inflate(bytes, item.size) : bytes
     checked(out.length === item.size && crc32(out) === item.crc, '书页 CRC 校验失败，源文件可能已经损坏')
     return out
   }
 
-  metadata(source: ByteSource, book: Book): void {
+  metadata(source: ByteSource, book: Book, parse?: (xml:ArrayBuffer) => string): void {
     if (this.info === undefined) return
     try {
-      const text = utf8(this.extract(source, this.info))
-      applyMetadata(text, book)
+      const bytes = this.extract(source, this.info)
+      if (!parse) return applyMetadata(utf8(bytes), book)
+      const data = JSON.parse(parse(bytes.buffer as ArrayBuffer)) as Record<string,string>
+      const fields: Record<string,string> = {}
+      for (const key of Object.keys(data)) fields[key.toLowerCase()] = data[key]
+      applyFields(fields, book)
     } catch (_) {
       // ComicInfo 是可选信息，损坏时使用文件名。书页本身仍逐一严格验证。
     }
@@ -261,6 +267,10 @@ export function applyMetadata(input: string, book: Book): void {
     i = end + 1
   }
   if (!closed || stack.length > 0) return
+  applyFields(fields, book)
+}
+
+function applyFields(fields: Record<string,string>, book: Book): void {
   if (fields['title']) book.title = fields['title'].slice(0, 512)
   const url = /^https:\/\/(?:www\.)?nhentai\.net\/g\/([1-9]\d{0,9})\/?$/i.exec(fields['web'] ?? '')
   if (url) book.sourceId = Number(url[1])

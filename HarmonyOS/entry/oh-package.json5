@@ -1,4 +1,5 @@
 { "name": "entry", "version": "1.4.0", "description": "NHshelf", "dependencies": {
+  "libnhcbz_ohos.so": "file:./src/main/cpp/types/libnhcbz_ohos",
   "libnhshelf.so": "file:./src/main/cpp/types/libnhshelf",
   "libnhocr.so": "file:./src/main/cpp/types/libnhocr"
 } }

@@ -379,7 +379,8 @@ export function remember(shelf: Shelf, phrase: string): void {
   shelf.searches = [phrase.trim()].concat(shelf.searches.filter((s: string) => s !== phrase.trim())).slice(0, 20)
 }
 
-export function inSection(shelf: Shelf, section: number, query: string = '', sort: number = 0): Book[] {
+export function inSection(shelf: Shelf, section: number, query: string = '', sort: number = 0,
+  search?: (fields:string, query:string, language:boolean) => boolean): Book[] {
   const term = normalize(query)
   const list: Book[] = []
   const records = shelf.records
@@ -396,7 +397,9 @@ export function inSection(shelf: Shelf, section: number, query: string = '', sor
       section === 1 ? r.favorite : section === 2 ? r.laterAt > 0 :
       section === 4 ? r.marks.length > 0 : section === 5 ? r.lastRead > 0 : r.finishedAt > 0))) continue
     if (term && !normalize(b.title + ' ' + b.original + ' ' + id).includes(term) &&
-      !b.tags.some((tag: Tag) => normalize(tag.name).includes(term))) continue
+      !b.tags.some((tag: Tag) => normalize(tag.name).includes(term)) &&
+      !(search && (search([b.title,b.original].concat(b.tags.map((t:Tag) => t.name)).join('\n'),term,false) ||
+        b.tags.some((tag:Tag) => tag.type === 'language' && search(tag.name,term,true))))) continue
     list.push(b)
   }
   return list.sort((a: Book, b: Book): number => {

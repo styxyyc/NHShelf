@@ -210,10 +210,20 @@ export class LibraryModel {
     }
   }
 
+  private coreSearch?: (fields:string, query:string, language:boolean) => boolean
+  private loadingSearch:boolean = false
+
   update(): void {
+    if (this.filter && !this.coreSearch && !this.loadingSearch) {
+      this.loadingSearch = true
+      import('../core/NativeShelf').then(core => {
+        this.coreSearch = core.search
+        if (this.filter) this.update()
+      }).catch(() => { this.loadingSearch = false })
+    }
     this.revision++
     this.visibleLists = this.lists().slice()
-    this.grid = inSection(this.store.shelf, this.section, this.filter, this.sort)
+    this.grid = inSection(this.store.shelf, this.section, this.filter, this.sort, this.coreSearch)
     const active = inSection(this.store.shelf, 0)
     this.current = active.filter(b => this.record(b).continueState === 1)
       .concat(active.filter(b => !this.record(b).continueState).slice(0,8))

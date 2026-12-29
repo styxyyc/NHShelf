@@ -115,9 +115,11 @@ function digestCopy(input:string,out:string = ''):string {
   }
 }
 
-export function saveBackup(target:BackupTarget,current:string,code:string):Audit {
+export async function saveBackup(target:BackupTarget,current:string,code:string):Promise<Audit> {
   const s = decodeShelf(current,target.owner)
   const portable = new Portable(s)
+  const core = await import('./Exchange')
+  portable.exchange = core.capture(s,portable.profile)
   const report = new Audit()
   const entries = portable.library.entries
   report.count = Object.keys(entries).length
@@ -185,7 +187,7 @@ function candidates(dir:string,local:boolean):Map<string,string> {
   return map
 }
 
-function plan(target:BackupTarget,s:Shelf,code:string):ReadPlan {
+async function plan(target:BackupTarget,s:Shelf,code:string):Promise<ReadPlan> {
   if (!documentUri(target.uri) || s.owner !== target.owner) throw new Error('备份位置或书库已变化')
   const dir = target.folder ? pathOf(target.uri) : ''
   const index = dir ? dir+'/'+INDEX : target.uri
@@ -197,6 +199,10 @@ function plan(target:BackupTarget,s:Shelf,code:string):ReadPlan {
     bytes = f.read(0,f.length)
   } finally { f.close() }
   const data = parseBackup(unlock(bytes,code),target.owner)
+  if (data.exchange) {
+    const core = await import('./Exchange')
+    core.applyPacket(data.shelf,data.exchange)
+  }
   const result = new ReadPlan(data)
   const report = result.report
   report.revision = s.revision
@@ -222,14 +228,14 @@ function plan(target:BackupTarget,s:Shelf,code:string):ReadPlan {
   return result
 }
 
-export function inspectBackup(target:BackupTarget,current:string,code:string):Audit {
-  return plan(target,decodeShelf(current,target.owner),code).report
+export async function inspectBackup(target:BackupTarget,current:string,code:string):Promise<Audit> {
+  return (await plan(target,decodeShelf(current,target.owner),code)).report
 }
 
 export async function restoreBackup(target:BackupTarget,current:string,code:string,expected:Audit,
   options:boolean):Promise<Restored> {
   const s = decodeShelf(current,target.owner)
-  const info = plan(target,s,code)
+  const info = await plan(target,s,code)
   const report = info.report
   if (report.index !== expected.index || report.copies !== expected.copies || report.bytes !== expected.bytes ||
     report.missing !== expected.missing || report.revision !== expected.revision) throw new Error('内容已变化，请重新检查后恢复')

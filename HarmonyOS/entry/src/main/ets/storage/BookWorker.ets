@@ -2,7 +2,6 @@ import { fileIo as fs } from '@kit.CoreFileKit'
 import { taskpool, util } from '@kit.ArkTS'
 import { Book, Page, MAX_PAGE, idHash } from '../core/Models'
 import { ComicZip, safeMember } from '../core/Archive'
-import { crc32, inflate } from '../core/Inflate'
 import { FileSource, writeJson, mkdir, exists, folderFor, copyFrom, discardDir, discardFile,
   nameFrom, writeFile, ensureRoom } from './Files'
 import { checkedUri, readFolderPage } from './VolumeAccess'
@@ -74,8 +73,8 @@ async function extractPage(path: string, stamp: string, json: string, output: st
   try {
     if (stamp && stamp !== sourceStamp(file)) throw new Error('挂载文件已变化，请重新扫描')
     const bytes = file.read(page.offset, page.length)
-    data = page.deflate ? inflate(bytes, page.size) : bytes
-    if (data.length !== page.size || crc32(data) !== page.crc) throw new Error('书页校验失败')
+    const core = await import('../core/NativeShelf')
+    data = new Uint8Array(core.unpack(bytes.buffer as ArrayBuffer, page.deflate, page.size, page.crc))
   } finally {
     file.close()
   }

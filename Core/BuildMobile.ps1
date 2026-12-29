@@ -14,5 +14,8 @@ try {
         $target = 'aarch64-unknown-linux-ohos'
         if (!$LinkOnly) { cargo rustc --locked --release --target $target --crate-type staticlib }
         & "$OhosNative/llvm/bin/clang++.exe" --target=aarch64-linux-ohos "--sysroot=$OhosNative/sysroot" -std=c++17 -shared -fPIC -static-libstdc++ "-Wl,--no-undefined" ohos/bridge.cpp "target/$target/release/libnhshelf_core.a" "-lace_napi.z" -ldl -lm -o target/libnhcbz_ohos.so
+        $libs = '../HarmonyOS/entry/libs/arm64-v8a'
+        New-Item -ItemType Directory -Force $libs | Out-Null
+        Copy-Item target/libnhcbz_ohos.so $libs
     }
 } finally { Pop-Location }

@@ -10,8 +10,8 @@ import { BackupTarget, Audit, Restored, saveBackup, inspectBackup, restoreBackup
 async function work(action:string,selection:string,contents:string,code:string,expected:string,options:boolean):Promise<string> {
   const target = JSON.parse(selection) as BackupTarget
   try {
-    if (action === 'save') return JSON.stringify(saveBackup(target,contents,code))
-    if (action === 'check') return JSON.stringify(inspectBackup(target,contents,code))
+    if (action === 'save') return JSON.stringify(await saveBackup(target,contents,code))
+    if (action === 'check') return JSON.stringify(await inspectBackup(target,contents,code))
     if (action !== 'restore') throw new Error('不支持的备份操作')
     return JSON.stringify(await restoreBackup(target,contents,code,JSON.parse(expected) as Audit,options))
   } catch (e) {
