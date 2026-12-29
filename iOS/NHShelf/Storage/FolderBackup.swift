@@ -24,6 +24,12 @@ struct SecureItem: Sendable {
         return data
     }
 
+    func removeWindowsPeer() throws {
+        guard service == "windows-progress" else { throw ShelfError.keychain }
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw ShelfError.keychain }
+    }
+
     func removeSyncSecret() throws {
         guard service == "reading-sync", UUID(uuidString: name) != nil else { throw ShelfError.keychain }
         let status = SecItemDelete(query as CFDictionary)

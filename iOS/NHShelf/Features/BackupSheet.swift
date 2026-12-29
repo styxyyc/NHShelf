@@ -99,6 +99,11 @@ struct BackupSheet: View {
                     external
                     local
                     restoreSection
+                    #if canImport(NHShelfRust)
+                    if store.profile != .demo {
+                        Section { NavigationLink("公共书架交换") { ExchangeSettings() } }
+                    }
+                    #endif
                 }
             }
             .disabled(saving || accounts.switching)

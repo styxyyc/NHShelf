@@ -190,6 +190,16 @@ actor MountedBooks {
 
     private static func dimensions(_ data: Data?) -> (Int, Int)? {
         guard let data, !data.isEmpty else { return nil }
+        // A partial IDAT makes ImageIO report a PNG read error for every page.
+        // Use IHDR for layout only. Leave EXIF orientation and full decoding to ImageIO.
+        if data.count >= 33, data.starts(with: [137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]),
+           data.range(of: Data("eXIf".utf8)) == nil {
+            let width = data[16..<20].reduce(0) { $0 * 256 + Int($1) }
+            let height = data[20..<24].reduce(0) { $0 * 256 + Int($1) }
+            guard (1...100_000).contains(width), (1...100_000).contains(height),
+                  width * height <= 90_000_000 else { return nil }
+            return (width, height)
+        }
         let input = CGImageSourceCreateIncremental(nil)
         CGImageSourceUpdateData(input, data as CFData, false)
         guard let attributes = CGImageSourceCopyPropertiesAtIndex(input, 0, nil) as? [CFString: Any],

@@ -45,6 +45,21 @@ struct PublicShelf: Sendable {
         return "media-\(media)-\(pages)"
     }
 
+    func inspect(_ data: Data, library: Library) throws -> String {
+        guard let doc = try JSONSerialization.jsonObject(with: data) as? Row,
+              doc["version"] as? Int == 1 else { throw ExchangeIssue("仅支持公共书架版本 1。") }
+        guard let profile = doc["profile"] as? String, profile == alias else {
+            throw ExchangeIssue("文件账号与当前书库不一致，未导入。")
+        }
+        var missing = Set<String>(), unmatched = 0
+        for row in try index(data).values {
+            guard let key = row["work"] as? String else { continue }
+            guard let card = library.entries[key]?.card, card.id.remote != nil else { missing.insert(key); continue }
+            if row["field"] as? String == "reading", row["edition"] as? String != edition(card) { unmatched += 1 }
+        }
+        return "未匹配作品 \(missing.count) · 版本不符 \(unmatched)"
+    }
+
     private func finished(_ row: Row, page: Int, total: Int) -> Bool {
         if let ext = row["extensions"] as? Row, let flag = ext["appleFinished"] as? Bool,
            ext["appleRevision"] as? Int == row["revision"] as? Int,

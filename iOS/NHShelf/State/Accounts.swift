@@ -153,6 +153,12 @@ final class Accounts {
         guard access.allowsContent else { return }
         if store?.inBackground == true { store?.foreground() }
         await drainDocuments()
+        #if os(iOS) && canImport(NHShelfRust)
+        if let store, store.profile != .demo, !store.privacyActive {
+            store.windows.restore()
+            store.windows.schedule(store)
+        }
+        #endif
         if let store { await store.readingSync.foreground(store) }
     }
 

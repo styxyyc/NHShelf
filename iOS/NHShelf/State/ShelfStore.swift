@@ -35,6 +35,9 @@ final class ShelfStore {
     let profile: Profile
     let api: any Catalog
     let disk: DiskShelf
+    #if os(iOS) && canImport(NHShelfRust)
+    let windows: WindowsSync
+    #endif
     let readingSync: ReadingSync
     let recommendations: RecommendationEngine
     let exploration = ExploreSession()
@@ -176,7 +179,15 @@ final class ShelfStore {
         changes.withMutation(of:self,keyPath: \.library) { contents.exploreVisits = visits }
     }
     var reader: ReaderRequest? {
-        didSet { updateCachePrivacy() }
+        didSet {
+            updateCachePrivacy()
+            #if os(iOS) && canImport(NHShelfRust)
+            if privacyActive { windows.pause() }
+            else if oldValue?.privateReading != true && oldValue?.preview != true {
+                windows.schedule(self, book: reader?.card.id ?? oldValue?.card.id)
+            }
+            #endif
+        }
     }
     @ObservationIgnored private var afterClose: (@MainActor () -> Void)?
     func endAtSource() { afterClose = reader?.returnToList }
@@ -254,6 +265,9 @@ final class ShelfStore {
         let changed = restricted != (images.privacy.ticket == nil)
         images.privacy.set(restricted)
         disk.privacy.set(restricted)
+        #if os(iOS) && canImport(NHShelfRust)
+        if restricted { windows.pause() }
+        #endif
         if restricted { stopFollowRefresh() }
         if restricted || reader != nil { readingSync.pause() }
         else if active { readingSync.resume(self) }
@@ -333,6 +347,9 @@ final class ShelfStore {
         recentPanes = defaults?.stringArray(forKey: "settings.recent." + profile.key) ?? []
         self.api = service
         self.disk = disk
+        #if os(iOS) && canImport(NHShelfRust)
+        self.windows = WindowsSync(profile: profile)
+        #endif
         self.readingSync = ReadingSync(paths: disk.paths)
         self.recommendations = RecommendationEngine(profile: profile, api: service, disk: disk)
         self.books = LocalBooks(paths: disk.paths)
@@ -458,6 +475,9 @@ final class ShelfStore {
     }
 
     func deactivate() async {
+        #if os(iOS) && canImport(NHShelfRust)
+        windows.pause()
+        #endif
         stopFollowRefresh()
         readingSync.pause()
         hintTask?.cancel()
@@ -611,6 +631,9 @@ final class ShelfStore {
         guard canRecord, reader == nil || reader?.card.id == card.id else { return }
         library.record(card, page: page, lastVisible: lastVisible, completed: completed,
                        stripOffset: stripOffset, thumbnail: thumbnail)
+        #if os(iOS) && canImport(NHShelfRust)
+        windows.schedule(self, book: card.id)
+        #endif
         if library.explore.options.learnReading && options.keepHistory && reader?.privateReading != true {
             var evidence = library[card.id]?.readingEvidence ?? ReadingEvidence()
             evidence.viewed(page, through: lastVisible ?? page, count: card.pageCount, now: Date())

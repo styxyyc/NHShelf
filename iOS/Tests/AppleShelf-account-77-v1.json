@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "profile": "account-77",
+  "records": [
+    {
+      "work": "site-42",
+      "edition": "pages-10",
+      "field": "reading",
+      "revision": 2,
+      "device": "apple",
+      "value": {
+        "page": 3,
+        "furthest": 7,
+        "total": 10
+      },
+      "extensions": {
+        "appleDevice": "apple",
+        "appleFinished": false,
+        "appleRevision": 2
+      }
+    },
+    {
+      "work": "site-42",
+      "edition": "work",
+      "field": "favorite",
+      "revision": 1,
+      "device": "apple",
+      "value": true
+    }
+  ]
+}

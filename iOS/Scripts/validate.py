@@ -55,7 +55,9 @@ assert re.search(r"^IPHONEOS_DEPLOYMENT_TARGET\s*=\s*27\.0$", config, re.M)
 assert re.search(r"^TARGETED_DEVICE_FAMILY\s*=\s*1,2$", config, re.M)
 info = plistlib.loads(Path("Config/Info.plist").read_bytes())
 assert len(info["UISupportedInterfaceOrientations~ipad"]) == 4
-assert not info.get("UIRequiresFullScreen") and not info.get("NSAppTransportSecurity")
+assert not info.get("UIRequiresFullScreen")
+assert info.get("NSLocalNetworkUsageDescription")
+assert info.get("NSAppTransportSecurity") == {"NSAllowsLocalNetworking": True}
 for file in [Path("NHShelf/Resources/PrivacyInfo.xcprivacy"),Path("Config/ExportOptions.plist")]:
     plistlib.loads(file.read_bytes())
 for path in Path("NHShelf/Resources/Assets.xcassets").rglob("Contents.json"):
