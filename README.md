@@ -17,14 +17,14 @@
 
 **[查看最新发布](https://github.com/styxyyc/NHShelf/releases/latest) · [按平台查找全部版本](https://github.com/styxyyc/NHShelf/releases)**
 
-各平台独立发版，最新发布只对应其中一个平台。按下表的标签前缀查找该平台最近的正式版，展开 **Assets** 选择附件。示例版本号打开对应发布页，不会直接下载。应用界面为简体中文。
+各平台独立发版，最新发布只对应其中一个平台。按下表的标签前缀查找该平台最近的正式版，展开 **Assets** 选择附件。版本号打开对应发布页，不会直接下载。应用界面为简体中文。
 
-| 系统 | 标签与示例版本 | 在 Assets 中选择 | 使用说明 |
+| 系统 | 标签与版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
+| **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
 | **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
-| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
-| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
+| **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
 **[Rust Core Edition](docs/CORE.md)** · 四端保留独立原生界面，逐步共享 Rust 归档校验、元数据和书架交换。首次或缺少增量请使用完整交换。Windows 配对仅限可信局域网，Android 前台自动同步可选。Apple 新功能以对应 IPA 发布说明为准。
 
@@ -35,11 +35,11 @@ Windows 发布包未做代码签名，安装前请核对 SHA-256。
 <details>
 <summary>Android 11–13 旧版与历史兼容包</summary>
 
-| 系统 | 标签与示例版本 | 在 Assets 中选择 | 使用说明 |
+| 系统 | 标签与版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
 | **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [使用说明](Android/README.md) |
 
-Android 14 及以上通常安装上表的标准 APK。仅在需要保留旧版功能时，通过「我的 → 检查更新」选择历史兼容包。
+Android 14 及以上通常安装上表的标准 APK。1.3.13 的历史兼容包保留在旧发布页，不能直接覆盖安装 1.4.0。
 
 </details>
 
