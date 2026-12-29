@@ -1,4 +1,5 @@
 mod ranking;
+mod topics;
 use crate::catalog::owned;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -326,6 +327,7 @@ fn plan(w: Window) -> Option<serde_json::Value> {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 enum Request {
+    Topics(topics::Topics),
     Score(Batch),
     Rank(ranking::Ranking),
     Page(Page),
@@ -333,6 +335,7 @@ enum Request {
 }
 fn calculate(bytes: &[u8]) -> Option<String> {
     match serde_json::from_slice(bytes).ok()? {
+        Request::Topics(t) => serde_json::to_string(&t.select()?).ok(),
         Request::Rank(r) => serde_json::to_string(&r.rank()?).ok(),
         Request::Score(mut batch) => serde_json::to_string(&batch.scores()?).ok(),
         Request::Prefetch(w) => Some(plan(w)?.to_string()),

@@ -6,62 +6,58 @@ import { SiteError, problem } from '../net/Policy'
 import { RankInput, Candidate, CANDIDATE_LIMIT, TYPES, normal, TARGETS, LANG_ID } from './Traits'
 import { learnTags } from './Flow'
 
-class Subject {
-  id:number
-  type:string
-  amount:number = 0
-  ids:Set<string> = new Set<string>()
-  liked:boolean = false
+import { calculate } from '../core/DiscoveryCore'
 
-  constructor(id:number,type:string) {
-    this.id = id
-    this.type = type
+class TopicRow {
+  id:string
+  source:string
+  weight:number
+  tags:number[][]=[]
+  constructor(book:Book,source:string,weight:number) {
+    this.id=book.id
+    this.source=source
+    this.weight=weight
+  }
+}
+
+class TopicRequest {
+  op:string='topics'
+  mode:number
+  day:number
+  round:number
+  rows:TopicRow[]=[]
+  constructor(input:RankInput) {
+    this.mode=input.mode
+    this.day=input.day
+    this.round=input.round
   }
 }
 
 export function topics(input:RankInput):number[] {
   if (input.mode === 0 || input.local) return []
-  const choices = new Map<number,Subject>()
-  const excluded = new Set<string>((input.prefs.excluded ?? []).map(normal))
-  const score = (b:Book,boost:number,existing:boolean = false,liked:boolean = false):void => {
+  const request=new TopicRequest(input)
+  const excluded=new Set<string>((input.prefs.excluded ?? []).map(normal))
+  const add=(b:Book,source:string,weight:number):void => {
+    const row=new TopicRow(b,source,weight)
+    request.rows.push(row)
     if (isLocal(b)) return
-    const ids = new Set<number>(b.tagIds.concat(b.tags.map((t:Tag) => t.id)))
+    const ids=new Set<number>(b.tagIds.concat(b.tags.map((t:Tag) => t.id)))
     for (const id of ids) {
-      const t = input.known.get(id)
+      const t=input.known.get(id)
       if (id <= 0 || !t) continue
-      const kind = TYPES.indexOf(t.type)
-      const name = normal(t.name)
+      const kind=TYPES.indexOf(t.type)
+      const name=normal(t.name)
       if (kind < 0 || excluded.has(name) || excluded.has(t.type + ':' + name)) continue
-      if (existing && !choices.has(id)) continue
-      const sp = clamp(1.5 - Math.log10(Math.max(1,t.count || 500)) / 4.5,0.32,1.25)
-      const item = choices.get(id) ?? new Subject(id,t.type)
-      item.amount += boost * [1.15,1.03,1.05,1,0.68][kind] * sp
-      item.ids.add(b.id)
-      if (liked) item.liked = true
-      choices.set(id,item)
+      row.tags.push([id,kind,t.count || 500])
     }
   }
-  if (input.mode === 2 && input.seed) score(input.seed,1)
+  if (input.mode === 2 && input.seed) add(input.seed,'seed',1)
   else {
-    input.favorites.forEach((b:Book,i:number) => score(b,1 + 1.4 * Math.exp(-i / 21)))
-    for (const r of input.reading) if (r.weight >= 0.5) score(r.book,0.5 * r.weight,true)
-    for (const v of input.votes.slice(0,12)) if (v.weight > 0.05) score(v.book,3 * v.weight,false,v.weight >= 0.4)
+    for (const b of input.favorites) add(b,'favorite',1)
+    for (const r of input.reading) add(r.book,'reading',r.weight)
+    for (const v of input.votes.slice(0,12)) add(v.book,'vote',v.weight)
   }
-  const order = (a:Subject,b:Subject):number => b.amount-a.amount || a.id-b.id
-  const list = Array.from(choices.values()).sort(order)
-  if (!list.length) return []
-  const turn = Math.max(0,input.day + input.round)
-  const primary = list[input.round === 0 ? 0 : turn % Math.min(4,list.length)]
-  const others = list.filter((s:Subject) => s.id !== primary.id).slice(0,24)
-  for (const item of others) {
-    let overlap = 0
-    for (const id of item.ids) if (primary.ids.has(id)) overlap++
-    item.amount *= (1 - 0.55 * overlap / Math.max(1,item.ids.size)) * (item.type === primary.type ? 0.8 : 1)
-  }
-  others.sort(order)
-  if (!others.length) return [primary.id]
-  const vote = primary.liked ? undefined : others.find((s:Subject) => s.liked)
-  return [primary.id,vote?.id ?? others[turn % Math.min(3,others.length)].id]
+  return JSON.parse(calculate(request)) as number[]
 }
 
 export class Source {

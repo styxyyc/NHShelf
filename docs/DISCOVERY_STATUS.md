@@ -13,3 +13,7 @@ Core/nhshelf.h 的 nh_discovery(data,len) 接收 UTF-8 JSON，返回可空 C 字
 
 op=rank 沿用 score 的 mode、seed、rows、rarity。每行另传 id（site-编号或本地匿名 ID）、pages、duplicates（原生版本匹配得出的互斥行下标，双向）。origin 为种子 ID，day 为本地日整数，round 为轮次，variety 为 0–50，limit 为请求数量。prefix 为已看前缀的五维特征，local 大池保留 420。传完整池的 frequency 和 rarity 可避免预筛后频率偏差。否则基于 rows 计算。
 favorites、reading、votes 由近到远，含 id、terms、pages。reading 用 coverage 0–1 和 days 表示有效阅读覆盖与距今天数，或传已衰减 weight 并省略 days。votes 用带符号 weight 和可选 days，显式少看词另设 explicit。private 跳过 reading 和 votes，隐私时原生端仍应省略敏感数据。返回选中顺序，index 为原行下标，value 为最终分，score 为重排前分，novelty、labels 及 score 分项供本地化理由。反馈撤销后按当前信号重算未展示尾部，保持 prefix 不变。
+
+## 主题选择与接入
+op=topics 按顺序传 mode、day、round 和 rows。每行 id 为批内匿名作品键，source 取 seed（相似）或依次 favorite、reading、vote（收藏模式）。weight 为已衰减强度，收藏和种子传 1。tags 为去重的 [站点标签编号,五维类别下标,站点数量] 数组，缺数量用 500。先排除禁用标签，本地作品可用空 tags 保留序号。输出最多两个标签编号，直接供原生请求来源使用。隐私时不传阅读和反馈。
+Android 已通过 JNI 接入筛选、相似评分、网格和探索预取。鸿蒙通过 N-API 接入页面筛选、rank、topics 和预取。主机实测与设备验证分开，尚未在移动设备确认连续滚动。Windows 共享基础评分和预取，桌面历史、最终重排保留。Apple 已接 page、score，后续由 Mac 接入 rank、topics、prefetch。
