@@ -18,7 +18,7 @@ Scripts/xcode.sh test
 
 `build` covers a simulator Debug build and an unsigned device Release build. `test` runs the phone suite first and the tablet suite second. Use `Scripts/xcode.sh iphone` or `Scripts/xcode.sh ipad` for one suite. Use `run-iphone` or `run-ipad` with the same script to launch in Simplified Chinese.
 
-The scripts use fixed [simulator configurations](../Scripts/select_simulators.py) for repeatable comparisons. They prefer the newest matching runtime. You can select an idle matching device with `NHSHELF_IPHONE_UDID` or `NHSHELF_IPAD_UDID`. Use a test library for automated runs. Review [the workspace safeguards](../AGENTS.md) before running tests on a shared Mac. The runner rotates completed `.build/TestRuns/*.xcresult` bundles, keeping up to three per family including the latest full pass. Preserve important results separately or replace the extension with `.keep` to name a sidecar marker next to the result.
+The scripts use fixed [simulator configurations](../Scripts/select_simulators.py) for repeatable comparisons. They prefer the newest matching runtime. You can select an idle matching device with `NHSHELF_IPHONE_UDID` or `NHSHELF_IPAD_UDID`. Use a test library for automated runs. Check free space and avoid devices or build directories in use by other sessions on a shared Mac. The runner rotates completed `.build/TestRuns/*.xcresult` bundles, keeping up to three per family including the latest full pass. Preserve important results separately or replace the extension with `.keep` to name a sidecar marker next to the result.
 
 ## Sign for your own device
 
