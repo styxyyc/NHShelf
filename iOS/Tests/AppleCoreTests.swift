@@ -13,7 +13,7 @@ final class AppleCoreTests: XCTestCase {
         XCTAssertEqual(AppleCore.abiVersion, 1)
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("DiscoveryParity.json")
         let expected = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: file))
-        let batches = expectation(description: "Rust returned every score batch")
+        let batches = expectation(description: "Rust returned every rank batch")
         batches.expectedFulfillmentCount = expected.count
         let actual = RecommendationRanker.$observeBatch.withValue({ used in
             XCTAssertTrue(used, "Unexpected Swift fallback")
@@ -21,6 +21,68 @@ final class AppleCoreTests: XCTestCase {
         }) { DiscoveryParity.run() }
         wait(for: [batches], timeout: 1)
         XCTAssertEqual(actual, expected)
+    }
+
+    func testTopicsAndTail() throws {
+        let rain = Tag(id: 10, type: "tag", name: "rain", count: 20)
+        let author = Tag(id: 20, type: "artist", name: "north", count: 20)
+        let sun = Tag(id: 30, type: "tag", name: "sun", count: 5)
+        let group = Tag(id: 40, type: "group", name: "blue", count: 50000)
+        func card(_ id: Int, _ tags: [Tag]) -> Card {
+            Card(id: .site(id), title: "Test \(id)", cover: .bundled(0), pageCount: 24, favorites: 0, tags: tags)
+        }
+        let seed = card(1, [rain, author])
+        let read = card(2, [rain, sun])
+        let liked = card(3, [group])
+        var input = RecommendationInput(mode: .favorites, favorites: [seed])
+        input.known = Dictionary(uniqueKeysWithValues: [rain, author, sun, group].map { ($0.id, $0) })
+        input.reading = [TasteSignal(card: read, strength: 1)]
+        input.votes = [TasteSignal(card: liked, strength: 0.4)]
+        XCTAssertEqual(input.sharedTopics(), [10, 40])
+        XCTAssertEqual(input.topics(), input.nativeTopics())
+        input.options.excluded = ["group:blue"]
+        input.round = 1
+        XCTAssertEqual(input.sharedTopics(), input.nativeTopics())
+        XCTAssertFalse(input.topics().contains(40))
+        input.mode = .similar
+        input.seed = seed
+        XCTAssertEqual(input.sharedTopics(), input.nativeTopics())
+        input.mode = .daily
+        input.seed = nil
+        XCTAssertEqual(input.sharedTopics(), [])
+        var edition = card(5, [rain, author])
+        edition.title = seed.title
+        let pool = [seed, read, liked, edition].map { Suggestion(card: $0) }
+        let base = RecommendationBackground(pool: pool, known: input.known)
+        let prefix = [card(6, [rain, author])]
+        let calls = expectation(description: "Rust tail after feedback and undo")
+        calls.expectedFulfillmentCount = 3
+        func tail(_ votes: [TasteSignal]) -> [RecommendationChoice] {
+            input.votes = votes
+            let ranker = RecommendationRanker(input: input, background: base)
+            let actual = RecommendationRanker.$observeBatch.withValue({ used in
+                XCTAssertTrue(used)
+                calls.fulfill()
+            }) { ranker.rank(pool, limit: 4, prefix: prefix) }
+            let expected = ranker.legacyRank(pool, limit: 4, prefix: prefix, collapseEditions: true)
+            XCTAssertEqual(actual.map { $0.card.id }, expected.map { $0.card.id })
+            for (pick, old) in zip(actual, expected) {
+                XCTAssertEqual(pick.score, old.score, accuracy: 0.000001)
+                XCTAssertEqual(pick.reasons, old.reasons)
+            }
+            print("TAIL", actual.map { ($0.card.id.key, $0.score) })
+            return actual
+        }
+        let before = tail([])
+        XCTAssertEqual(before.count, 3)
+        let after = tail([TasteSignal(card: liked, strength: 1)])
+        let original = try XCTUnwrap(before.first { $0.card.id == liked.id })
+        let boosted = try XCTUnwrap(after.first { $0.card.id == liked.id })
+        XCTAssertGreaterThan(boosted.score, original.score)
+        let undone = tail([])
+        XCTAssertEqual(undone.map { $0.card.id }, before.map { $0.card.id })
+        XCTAssertEqual(undone.map(\.score), before.map(\.score))
+        wait(for: [calls], timeout: 1)
     }
 
     @MainActor func testDiscoveryPageAndExposure() async throws {
