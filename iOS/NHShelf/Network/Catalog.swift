@@ -89,6 +89,17 @@ struct GalleryResponse: Decodable {
                 throw ShelfError.invalidResponse
             }
             offset = (page - 1) * size
+            #if NHSHELF_DISCOVERY
+            if !favorites, let slots = AppleCore.chart(result.map { ($0.id, $0.blacklisted == true) }, offset: offset) {
+                var positions = [BookID: Int]()
+                let cards = try slots.map { slot in
+                    let card = try result[slot[0]].card()
+                    positions[card.id] = slot[1]
+                    return card
+                }
+                return ShelfPage(items: cards, pageCount: count, total: total, ranks: positions)
+            }
+            #endif
             ranks = [:]
         }
         var seen = Set<Int>()

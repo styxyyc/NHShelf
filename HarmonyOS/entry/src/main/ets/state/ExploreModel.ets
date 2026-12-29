@@ -1,3 +1,4 @@
+import { ahead } from '../core/DiscoveryCore'
 import type { LibraryModel } from './LibraryModel'
 import { Book, Deck, QueueState, QueueItem, Vote, Shelf, localDay, isLocal, clamp, inSection, mergeBook } from '../core/Models'
 import { RankInput, Candidate } from '../explore/Traits'
@@ -120,9 +121,23 @@ export class ExploreModel {
     this.exposureTimer = setTimeout(() => {
       if (this.item?.id !== id || !this.active || this.vm.busy || this.busy || this.privateMode) return
       if (shown(this.vm.shelf,id,localDay(),false)) this.vm.persist(false)
-      if (this.vm.shelf.settings.preloadExplore !== false && !this.message && !this.review &&
-        this.deck.cards.length-this.deck.index <= 3) this.request(true)
+      if (this.vm.shelf.settings.preloadExplore !== false && !this.message && !this.review) {
+        const plan=ahead(this.deck.index,this.deck.index,this.deck.cards.length,false,true)
+        this.warm(id,plan.indices)
+        if (plan.more) this.request(true)
+      }
     },180)
+  }
+
+  private async warm(id:string,indices:number[]):Promise<void> {
+    for (const i of indices) {
+      if (!this.active || this.privateMode || this.exposed!==id || this.item?.id!==id ||
+        !this.vm.shelf.settings.preloadExplore || this.vm.shelf.settings.cacheMiB<=0) return
+      const b=this.vm.shelf.titles[this.deck.cards[i]?.id ?? '']
+      if (b && !isLocal(b)) {
+        try { await this.vm.media.cover(b,0) } catch (_) {}
+      }
+    }
   }
 
   private commit(batch:Batch):void {

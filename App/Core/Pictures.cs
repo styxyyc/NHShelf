@@ -316,7 +316,7 @@ internal sealed partial class Pictures
         }
         finally { gate.Release(); }
     }
-    public async Task Prefetch(string path, int width, CancellationToken ct)
+    public async Task Prefetch(string path, int width, CancellationToken ct, bool thumb=false)
     {
         try
         {
@@ -326,7 +326,7 @@ internal sealed partial class Pictures
             try
             {
                 await background.WaitAsync(ct).ConfigureAwait(false);
-                try { await Get(path, false, width, ct).ConfigureAwait(false); }
+                try { await Get(path, thumb, width, ct).ConfigureAwait(false); }
                 finally { background.Release(); }
             }
             finally { if (!local) onlineBackground.Release(); }

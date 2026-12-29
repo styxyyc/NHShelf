@@ -7,7 +7,7 @@ internal partial class Shelf:UserControl{
  Library db;Engine engine;
  string home;HttpClient http;
  Dictionary<int,string> files=new();
- string[] titles=["高级搜索","我的收藏","下载历史","已选清单","下载队列","本地书架","设置","浏览历史","探索队列"];
+ string[] titles=["高级搜索","我的收藏","下载历史","已选清单","下载队列","本地书架","设置","浏览历史","探索"];
  string[] icons=["\uE721","\uEB51","\uE81C","\uE73A","\uE896","\uE8F1","\uE713","\uE81C","\uE1D2"];
  int view,page=1,sort,filter,lang,localLang;
  int[] found=[];int hits,pages,remote=1;string query="",last="",lastOrder="date";

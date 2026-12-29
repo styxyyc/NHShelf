@@ -1,7 +1,7 @@
 import { Book, Tag, QueueItem } from '../core/Models'
 import { RankInput, Candidate, eligible } from './Traits'
 import { Population } from './Profile'
-import { Ranker } from './Ranker'
+import { rankBatch } from './CoreRanking'
 
 // 只将不可变的这次打分所需的值送入任务池，不跨线程传递书库和账号实例。
 export class RankingJob {
@@ -39,7 +39,7 @@ export function rankJob(json:string):string {
   for (const t of job.tags) input.known.set(t.id,t)
   const base = new Population(job.pool,input.known)
   const candidates = eligible(input,job.pool,job.prefix)
-  const cards:QueueItem[] = new Ranker(input,base).rank(candidates,job.limit,job.prefix)
+  const cards:QueueItem[] = rankBatch(input,base,candidates,job.limit,job.prefix)
   for (const card of cards) {
     const item = candidates.find((v:Candidate) => v.book.id === card.id)
     if (!item) continue

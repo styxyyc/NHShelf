@@ -208,7 +208,6 @@ struct RecommendationRanker {
     }
 
     private let input: RecommendationInput
-    private let profile: TasteProfile
     private let background: RecommendationBackground
     private let basis: BookTraits?
     private let language: String?
@@ -217,7 +216,6 @@ struct RecommendationRanker {
     init(input: RecommendationInput, background: RecommendationBackground) {
         self.input = input
         self.background = background
-        profile = TasteProfile(input, base: background)
         basis = input.seed.map { BookTraits($0, known: input.known) }
         language = input.preferredLanguage
         weights = switch input.mode {
@@ -243,26 +241,166 @@ struct RecommendationRanker {
         return Double((hash ^ (hash >> 27)) % 10007) / 10007 - 0.5
     }
 
-    private func score(_ item: Suggestion) -> Score {
+    private struct Components: Decodable {
+        let score, connection, positive: Double
+        let index: Int?
+        let value, novelty: Double?
+        let labels: [String?]?
+        let direct, points, charts: [Double]
+    }
+
+    private func reduced(_ v: BookTraits, _ profile: TasteProfile) -> Double {
+        var penalty = 0.0
+        for i in v.terms.indices where !profile.reduced[i].isEmpty {
+            for term in v[i] { penalty = min(penalty, profile.reduced[i][term] ?? 0) }
+        }
+        return penalty
+    }
+
+    private func languagePoints(_ book: Card) -> Double {
+        let bonus: Double = language.map { book.languages.contains($0) } == true ?
+            (input.mode == .favorites ? 4 : 1.7) : 0
+        return bonus - (input.reducedLanguages.isDisjoint(with: book.languages) ? 0 : 13)
+    }
+
+    #if NHSHELF_DISCOVERY
+    private func ranked(_ pool: [Suggestion], limit: Int, prefix: [Card], collapse: Bool) -> [RecommendationChoice]? {
+        typealias Terms = [Set<String>]
+        struct Evidence: Encodable {
+            let id: String
+            let terms: Terms
+            let pages: Int
+            let weight: Double
+            let explicit: Bool
+        }
+        struct Row: Encodable {
+            let id: String
+            let terms: Terms
+            let pages: Int
+            let duplicates, ranks: [Int]
+            let likes: Int?
+            let related: Bool
+            let language, penalty: Double
+        }
+        struct Request: Encodable {
+            let op = "rank"
+            let mode, day, round, variety, limit: Int
+            let origin: String
+            let local: Bool
+            let seed: Terms?
+            let prefix: [Terms]
+            let rarity, frequency: [String: Double]
+            let neutral: Double
+            let favorites, reading, votes: [Evidence]
+            let rows: [Row]
+        }
+        func terms(_ book: Card) -> Terms { BookTraits(book, known: input.known).terms }
+        // Apple signals already include time decay. Do not send days a second time.
+        func evidence(_ card: Card, _ signal: TasteSignal? = nil) -> Evidence {
+            Evidence(id: card.id.key, terms: terms(card), pages: card.pageCount,
+                     weight: signal?.strength ?? 0, explicit: signal?.explicitTraits ?? false)
+        }
+        let conflicts = collapse ? EditionIndex.conflicts(pool) : []
+        var rows = [Row]()
+        for (i, item) in pool.enumerated() {
+            if Task.isCancelled { return [] }
+            let book = item.card
+            rows.append(Row(id: book.id.key, terms: terms(book), pages: book.pageCount,
+                            duplicates: collapse ? conflicts[i] : [], ranks: [item.today, item.week, item.total],
+                            likes: book.favorites > 0 || book.hasFavoriteCount == true ? book.favorites : nil,
+                            related: item.related, language: languagePoints(book),
+                            penalty: input.mode == .daily && input.previousDay.contains(book.id) ? 14 : 0))
+        }
+        let mode = switch input.mode { case .daily: 0; case .favorites: 1; case .similar: 2 }
+        let request = Request(mode: mode, day: input.day, round: input.round, variety: input.options.variety,
+                              limit: limit, origin: input.seed?.id.key ?? "",
+                              local: input.localOnly || input.seed?.id.onDeviceOnly == true,
+                              seed: basis?.terms, prefix: prefix.map(terms), rarity: background.rarity,
+                              frequency: background.frequency, neutral: mode == 1 ? background.neutral : 0,
+                              favorites: input.favorites.map { evidence($0) },
+                              reading: input.options.learnReading ? input.reading.map { evidence($0.card, $0) } : [],
+                              votes: input.votes.map { evidence($0.card, $0) }, rows: rows)
+        guard let picks = AppleCore.discovery(request, as: [Components].self) else { return nil }
+        var choices = [RecommendationChoice]()
+        for pick in picks {
+            guard let i = pick.index, pool.indices.contains(i), let value = pick.value,
+                  pick.labels?.count == 5, pick.points.count == 5, pick.direct.count == 5,
+                  pick.charts.count == 3 else { return nil }
+            let item = pool[i]
+            let reasons = score(item, traits: BookTraits(item.card, known: input.known),
+                                shared: pick, profile: nil).reasons
+            choices.append(RecommendationChoice(card: item.card, score: value, reasons: reasons))
+        }
+        return choices
+    }
+
+    private func batch(_ items: [Suggestion], traits: [BookTraits], profile: TasteProfile) -> [Components]? {
+        typealias Terms = [Set<String>]
+        struct Signal: Encodable { let terms: Terms; let points: Double }
+        struct Row: Encodable {
+            let terms: Terms
+            let personal: [Double]
+            let ranks: [Int]
+            let likes: Int?
+            let related: Bool
+            let language, penalty, reduced: Double
+        }
+        struct Request: Encodable {
+            let op = "score"
+            let mode: Int
+            let seed: Terms?
+            let rarity: [String: Double]
+            let anchors, history: [Terms]
+            let feedback: [Signal]
+            let certainty, neutral: Double
+            let rows: [Row]
+        }
+        let rows = zip(items, traits).map { item, v in
+            let book = item.card
+            let measured = book.favorites > 0 || book.hasFavoriteCount == true
+            return Row(terms: v.terms, personal: (0..<5).map { profile.affinity(v, $0, base: background) },
+                       ranks: [item.today, item.week, item.total], likes: measured ? book.favorites : nil,
+                       related: item.related, language: languagePoints(book),
+                       penalty: input.mode == .daily && input.previousDay.contains(book.id) ? 14 : 0,
+                       reduced: reduced(v, profile))
+        }
+        let mode = switch input.mode { case .daily: 0; case .favorites: 1; case .similar: 2 }
+        let request = Request(mode: mode, seed: basis?.terms, rarity: background.rarity,
+                              anchors: mode == 1 ? profile.anchors.map(\.terms) : [],
+                              history: mode == 1 ? profile.longTerm.map(\.terms) : [],
+                              feedback: profile.feedback.map { Signal(terms: $0.0.terms, points: $0.1) },
+                              certainty: profile.certainty, neutral: mode == 1 ? background.neutral : 0, rows: rows)
+        guard let result = AppleCore.discovery(request, as: [Components].self), result.count == rows.count,
+              result.allSatisfy({ $0.direct.count == 5 && $0.points.count == 5 && $0.charts.count == 3 }) else { return nil }
+        return result
+    }
+    #endif
+
+    private func score(_ item: Suggestion, traits v: BookTraits, shared: Components?, profile: TasteProfile?) -> Score {
         let book = item.card
-        let v = BookTraits(book, known: input.known)
-        var score = 0.0
+        var score = shared?.score ?? 0
         var reasons = [(Double, String)]()
         var topicFit = 0.0
         for i in 0..<5 {
-            let personal = profile.affinity(v, i, base: background)
-            var direct = basis.map { background.match(v, $0, i) } ?? 0
-            if let basis, i == 0 {
-                direct = 0.75 * direct + 0.25 * background.combination(v, basis)
+            let direct, value: Double
+            if let shared {
+                direct = shared.direct[i]
+                value = shared.points[i]
+            } else if let profile {
+                let personal = profile.affinity(v, i, base: background)
+                let match = basis.map { background.match(v, $0, i) } ?? 0
+                if let basis, i == 0 {
+                    direct = 0.75 * match + 0.25 * background.combination(v, basis)
+                } else { direct = match }
+                value = weights[i] * (input.mode == .similar ? 0.98 * direct + 0.02 * personal : personal)
+                score += value
             }
-            let affinity = input.mode == .similar ? 0.98 * direct + 0.02 * personal : personal
-            if i == 0 { topicFit = affinity }
-            let value = weights[i] * affinity
-            score += value
+            else { continue }
+            if i == 0 { topicFit = value / weights[0] }
             if value > 0 {
-                let matched = v[i].filter { term in
+                let matched = shared?.labels.map { [$0[i]].compactMap { $0 } } ?? v[i].filter { term in
                     !BookTraits.opaque(term) && (direct > 0 ? basis?[i].contains(term) == true :
-                        profile.weights[i][term] != nil)
+                        profile?.weights[i][term] != nil)
                 }.sorted { a, b in
                     let x = background.weight(a), y = background.weight(b)
                     return x == y ? a < b : x > y
@@ -278,48 +416,51 @@ struct RecommendationRanker {
                 }
             }
         }
-        let measured = book.favorites > 0 || book.hasFavoriteCount == true
-        let heat = !measured && item.total == 0 && input.mode == .favorites ?
-            background.neutral : RecommendationBackground.popularity(book.favorites)
-        score += weights[5] * max(Self.chart(item.total), 0.8 * heat)
-        if input.mode == .daily {
-            score += Self.dailyHeat(today: item.today, week: item.week)
-            if input.previousDay.contains(book.id) { score -= 14 }
-        } else {
-            score += weights[6] * Self.chart(item.today) + weights[7] * Self.chart(item.week)
+        if shared == nil {
+            score += languagePoints(book)
+            let measured = book.favorites > 0 || book.hasFavoriteCount == true
+            let heat = !measured && item.total == 0 && input.mode == .favorites ?
+                background.neutral : RecommendationBackground.popularity(book.favorites)
+            score += weights[5] * max(Self.chart(item.total), 0.8 * heat)
+            if input.mode == .daily {
+                score += Self.dailyHeat(today: item.today, week: item.week)
+                if input.previousDay.contains(book.id) { score -= 14 }
+            } else {
+                score += weights[6] * Self.chart(item.today) + weights[7] * Self.chart(item.week)
+            }
         }
-        for (rank, title, weight) in [(item.today, "今日热门", weights[6]), (item.week, "本周热门", weights[7]),
-                                      (item.total, "总热门", weights[5])] where rank > 0 {
-            reasons.append((weight * Self.chart(rank), "\(title) · 第 \(rank) 名"))
+        let chartRanks = [(item.today, "今日热门", weights[6]), (item.week, "本周热门", weights[7]),
+                          (item.total, "总热门", weights[5])]
+        for (i, row) in chartRanks.enumerated() where row.0 > 0 {
+            let (rank, title, weight) = row
+            reasons.append((shared?.charts[i] ?? (weight * Self.chart(rank)), "\(title) · 第 \(rank) 名"))
         }
         if input.mode == .similar && item.related {
-            score += 7
+            if shared == nil { score += 7 }
             reasons.append((7, "站点相关作品"))
-        }
-        if let language, book.languages.contains(language) {
-            score += input.mode == .favorites ? 4 : 1.7
-        }
-        if !input.reducedLanguages.isEmpty && !input.reducedLanguages.isDisjoint(with: book.languages) {
-            score -= 13
         }
         var novelty = 0.0
         if input.mode == .favorites {
             // Reward features that co-occur in one favorite. A bag of common
             // terms scattered through unrelated books is weaker evidence.
-            var best = 0.0, last = 0.0
-            for (i, ref) in profile.anchors.enumerated() {
-                let strength = background.similarity(v, ref) + 0.46 * background.combination(v, ref)
-                best = max(best, strength)
-                last = max(last, strength * exp(-Double(i) / 18))
+            let connection: Double
+            if let shared { connection = shared.connection } else if let profile {
+                var best = 0.0, last = 0.0
+                for (i, ref) in profile.anchors.enumerated() {
+                    let strength = background.similarity(v, ref) + 0.46 * background.combination(v, ref)
+                    best = max(best, strength)
+                    last = max(last, strength * exp(-Double(i) / 18))
+                }
+                var recurring = 0.0
+                for ref in profile.longTerm {
+                    recurring = max(recurring, background.similarity(v, ref) + 0.46 * background.combination(v, ref))
+                }
+                connection = max(best, recurring * 0.94) * (50 - 33 * profile.certainty) + last * (5 + 6 * profile.certainty)
+                score += connection
             }
-            var recurring = 0.0
-            for ref in profile.longTerm {
-                recurring = max(recurring, background.similarity(v, ref) + 0.46 * background.combination(v, ref))
-            }
-            let connection = max(best, recurring * 0.94) * (50 - 33 * profile.certainty) + last * (5 + 6 * profile.certainty)
-            score += connection
+            else { connection = 0 }
             if connection >= 9 { reasons.append((connection * 0.6, "与收藏作品的题材相近")) }
-            if !v.creators.isEmpty && !profile.creators.isEmpty {
+            if let profile, !v.creators.isEmpty && !profile.creators.isEmpty {
                 if v.creators.isDisjoint(with: profile.creators) {
                     novelty = min(1, topicFit * 1.5) * (1 - profile.returnRate)
                     score += novelty * (3 + input.options.diversity * 12)
@@ -328,23 +469,22 @@ struct RecommendationRanker {
                     score += 7 * profile.returnRate * min(1, topicFit + 0.2)
                 }
             }
-            if book.pageCount > 0, let maxLength = profile.lengths.values.max(), maxLength > 0 {
+            if let profile, book.pageCount > 0, let maxLength = profile.lengths.values.max(), maxLength > 0 {
                 score += profile.certainty * 2.5 * profile.lengths[TasteProfile.length(book.pageCount), default: 0] / maxLength
             }
         }
-        var positive = 0.0, negative = 0.0
-        // One explicit match is sufficient. A long list of unrelated tags
-        // must neither dilute the choice nor accumulate duplicate penalties.
-        for i in v.terms.indices where !profile.reduced[i].isEmpty {
-            for term in v[i] { negative = min(negative, profile.reduced[i][term] ?? 0) }
+        if let novelty = shared?.novelty, novelty > 0.6 { reasons.append((6, "熟悉题材的新作者")) }
+        var positive = shared?.positive ?? 0
+        if shared == nil, let profile {
+            var negative = reduced(v, profile)
+            for (signal, weight) in profile.feedback {
+                var match = background.similarity(v, signal)
+                if signal.subjects.isEmpty && !v.creators.isDisjoint(with: signal.creators) { match = max(match, 0.78) }
+                positive = max(positive, weight * match)
+                negative = min(negative, weight * match)
+            }
+            score += (positive + negative) * (input.mode == .similar ? 0.6 : 1)
         }
-        for (signal, weight) in profile.feedback {
-            var match = background.similarity(v, signal)
-            if signal.subjects.isEmpty && !v.creators.isDisjoint(with: signal.creators) { match = max(match, 0.78) }
-            positive = max(positive, weight * match)
-            negative = min(negative, weight * match)
-        }
-        score += (positive + negative) * (input.mode == .similar ? 0.6 : 1)
         if positive > 5 { reasons.append((positive, "与你喜欢的作品相似")) }
         let ordered = reasons.sorted { a, b in
             if a.0 == b.0 { return a.1 < b.1 }
@@ -353,11 +493,27 @@ struct RecommendationRanker {
         let labels = ordered.prefix(3).map(\.1)
         let fallback = book.favorites > 0 ? "\(book.favorites) 人收藏" : "探索新作品"
         return Score(card: book, traits: v, score: score, novelty: novelty,
-                     reasons: labels.isEmpty ? [fallback] : Array(labels), noise: jitter(book.id))
+                     reasons: labels.isEmpty ? [fallback] : Array(labels), noise: shared?.value == nil ? jitter(book.id) : 0)
     }
 
+    #if DEBUG && targetEnvironment(simulator) && NHSHELF_DISCOVERY
+    @TaskLocal static var observeBatch: (@Sendable (Bool) -> Void)?
+    #endif
+
     func rank(_ pool: [Suggestion], limit: Int, prefix: [Card] = [], collapseEditions: Bool = true) -> [RecommendationChoice] {
-        guard limit > 0 else { return [] }
+        guard limit > 0, !pool.isEmpty, !Task.isCancelled else { return [] }
+        #if NHSHELF_DISCOVERY
+        let picks = ranked(pool, limit: limit, prefix: prefix, collapse: collapseEditions && input.options.filterEditions)
+        #if DEBUG && targetEnvironment(simulator)
+        Self.observeBatch?(picks != nil)
+        #endif
+        if let picks { return Task.isCancelled ? [] : picks }
+        #endif
+        return legacyRank(pool, limit: limit, prefix: prefix, collapseEditions: collapseEditions)
+    }
+
+    func legacyRank(_ pool: [Suggestion], limit: Int, prefix: [Card], collapseEditions: Bool) -> [RecommendationChoice] {
+        let profile = TasteProfile(input, base: background)
         var seen = Set<BookID>()
         var rows = [Score]()
         // Score *all* eligible titles from large on-device collections. Keep
@@ -366,10 +522,28 @@ struct RecommendationRanker {
             rows.sort { $0.score > $1.score }
             rows.removeLast(rows.count - Self.candidateLimit)
         }
-        for item in pool where seen.insert(item.card.id).inserted {
+        // Bound transient JSON and cancellation latency for large mounted libraries.
+        var start = 0
+        while start < pool.count {
             if Task.isCancelled { return [] }
-            rows.append(score(item))
-            if (input.localOnly || input.seed?.id.onDeviceOnly == true) && rows.count == Self.candidateLimit * 2 { trim() }
+            let end = min(pool.count, start + 256)
+            let items = pool[start..<end].filter { seen.insert($0.card.id).inserted }
+            start = end
+            if items.isEmpty { continue }
+            let traits = items.map { BookTraits($0.card, known: input.known) }
+            #if NHSHELF_DISCOVERY
+            let shared = batch(items, traits: traits, profile: profile)
+            #if DISCOVERY_PARITY
+            precondition(shared != nil)
+            #endif
+            #else
+            let shared: [Components]? = nil
+            #endif
+            for i in items.indices {
+                if Task.isCancelled { return [] }
+                rows.append(score(items[i], traits: traits[i], shared: shared?[i], profile: profile))
+                if (input.localOnly || input.seed?.id.onDeviceOnly == true) && rows.count == Self.candidateLimit * 2 { trim() }
+            }
         }
         if (input.localOnly || input.seed?.id.onDeviceOnly == true) && rows.count > Self.candidateLimit { trim() }
         var selected = [RecommendationChoice]()

@@ -57,10 +57,11 @@ internal partial class Shelf{
    catch(IOException){/* An unavailable optional comparison must never block reading. */}
  }
  async Task WarmOffers(Trail trail,CancellationToken ct){
-  // A provisional tail may still change. Warm just the next three then
-  // fill the remainder of the settled queue, one public cover at a time.
-  int end=Filling?Math.Min(trail.List.Count,trail.Position+4):trail.List.Count;
-  for(int i=trail.Position+1;i<end&&i<trail.List.Count;i++){
+  if(trail.Position<0||trail.Position>=trail.List.Count)return;
+  var plan=RustCore.Available?RustCore.Ahead(trail.Position,trail.Position,trail.List.Count,explore:true):null;
+  var indices=plan?.indices??
+    Enumerable.Range(trail.Position+1,Math.Min(4,trail.List.Count-trail.Position-1)).ToArray();
+  foreach(int i in indices){
    if(ct.IsCancellationRequested||shutting||ReceivingPackage||!db.AutoCache||!db.Covers||Settings.Offline||view!=ExploreView||
       db.Until>DateTimeOffset.UtcNow||trail!=Journey||shade.Visibility==Visibility.Visible||away)return;
    if(SkipOffer(trail,i))continue;
@@ -77,5 +78,15 @@ internal partial class Shelf{
     catch(Halt){return;}
     catch(Exception){/* Leave a single failed cover for a foreground retry. */}
   }
+  if(plan?.more!=true||Reviewing||trail.Preliminary||trail!=Journey||ct.IsCancellationRequested||
+     !db.AutoCache||Settings.Offline||Disabled(Feature.Cache)||Disabled(Feature.Explore)||away||shutting||ReceivingPackage)return;
+  int round=trail.Round+1;
+  if(round%3!=0&&trail.Pool-trail.List.Count>=Picks.Size*3)return;
+  try{
+   using var use=NetworkScope.Enter(Feature.Explore,Urgency.Background);
+   engine.QuickRequest.Value=false;
+   var sources=new DiscoverySources(db,engine,home,files.Keys,DateTimeOffset.Now,round,_=>{});
+   await sources.WarmChart(ct);
+  }catch(Exception){/* The next explicit batch can retry a missing chart. */}
  }
 }

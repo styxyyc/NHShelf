@@ -53,7 +53,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
     }
     private val covers=bitmapCache(budget/4)
     private val cache=bitmapCache(budget-budget/4)
-    private val speculative=Semaphore(2)
+    private val speculative=Semaphore(1)
     private val decoders = Semaphore(2)
     private val previews = Semaphore(3)
     private val readerPages = Semaphore(3)
@@ -128,15 +128,15 @@ internal class Images(private val library: Library, private val catalog: Catalog
     private fun coverKey(book:Book)="${book.id}:${book.cover}"
     fun peekCover(book:Book):Bitmap?=if(book.online) covers.get(coverKey(book)) else null
 
-    suspend fun warmCovers(books:List<Book>,stillNeeded:()->Boolean={true})=coroutineScope {
+    suspend fun warmCovers(books:List<Book>,hero:Boolean=false,stillNeeded:()->Boolean={true})=coroutineScope {
         if(!catalog.keepsImages() || covers.maxSize()<4*1024*1024) return@coroutineScope
         val ticket=generation.get()
-        for(book in books.take(6)) {
-            if(!book.online || peekCover(book)!=null) continue
+        for(book in books) {
+            if(!book.online || (!hero && peekCover(book)!=null)) continue
             launch {
                 speculative.withPermit {
                     if(!stillNeeded() || ticket!=generation.get() || !catalog.keepsImages()) return@withPermit
-                    try { get(Volume(book),0,Artwork.Cover) }
+                    try { get(Volume(book),0,if(hero) Artwork.Hero else Artwork.Cover) }
                     catch(e:CancellationException) { throw e }
                     catch(_:Exception) { /* Visible tiles can retry normally. */ }
                 }

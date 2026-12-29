@@ -22,6 +22,7 @@ internal class CorePage(val count: Int, utf8: ByteArray, val bytes: ByteArray, t
             available && search(fields.encodeToByteArray(), query.encodeToByteArray(), language)
         @JvmStatic private external fun readNative(path: ByteArray, index: Int): CorePage?
 
+        @JvmStatic external fun discovery(request: ByteArray): ByteArray?
         @JvmStatic external fun listing(response: ByteArray, hot: Boolean): ByteArray?
         @JvmStatic external fun exchange(local: ByteArray, incoming: ByteArray, delta: Boolean): ByteArray?
 

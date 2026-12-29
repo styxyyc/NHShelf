@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalLayoutApi::class)
 @Composable
-internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
+internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit,
+                       grid:LazyGridState=rememberLazyGridState()) {
     val online=model.online
     var text by rememberSaveable {mutableStateOf(if(online.feed==Feed.Search)online.term else "")}
     var sheet by rememberSaveable {mutableStateOf("")}
     val focus=LocalFocusManager.current
-    val grid=rememberLazyGridState()
     val listing=online.listing
     val all=model.visibleBooks
     val saved=remember(all){all.associateBy { it.id }}
@@ -99,9 +99,12 @@ internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) 
             } else Message("没有找到匹配的作品","重试",online::retry)
         } else {
             val results=remember(listing,online.filter,online.blocked,saved) {
-                listing.books.filter {online.filter.accepts(it,saved[it.id],online.blocked)}
+                DiscoveryCore.filter(listing.books,saved,online.filter,online.blocked)
             }
-            PrefetchCovers(model.images,grid,results,if(list) 1 else model.coverColumns)
+            PrefetchCovers(model.images,grid,results,if(list) 1 else model.coverColumns,model::canWarmBrowse) {
+                if(online.listing===listing && online.error==null && !online.filter.active && !online.isPrivate)
+                    online.next()
+            }
             PullToRefreshBox(isRefreshing=online.loading && listing.page==1 && !grid.canScrollBackward,
                 onRefresh=online::refresh,modifier=Modifier.fillMaxSize()) {
                 LazyVerticalGrid(if(list)GridCells.Fixed(1) else GridCells.Fixed(model.coverColumns),state=grid,modifier=Modifier.fillMaxSize(),

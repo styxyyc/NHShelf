@@ -98,6 +98,15 @@ sealed class DiscoverySources{
   var represented=new HashSet<int>();
   string sort=round%2==0?"popular":"date";
   Source Link((string type,int id) t)=>new($"galleries/tagged?tag_id={t.id}&sort={sort}&page=1&per_page=32","匹配"+DiscoveryRanker.Names[Array.IndexOf(DiscoveryRanker.Types,t.type)],1,32);
+  if(RustCore.Available){
+   var selected=RustCore.Discovery<int[]>(new {
+    op="topics",mode=(int)mode,day=date.DayNumber,round,
+    rotation=new {variety=prefs.Variety>0,boost=boost.Select(x=>new object[]{x.Key,x.Value}),
+     labels=labels.Select(t=>new {id=t.Key.id,kind=Array.IndexOf(DiscoveryRanker.Types,t.Key.type),owners=t.Value})}
+   });
+   foreach(int id in selected)yield return Link((db.Labels[id].Type,id));
+   yield break;
+  }
   // A new explicit like can otherwise be lost among thousands of earlier
   // saves before ranking even begins. Spend at most one existing topic slot
   // on it. A second slot still reflects the broader collection.
@@ -147,7 +156,7 @@ sealed class DiscoverySources{
  }
  static bool Listed(JsonElement row)=>row.ValueKind==JsonValueKind.Object&&row.TryGetProperty("id",out var id)&&id.TryGetInt32(out var num)&&num>0&&
    (!row.TryGetProperty("blacklisted",out var black)||black.ValueKind!=JsonValueKind.True);
- async Task<DiscoveryPage> Fetch(Source src,CancellationToken ct){
+ async Task<DiscoveryPage> Fetch(Source src,CancellationToken ct,bool warming=false){
   var raw=await engine.PublicCatalog(src.Route,ct);ct.ThrowIfCancellationRequested();
   if(!raw.TryGetProperty("result",out var result)||result.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("推荐列表格式已变化");
   var books=new List<Manga>();
@@ -155,6 +164,7 @@ sealed class DiscoverySources{
    if(!Listed(row)){books.Add(null);continue;}
    var m=Manga.Read(row);
    if(row.TryGetProperty("is_favorited",out var saved)&&saved.ValueKind==JsonValueKind.True){
+    if(warming)return null;
     prefs.Collected.Add(m.Id);blocked.Add(m.Id);pool.Remove(m.Id);
     if(!db.Items.TryGetValue(m.Id,out var prior)){db.Items[m.Id]=m;db.MapTags([m.Id]);}
     else if(prior.Title==""&&prior.JP=="")Manga.Read(row,prior);
@@ -170,6 +180,17 @@ sealed class DiscoverySources{
   else warnings.Add("部分来源暂不可用");
  }
  string CacheKey(Source src)=>src.Chart!=""&&src.Page==1?"trend/"+scope+"/"+src.Chart:src.Route;
+ // Cache only the public first source. Eligibility and exposure belong to Build.
+ internal async Task WarmChart(CancellationToken ct){
+  if(offline)return;
+  var src=Chart("popular-today","今日热门",1+round%10);
+  string key=CacheKey(src);
+  var old=cache.Get(key);
+  if(old!=null&&old.Saved<=now&&(now-old.Saved).TotalHours<4&&DateOnly.FromDateTime(old.Saved.LocalDateTime)==date)return;
+  var page=await Fetch(src,ct,warming:true);
+  ct.ThrowIfCancellationRequested();
+  if(page!=null)cache.Put(key,page);
+ }
  async Task Gather(Source src,CancellationToken ct,bool cachedOnly=false){
   ct.ThrowIfCancellationRequested();
   if(lookedUp.Contains(src.Route))return;
@@ -409,7 +430,7 @@ sealed class DiscoverySources{
    }
    ct.ThrowIfCancellationRequested();
    if(choices.Length==0&&preview==null&&editionDrops.Count>0)throw new InvalidOperationException($"自动跳过了 {editionDrops.Count} 本疑似同作。可在「探索记录 → 自动去重」中对照或恢复。");
-   if(choices.Length==0&&preview==null)throw new InvalidOperationException((warnings.FirstOrDefault()??"暂时没有符合条件的新作品")+"。可稍后重试，或在推荐偏好中调整语言和排除项。");
+   if(choices.Length==0&&preview==null)throw new InvalidOperationException((warnings.FirstOrDefault()??"暂时没有符合条件的新作品")+"。可稍后重试，或在推荐设置中调整语言和排除项。");
    progress("排列本轮作品");
    if(live==0&&stored>0&&warnings.Count==0)warnings.Add("复用缓存");
    if(mode==Feed.Daily&&db.Favorites.Count==0)warnings.Add("暂无收藏，先从热门开始");

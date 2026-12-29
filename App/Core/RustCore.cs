@@ -79,6 +79,18 @@ internal static class RustCore
         return result == 0 ? throw new ArgumentException("不支持的目录") : Take(result);
     }
 
+    [DllImport(Dll)] static extern nint nh_discovery(byte[] data, nuint length);
+    internal static T Discovery<T>(object batch)
+    {
+        var data = JsonSerializer.SerializeToUtf8Bytes(batch);
+        var result = nh_discovery(data, (nuint)data.Length);
+        if (result == 0) throw new JsonException("Invalid discovery batch");
+        return JsonSerializer.Deserialize<T>(Take(result)) ?? throw new JsonException();
+    }
+    internal sealed record Window(int[] indices, bool more);
+    internal static Window Ahead(int first, int last, int total, bool reverse=false, bool explore=false) =>
+        Discovery<Window>(new { op="prefetch", first, last, total, reverse, explore });
+
     internal static Listing ListingFrom(byte[] bytes, bool hot)
     {
         var text = nh_listing(bytes, (nuint)bytes.Length, hot);

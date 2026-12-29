@@ -1,1 +1,1 @@
-export { unpack, metadata, search, exchange } from 'libnhcbz_ohos.so'
+export { unpack, metadata, search, exchange, discovery } from 'libnhcbz_ohos.so'

@@ -7,6 +7,7 @@ use std::{
 };
 use zip::ZipArchive;
 mod catalog;
+mod discovery;
 mod metadata;
 mod raw;
 mod shelf;

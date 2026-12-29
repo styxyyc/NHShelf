@@ -1,0 +1,6 @@
+{
+  "op":"score","mode":1,
+  "anchors":[[["rain","lake"],[],[],["A"],[]]],
+  "feedback":[{"terms":[[],[],[],["A"],[]],"points":30},{"terms":[["sun"],[],[],[],[]],"points":-38}],
+  "rows":[{"terms":[["rain","lake"],[],[],["A"],[]],"ranks":[2,4,0]},{"terms":[["sun"],[],[],["B"],[]]}]
+}

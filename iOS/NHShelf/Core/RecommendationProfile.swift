@@ -8,7 +8,7 @@ extension Library {
     /// This work is called from RecommendationEngine, never from a view body.
     /// Keep local filenames and paths out of remote queries.
     func recommendationInput(now: Date, buildingNew: Bool, profile: Profile,
-                             pending: Set<BookID> = []) -> RecommendationInput {
+                             pending: Set<BookID> = [], restricted: Bool = false) -> RecommendationInput {
         let saved = items(.favorites)
         let mixed = explore.seed?.id.onDeviceOnly == true && profile != .demo
         let local = (explore.seed?.id.onDeviceOnly == true && !mixed) || (explore.mode == .favorites &&
@@ -29,7 +29,7 @@ extension Library {
                                         options: explore.options, round: explore.round, day: day)
         input.localOnly = local
         input.confirmedWorks = versionGraph?.works ?? [:]
-        input.reducedLanguages = Set(explore.votes.values.compactMap { vote in
+        input.reducedLanguages = restricted ? [] : Set(explore.votes.values.compactMap { vote in
             allVotes[vote.card.id.key] == .skip && inScope(vote.card.id) ? vote.language : nil
         })
         input.omitted = pending.union(transfers.map(\.id))
@@ -45,7 +45,7 @@ extension Library {
                 input.omitted.insert(item.card.id)
                 if input.options.filterEditions { input.editions.append(item.card) }
             }
-            if input.options.learnReading, learn(item.card.id), item.lastRead != nil,
+            if !restricted, input.options.learnReading, learn(item.card.id), item.lastRead != nil,
                let evidence = item.readingEvidence, let time = evidence.time,
                let signal = evidence.signal(item.card, at: now) {
                 reading.append((time, signal))
@@ -54,7 +54,7 @@ extension Library {
         input.reading = reading.sorted { a, b in
             a.0 == b.0 ? a.1.card.id.key < b.1.card.id.key : a.0 > b.0
         }.prefix(40).map(\.1)
-        input.votes = Array(explore.signals(at: now).filter { inScope($0.card.id) }.prefix(80))
+        input.votes = restricted ? [] : Array(explore.signals(at: now).filter { inScope($0.card.id) }.prefix(80))
         for card in favorites + input.votes.map(\.card) + input.reading.map(\.card) + [input.seed].compactMap({ $0 }) {
             for tag in card.tags where tag.id > 0 { input.known[tag.id] = tag }
         }
@@ -81,6 +81,53 @@ extension Card {
 extension RecommendationInput {
     func topics() -> [Int] {
         guard mode != .daily else { return [] }
+        #if NHSHELF_DISCOVERY
+        if let selected = sharedTopics() { return selected }
+        #endif
+        return nativeTopics()
+    }
+
+    #if NHSHELF_DISCOVERY
+    func sharedTopics() -> [Int]? {
+        struct Row: Encodable {
+            let id, source: String
+            let weight: Double
+            let tags: [[Int]]
+        }
+        struct Request: Encodable {
+            let op = "topics"
+            let mode, day, round: Int
+            let rows: [Row]
+        }
+        let exclusions = Set(options.excluded.map(BookTraits.normalized))
+        func row(_ book: Card, _ source: String, _ weight: Double) -> Row {
+            var tags = [[Int]]()
+            if book.id.remote != nil {
+                for id in Set(book.tagIDs + book.tags.map(\.id)) where id > 0 {
+                    guard let tag = known[id], let kind = BookTraits.types.firstIndex(of: tag.type) else { continue }
+                    let name = BookTraits.normalized(tag.name)
+                    if exclusions.contains(name) || exclusions.contains(tag.type + ":" + name) { continue }
+                    tags.append([id, kind, max(1, tag.count ?? 500)])
+                }
+            }
+            return Row(id: book.id.key, source: source, weight: weight, tags: tags)
+        }
+        var rows = [Row]()
+        if mode == .similar, let seed {
+            rows.append(row(seed, "seed", 1))
+        } else if mode == .favorites {
+            rows = favorites.map { row($0, "favorite", 1) }
+            if options.learnReading {
+                rows += reading.map { row($0.card, "reading", $0.strength) }
+            }
+            rows += votes.prefix(12).map { row($0.card, "vote", $0.strength) }
+        }
+        let code = switch mode { case .daily: 0; case .favorites: 1; case .similar: 2 }
+        return AppleCore.discovery(Request(mode: code, day: day, round: round, rows: rows), as: [Int].self)
+    }
+    #endif
+
+    func nativeTopics() -> [Int] {
         var scores = [Int: Double](), supporters = [Int: Set<BookID>]()
         var selectedFromVote = Set<Int>()
         let exclusions = Set(options.excluded.map(BookTraits.normalized))

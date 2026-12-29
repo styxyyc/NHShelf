@@ -19,3 +19,4 @@ export function unpack(bytes, compressed, size, crc) {
 // Use Archive.ets's own optional metadata fallback.
 export const metadata = undefined
 export function search() { throw Error('Native Core required for search') }
+export function discovery() { throw Error('Native Core required for discovery') }

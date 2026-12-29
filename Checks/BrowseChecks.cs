@@ -13,6 +13,54 @@ namespace NativeChecks;
 
 internal static partial class Program
 {
+    static async Task DiscoveryChecks()
+    {
+        Check(RustCore.Available,"loaded discovery DLL");
+        var root=Fresh();
+        var wire=new ReviewWire(new ReviewSource());
+        var desk=new Shelf(root,wire,true);
+        var session=new Session(desk,wire,true);
+        var window=Offscreen(session);
+        window.Width=1000;window.Height=700;
+        try {
+            desk.Books.AutoCache=true;
+            window.Show(); await window.Ready;
+            await Until(()=>window.activeTiles?.OnScreen().Length>0);
+            var tiles=window.activeTiles!;
+            var viewer=Children<ScrollViewer>(window.Body).First(v=>v.Content==tiles);
+            viewer.ScrollToVerticalOffset(tiles.HeaderHeight);
+            await Task.Delay(80);
+            var first=tiles.OnScreen();
+            Console.WriteLine($"visible={first.Min()}..{first.Max()} realized={tiles.Realized.Keys.Max()} count={window.displayed.Length}");
+            var plans=RustCore.Ahead(first.Min(),first.Max(),window.displayed.Length);
+            var next=plans.indices.First(i=>!tiles.Realized.ContainsKey(i));
+            var path=window.displayed[next].Thumbnail;
+            await Until(()=>session.Pictures.Thumbnail(path)!=null);
+            Check(!tiles.OnScreen().Contains(next),"thumbnail warmed outside viewport and overscan");
+            int Requests()=>wire.Calls.Count(s=>s.Contains(path));
+            int before=Requests();
+            viewer.ScrollToVerticalOffset(tiles.RowTop(next));
+            await Until(()=>tiles.OnScreen().Contains(next));
+            Check(viewer.VerticalOffset<viewer.ScrollableHeight,"scroll before page edge");
+            await Until(()=>window.displayed.Length>24);
+            Check(before>0 && Requests()==before,"page two before edge and thumbnail reused");
+            viewer.ScrollToVerticalOffset(viewer.ScrollableHeight*.75);
+            viewer.ScrollToVerticalOffset(20);
+            await Task.Delay(200);
+            var id=window.displayed[0].Id;
+            await OpenRoute(window,Area.Detail,id);
+            window.Travel(false);await window.Ready;
+            Check(window.displayed.Length>24 && window.displayed[0].Id==id,"detail returns to retained pages");
+            var proposals=new[]{new Proposal(new Manga{Id=101,Title="A"},new Ranking(Today:1)),
+                                new Proposal(new Manga{Id=102,Title="B"},new Ranking(Today:25))};
+            var ranker=await DiscoveryRanker.Prepare(desk.Books,Feed.Daily,0,proposals,DateTimeOffset.Now,0,null!,CancellationToken.None);
+            Check(ranker.Rank(proposals,2)[0].Id==101,"production daily ranker consumed Rust chart evidence");
+        } finally {
+            desk.EndSession(); window.Close();
+            Directory.Delete(root,true);
+        }
+    }
+
     static async Task BrowseTests()
     {
         var root=Fresh();

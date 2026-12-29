@@ -69,6 +69,16 @@ struct ArtworkView: View {
         }
         .task(id: Token(source: source, pixels: pixels, retry: retry), priority: reader ? .userInitiated : .medium) {
             failed = false
+            if !reader, pixels == 1024, case .remote(_, true) = source, shown != source {
+                // Reuse the decoded grid/list poster until the detail variant is ready.
+                for size in [1100, 640, 240] {
+                    if let preview = await store.images.cachedCover(source, pixels: size), !Task.isCancelled {
+                        rendered = preview
+                        shown = source
+                        break
+                    }
+                }
+            }
             do {
                 let image: CGImage
                 if let exploreRequest {

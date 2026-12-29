@@ -1,7 +1,87 @@
 import SwiftUI
+import Network
+
+/// Applies only to speculative browsing. Explicit loads retain the user's normal network access.
+@MainActor @Observable final class BrowseNetwork {
+    static let shared = BrowseNetwork()
+    private(set) var available = false
+    private let monitor = NWPathMonitor()
+
+    private init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let allowed = path.status == .satisfied && !path.isConstrained && !path.isExpensive &&
+                !path.usesInterfaceType(.cellular)
+            Task { @MainActor in self?.available = allowed }
+        }
+        monitor.start(queue: DispatchQueue(label: "dev.nhshelf.reader.browse"))
+    }
+}
+
+extension ShelfStore {
+    var canWarmBrowse: Bool {
+        active && !privacyActive && !inBackground && reader == nil && !readingBlocked &&
+            !replacing && BrowseNetwork.shared.available
+    }
+
+    func upcomingThumbnails(_ cards: ArraySlice<Card>) -> [Artwork] {
+        cards.compactMap { card in
+            let source = artwork(for: card)
+            guard case .remote(_, true) = source else { return nil }
+            return source
+        }
+    }
+}
+
+
+// Cache only the decision. No images, account identifiers or exposure state.
+@MainActor final class BrowsePlan {
+    private struct Window: Encodable, Equatable {
+        let op = "prefetch"
+        let first, last, total: Int
+        let reverse, explore: Bool
+    }
+    struct Decision: Decodable {
+        let indices: [Int]
+        let more: Bool
+    }
+    private var previous: Window?
+    private var result: Decision?
+    #if DEBUG && targetEnvironment(simulator)
+    private(set) var usedCore = false
+    #endif
+
+    func plan(_ range: ClosedRange<Int>, total: Int, reverse: Bool = false, explore: Bool = false) -> Decision {
+        let window = Window(first: range.lowerBound, last: range.upperBound, total: total,
+                            reverse: reverse, explore: explore)
+        if previous == window, let result { return result }
+        previous = window
+        #if NHSHELF_DISCOVERY
+        if let shared = AppleCore.discovery(window, as: Decision.self) {
+            #if DEBUG && targetEnvironment(simulator)
+            usedCore = true
+            #endif
+            result = shared
+            return shared
+        }
+        #endif
+        #if DEBUG && targetEnvironment(simulator)
+        usedCore = false
+        #endif
+        let count = explore ? 4 : min(24, max(6, range.count * 3 / 2))
+        let remaining = reverse ? range.lowerBound : total - range.upperBound - 1
+        let indices = (0..<max(0, min(count, remaining))).map {
+            reverse ? range.lowerBound - 1 - $0 : range.upperBound + 1 + $0
+        }
+        let edge = explore ? min(5, max(3, total / 2)) : min(max(10, count), total * 2 / 3)
+        let fallback = Decision(indices: indices, more: remaining < edge)
+        result = fallback
+        return fallback
+    }
+}
 
 @MainActor @Observable
 final class Results {
+    let prefetch = BrowsePlan()
     var cards: [Card] = []
     private(set) var ranks: [BookID: Int] = [:]
     private(set) var error: String?
@@ -44,48 +124,110 @@ final class Results {
     private var identity: Feed?
     private var labels = UUID()
 
+    @ObservationIgnored var viewport = [BookID]()
     @ObservationIgnored private var coverWork: Task<Void, Never>?
     @ObservationIgnored private var upcoming = [Artwork]()
     @ObservationIgnored private var coverPixels: Int?
+    @ObservationIgnored private(set) var window: ClosedRange<Int>?
+    @ObservationIgnored private var backwards = false
+    @ObservationIgnored private var currentCover: Artwork?
+    @ObservationIgnored private var advance: Task<Void, Never>?
 
     func stopCovers() {
+        advance?.cancel()
+        advance = nil
+        window = nil
+        backwards = false
         coverWork?.cancel()
         coverWork = nil
+        currentCover = nil
         coverPixels = nil
         upcoming.removeAll()
     }
 
-    // Keep one speculative thumbnail in flight; the second thumbnail slot
-    // stays available for visible covers. Rapid scroll replaces the backlog.
-    func warmCovers(_ cards: ArraySlice<Card>, pixels: Int, in store: ShelfStore) {
-        guard store.active, !store.inBackground, store.reader == nil else { return }
-        coverPixels = pixels
-        upcoming = cards.prefix(10).compactMap { card in
-            let source = store.artwork(for: card)
-            guard case .remote(_, true) = source else { return nil }
-            return source
+    func browse(_ range: ClosedRange<Int>, cards visible: [Card], pixels: Int, feed: Feed, store: ShelfStore) {
+        guard visible.indices.contains(range.upperBound) else { stopCovers(); return }
+        guard store.canWarmBrowse else {
+            stopCovers()
+            // At the final visible row this is demand, even on a metered path.
+            if range.upperBound == visible.count - 1, store.active, !store.inBackground,
+               !store.replacing, !store.readingBlocked, store.reader == nil, identity == feed,
+               shouldLoadMore(at: range.upperBound, auto: store.options.autoPage) {
+                Task { await fetch(feed, in: store) }
+            }
+            return
         }
+        if let old = window {
+            if range.lowerBound < old.lowerBound { backwards = true }
+            if range.upperBound > old.upperBound || range.lowerBound > old.lowerBound { backwards = false }
+        }
+        window = range
+        let plan = prefetch.plan(range, total: visible.count, reverse: backwards)
+        warmCovers(plan.indices.map { visible[$0] }[...], pixels: pixels, in: store)
+        let next = !backwards && shouldLoadMore(at: range.upperBound, auto: store.options.autoPage)
+        if !next {
+            if !busy || backwards { advance?.cancel(); advance = nil }
+        } else if advance == nil {
+            advance = Task(priority: .utility) { [weak self, weak store] in
+                do { try await Task.sleep(for: .milliseconds(140)) } catch { return }
+                guard let self, let store else { return }
+                defer { if !Task.isCancelled { advance = nil } }
+                guard store.canWarmBrowse, let window, identity == feed,
+                      shouldLoadMore(at: window.upperBound, auto: store.options.autoPage) else { return }
+                await fetch(feed, in: store)
+            }
+        }
+    }
+
+    // One speculative thumbnail leaves the other transfer slot available to visible tiles.
+    func warmCovers(_ cards: ArraySlice<Card>, pixels: Int, in store: ShelfStore) {
+        guard store.canWarmBrowse else { return }
+        let next = store.upcomingThumbnails(cards.prefix(24))
+        if let currentCover, !next.contains(currentCover) || pixels != coverPixels {
+            coverWork?.cancel()
+            coverWork = nil
+            self.currentCover = nil
+        }
+        coverPixels = pixels
+        upcoming = next.filter { $0 != currentCover }
         guard coverWork == nil, !upcoming.isEmpty else { return }
         coverWork = Task(priority: .utility) { [weak self, weak store] in
             guard let self, let store else { return }
-            while !Task.isCancelled, store.active, !store.inBackground, store.reader == nil, !upcoming.isEmpty, let coverPixels {
-                let next = upcoming.removeFirst()
-                _ = try? await Throttle.$demand.withValue(.speculative) {
-                    try await store.images.picture(next, pixels: coverPixels)
-                }
+            defer {
+                if !Task.isCancelled { currentCover = nil; coverWork = nil }
             }
-            if !Task.isCancelled { coverWork = nil }
+            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+            while !Task.isCancelled, store.canWarmBrowse, !upcoming.isEmpty, let coverPixels {
+                let next = upcoming.removeFirst()
+                currentCover = next
+                await store.images.prefetch([next], pixels: coverPixels)
+            }
         }
     }
 
     func shouldLoadMore(at index: Int, auto: Bool) -> Bool {
-        auto && error == nil && !busy && page > 0 && page < pages && filter == Filters() &&
-            cards.count - index <= min(10, max(1, cards.count / 2))
+        guard auto, error == nil, !busy, page > 0, page < pages, filter == Filters(),
+              cards.indices.contains(index) else { return false }
+        if index == cards.count - 1 { return true }
+        return prefetch.plan(window ?? index...index, total: cards.count).more
+    }
+
+    private func newItems(_ items: [Card], replacing: Bool) -> [Card] {
+        #if NHSHELF_DISCOVERY
+        // Only send overlaps, never serialize the entire accumulated list on each page.
+        if !replacing, identity != .favorites, !items.isEmpty, items.allSatisfy({ $0.id.remote != nil }) {
+            let keys = Set(items.map(\.id))
+            let overlap = cards.compactMap { keys.contains($0.id) ? $0.id.key : nil }
+            let rows = items.map { AppleCore.DiscoveryRow(id: $0.id.key, hidden: false) }
+            if let slots = AppleCore.page(rows, seen: overlap) { return slots.map { items[$0[0]] } }
+        }
+        #endif
+        var seen = replacing ? Set<BookID>() : Set(cards.map(\.id))
+        return items.filter { seen.insert($0.id).inserted }
     }
 
     private func apply(_ result: ShelfPage, replacing: Bool) {
-        var seen = replacing ? Set<BookID>() : Set(cards.map(\.id))
-        let incoming = result.items.filter { seen.insert($0.id).inserted }
+        let incoming = newItems(result.items, replacing: replacing)
         if replacing {
             cards = incoming
             ranks = result.ranks ?? [:]
@@ -136,10 +278,10 @@ final class Results {
                 return
             }
             chartDate = started
-            let previousCount = cards.count
             apply(result, replacing: next == 1)
-            if next > 1, let coverPixels, filter == Filters(), cards.count > previousCount {
-                warmCovers(cards.dropFirst(previousCount), pixels: coverPixels, in: store)
+            if next > 1, let window, !backwards, let coverPixels, filter == Filters() {
+                let plan = prefetch.plan(window, total: cards.count)
+                warmCovers(plan.indices.map { cards[$0] }[...], pixels: coverPixels, in: store)
             }
             page = next
             pages = result.pageCount
@@ -319,7 +461,16 @@ struct ResultsView<Header: View>: View {
     @Environment(ShelfStore.self) private var store
     let feed: Feed
     @Bindable var result: Results
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ViewBuilder var header: () -> Header
+
+    private func updateBrowse(_ ids: [BookID], cards: [Card]) {
+        let shown = Set(ids)
+        guard !shown.isEmpty, let first = cards.firstIndex(where: { shown.contains($0.id) }),
+              let last = cards.lastIndex(where: { shown.contains($0.id) }) else { result.stopCovers(); return }
+        let list = store.options.layout == .list || typeSize.isAccessibilitySize
+        result.browse(first...last, cards: cards, pixels: list ? 240 : 640, feed: feed, store: store)
+    }
 
     private func sequence(_ cards: [Card]) -> ReadingSequence? {
         guard case .tagged(let tag) = feed else { return nil }
@@ -347,12 +498,7 @@ struct ResultsView<Header: View>: View {
                     .padding(.horizontal, 18)
                 }
                 if !visible.isEmpty {
-                    BookGrid(cards: visible, ranks: result.ranks, source: sequence(visible)) { index, pixels in
-                        result.warmCovers(visible.dropFirst(index + 1), pixels: pixels, in: store)
-                        if result.shouldLoadMore(at: index, auto: store.options.autoPage) {
-                            Task { await result.fetch(feed, in: store) }
-                        }
-                    }
+                    BookGrid(cards: visible, ranks: result.ranks, source: sequence(visible), trackBrowse: true)
                 } else if !result.busy && result.error == nil {
                     ContentUnavailableView("没有匹配的作品", systemImage: "books.vertical")
                 }
@@ -369,6 +515,17 @@ struct ResultsView<Header: View>: View {
                 }.frame(maxWidth: .infinity, minHeight: 44)
             }
             .padding(.top, 6).padding(.bottom, 18)
+        }
+        .onScrollTargetVisibilityChange(idType: BookID.self, threshold: 0.05) { ids in
+            result.viewport = ids
+            updateBrowse(ids, cards: visible)
+        }
+        .onAppear { updateBrowse(result.viewport, cards: visible) }
+        .onChange(of: store.canWarmBrowse) { _, _ in updateBrowse(result.viewport, cards: visible) }
+        .onChange(of: store.options.layout) { _, _ in updateBrowse(result.viewport, cards: visible) }
+        .onChange(of: result.filter) { _, _ in updateBrowse(result.viewport, cards: visible) }
+        .onChange(of: result.busy) { _, busy in
+            if !busy && result.page == 1 { updateBrowse(result.viewport, cards: visible) }
         }
         .modifier(ReturnToTop())
         .followsNavigationPreference()

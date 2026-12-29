@@ -133,6 +133,18 @@ struct ExploreScreen: View {
               store.library.lastTab == HomeTab.explore.rawValue, store.reader == nil else { return nil }
         return deck.current?.id
     }
+    private var prepareAhead: Bool {
+        visibleCard != nil && store.options.preloadExplore && store.canWarmBrowse && !store.library.explore.reviewing
+    }
+
+    private var fartherCovers: [Artwork] {
+        guard prepareAhead else { return [] }
+        let plan = store.exploration.prefetch.plan(deck.index...deck.index, total: deck.cards.count, explore: true)
+        let next = plan.indices.map { deck.cards[$0] }
+        let pending = store.exploration.ready?.choices.prefix(4 - next.count).map(\.card) ?? []
+        return store.upcomingThumbnails((next + pending).dropFirst(2))
+    }
+
     private var canGoBack: Bool {
         deck.index > 0 || (store.library.explore.previous != nil && !store.library.explore.reviewing)
     }
@@ -171,7 +183,16 @@ struct ExploreScreen: View {
                 .task(id: visibleCard) {
                     guard visibleCard == card.id else { return }
                     store.showRecommendation(card.id)
+                }
+                .task(id: prepareAhead ? card.id : nil, priority: .utility) {
+                    guard prepareAhead else { return }
                     store.prepareNextIfNeeded(after: card.id)
+                }
+                .task(id: fartherCovers, priority: .utility) {
+                    let sources = fartherCovers
+                    guard !sources.isEmpty else { return }
+                    do { try await Task.sleep(for: .milliseconds(220)) } catch { return }
+                    await store.images.prefetch(sources, pixels: 1100)
                 }
                 .transition(.opacity)
             } else if busy {
@@ -252,7 +273,10 @@ struct ExploreScreen: View {
             }.presentationDragIndicator(.visible)
         }
         .onAppear { visible = true; store.resumeExplore() }
-        .onDisappear { visible = false; motion.offset = 0 }
+        .onDisappear { visible = false; motion.offset = 0; store.stopSpeculativeBatch() }
+        .onChange(of: prepareAhead) { _, allowed in
+            if !allowed { store.stopSpeculativeBatch() }
+        }
         .onChange(of: phase) { _, value in
             if value == .active && visible { store.resumeExplore() }
         }
@@ -358,7 +382,7 @@ struct ExploreScreen: View {
     private func cover(_ card: Card, width: CGFloat, wide: Bool, slots: [ExploreSlot]) -> some View {
         Button { navigation.show(card,sequence: ReadingSequence(deck.cards),source: "explore-" + card.id.key) } label: {
             ExploreCards(slots: slots, width: width, wide: wide, motion: motion,
-                         preload: store.options.preloadExplore, reduceMotion: reduceMotion)
+                         preload: store.options.preloadExplore && (card.id.onDeviceOnly || store.canWarmBrowse), reduceMotion: reduceMotion)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

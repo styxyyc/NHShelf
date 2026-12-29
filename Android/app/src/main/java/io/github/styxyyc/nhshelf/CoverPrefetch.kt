@@ -3,7 +3,7 @@ package io.github.styxyyc.nhshelf
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.collectLatest
 
 internal fun coverWindow(first:Int,last:Int,total:Int,columns:Int,forward:Boolean):List<Int> {
     if(first<0 || last<first || last>=total) return emptyList()
@@ -13,7 +13,8 @@ internal fun coverWindow(first:Int,last:Int,total:Int,columns:Int,forward:Boolea
 }
 
 @Composable
-internal fun PrefetchCovers(images:Images,grid:LazyGridState,books:List<Book>,columns:Int) {
+internal fun PrefetchCovers(images:Images,grid:LazyGridState,books:List<Book>,columns:Int,allowed:()->Boolean={true},more:(()->Unit)?=null) {
+    val nextPage by rememberUpdatedState(more)
     val current by rememberUpdatedState(books)
     LaunchedEffect(grid,images,columns) {
         var previous=-1
@@ -23,17 +24,20 @@ internal fun PrefetchCovers(images:Images,grid:LazyGridState,books:List<Book>,co
             val last=items.lastOrNull { it.key is String }?.key as? String ?: return null
             return first to last
         }
-        snapshotFlow { visible() to current.size }.conflate().collect { (keys,_) ->
-            if(keys==null) return@collect
+        snapshotFlow { visible() to current.size }.collectLatest { (keys,_) ->
+            if(keys==null) return@collectLatest
             delay(160)
-            if(keys!=visible()) return@collect
+            if(keys!=visible()) return@collectLatest
             val rows=current
             val first=rows.indexOfFirst { it.id==keys.first }
             val last=rows.indexOfFirst { it.id==keys.second }
             val forward=first>=previous
             previous=first
-            val next=coverWindow(first,last,rows.size,columns,forward)
-            images.warmCovers(next.map(rows::get)) { keys==visible() }
+            if(!allowed()) return@collectLatest
+            val (next,near)=if(nextPage==null) coverWindow(first,last,rows.size,columns,forward) to false
+                else DiscoveryCore.window(first,last,rows.size,!forward)
+            if(near && forward && first>0) nextPage?.invoke()
+            images.warmCovers(next.map(rows::get)) { keys==visible() && allowed() }
         }
     }
 }

@@ -183,7 +183,7 @@ internal partial class Shelf{
   Paint();
  }
  void ExploreSettings(){
-  Pane("推荐偏好");
+  Pane("推荐设置");
   Txt(drawer,"调整推荐范围",16,ink,true);
   var line=Add(drawer,new WrapPanel{Margin=new Thickness(0,12,0,8)});
   int size=Picks.Size,lang=Picks.Language;
@@ -205,7 +205,7 @@ internal partial class Shelf{
    Txt(table,DiscoveryRanker.Names[i],13,ink,false,new Thickness(0,2,0,2));
    foreach(var row in DiscoveryRanker.Weights)Txt(table,row[i]+"%",13,muted);
   }
-  Txt(drawer,"上表是各模式的初始权重。每日推荐会降低重复上榜的加分。根据收藏会穿插熟悉的作者和新题材，比例随近期收藏变化。当前阅读优先找与起点具体相似的作品。",12,muted,false,new Thickness(0,12,0,9));
+  Txt(drawer,"上表是各模式的初始权重。今日推荐会降低重复上榜的加分。根据收藏会穿插熟悉的作者和新题材，比例随近期收藏变化。相似作品优先找与起点具体相似的作品。",12,muted,false,new Thickness(0,12,0,9));
   Txt(drawer,"阅读进度、喜欢和不感兴趣会调整后续排序。点「下一本」只记为看过。缺失的热度以候选中位数估算。",12,muted,false,new Thickness(0,0,0,9));
   Txt(drawer,"偏好记录保留在本机。获取候选时会向站点请求榜单、标签编号或相关作品，不发送整份书库。",12,muted);
   Txt(drawer,"在「探索记录」中可以找回看过的作品，并撤销喜欢和不感兴趣。",12,muted,false,new Thickness(0,8,0,0));

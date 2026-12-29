@@ -32,8 +32,8 @@ public partial class Shell
         }
         // Narrow windows cannot expand the rail without hiding controls.
         // A complete labeled list remains available from the same button.
-        Area[] places=[Area.Latest,Area.Explore,Area.Hot,Area.Index,Area.Random,Area.Collection,
-            Area.Following,Area.Completion,Area.Saved,Area.History,Area.Archive,Area.Selected,Area.Queue,Area.Mobile,Area.Settings];
+        Area[] places=[Area.Latest,Area.Explore,Area.Hot,Area.Index,Area.Random,Area.Following,
+            Area.Collection,Area.Completion,Area.Saved,Area.History,Area.Archive,Area.Selected,Area.Queue,Area.Mobile,Area.Settings];
         Menu((Button)Navigation.Children[0],places.Select(a=>(new Route(a).Title,(Action)(()=>Go(new(a))),Route.Area==a))
             .Append(("账号和数据设置",(Action)OpenAccountSettings,false)));
     }
@@ -147,13 +147,13 @@ public partial class Shell
         }
         Section("发现");
         Link(Area.Latest, "最新上架", "home");
-        Link(Area.Explore, "探索队列", "compass");
+        Link(Area.Explore, "探索", "compass");
         Link(Area.Hot, "今日热门", "fire");
         Link(Area.Index, "分类浏览", "grid");
         Link(Area.Random, "随机一本", "shuffle");
+        Link(Area.Following, "关注作者", "user", true);
         Section("我的书架");
         Link(Area.Collection, "我的收藏", "heart", true);
-        Link(Area.Following, "关注作者", "user", true);
         Link(Area.Completion, "系列补全", "layers", true);
         Link(Area.Saved, "稍后阅读", "save", true);
         Link(Area.History, "阅读历史", "time");

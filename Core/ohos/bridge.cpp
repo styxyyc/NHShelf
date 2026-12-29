@@ -57,6 +57,15 @@ static napi_value textResult(napi_env env, char *text) {
     return status == napi_ok ? result : nullptr;
 }
 
+static napi_value discovery(napi_env env, napi_callback_info info) {
+    napi_value arg;
+    size_t argc = 1, size;
+    void *data;
+    if (napi_get_cb_info(env, info, &argc, &arg, nullptr, nullptr) != napi_ok || argc != 1 ||
+        napi_get_arraybuffer_info(env, arg, &data, &size) != napi_ok) return textResult(env, nullptr);
+    return textResult(env, nh_discovery(static_cast<const uint8_t*>(data), size));
+}
+
 static napi_value listing(napi_env env, napi_callback_info info) {
     napi_value args[2];
     size_t argc = 2, size;
@@ -130,6 +139,7 @@ static napi_value init(napi_env env, napi_value exports) {
         {"metadata", nullptr, metadata, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"search", nullptr, search, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"readPage", nullptr, readPage, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"discovery", nullptr, discovery, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"listing", nullptr, listing, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"exchange", nullptr, exchange, nullptr, nullptr, nullptr, napi_default, nullptr}
     };

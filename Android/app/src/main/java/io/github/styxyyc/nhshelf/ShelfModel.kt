@@ -31,6 +31,8 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
     val ui = NavigationState(this)
     val signedIn get() = profile!=null && !privacy.options.privateMode
     private val connectivity=app.getSystemService(android.net.ConnectivityManager::class.java)
+    fun canWarmBrowse() = !privacy.options.privateMode && !connectivity.isActiveNetworkMetered && catalog.keepsImages() &&
+        connectivity.restrictBackgroundStatus != android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     private val displayPrefs=app.getSharedPreferences("display",android.content.Context.MODE_PRIVATE)
     var coverColumns by mutableIntStateOf(displayPrefs.getInt("columns",2).coerceIn(2,4))
         private set

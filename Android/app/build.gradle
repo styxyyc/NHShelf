@@ -18,6 +18,12 @@ android {
     }
     buildFeatures { compose true; buildConfig true }
     buildTypes {
+        debug {
+            if (providers.gradleProperty("discoveryPreview").isPresent()) {
+                applicationIdSuffix ".preview"
+                versionNameSuffix "-discovery"
+            }
+        }
         release {
             debuggable false
             // Reuse the original installation identity only on the publishing machine.
