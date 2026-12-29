@@ -1,6 +1,6 @@
 # CBZ 交接
 
-基线 main 572110a0832ac778c65c18aa1af25a822ed9c19b。用 git log -1 --format=%H -- Core/nhshelf.h 定位首版 ABI 提交。从该提交创建 core-ios，已有分支则合入该提交。仅接独立检查入口。
+基线 main 572110a0832ac778c65c18aa1af25a822ed9c19b。首版 ABI 提交为 31f9ed80fad941e387d702c3ade9470756ae4123。从该提交创建 core-ios，已有分支则合入该提交。仅接独立检查入口。
 
 在 Core 下执行 cargo build --locked 和 dotnet run --project windows。Windows x64 已验证 samples/pages.cbz 返回 漫画/1.png、漫画/2.png、漫画/10.png，首图红、取消第三页后仍红、翻页绿，关闭后独占重开。samples/truncated.cbz 打开返回 2。参考 Checks/FileChecks.cs、App/Core/ArchiveReader.cs 和 Packages.cs，使用 PageDecoder.cs 同类 WPF 字节解码。Native/Build.ps1 继续独立构建 nhshelf_pixels。历史 5.6.2 清单和 ArchiveReader 与基线一致。
 
@@ -47,3 +47,20 @@ Core/ohos/Stage.ps1 使用仓库 HarmonyOS 的工程配置，在 Core/target/ohP
     hvigorw --mode module -p module=entry@default -p product=default -p buildMode=debug default@CompileArkTS --no-daemon
 
 AArch64 库已链接 libace_napi.z.so，资源与 ArkTS 编译生成 modules.abc。Windows Node 仅替换模块注册入口，使用同一 readPage 和 Windows Rust DLL 读三页，主机解码核对红绿蓝，截断文件抛错。hdc 无目标。待设备验证首图、下一页、末页回到第一页和退出释放。未签名、安装或发布。
+
+## 本地漫画和下载文件校验
+
+本阶段在 7844818 上追加 C 函数，旧签名不变。Mac 需要新字段时从本阶段分支合入并重新构建静态库，头文件和库须配套。最初 Mac 提交固定为 31f9ed80fad941e387d702c3ade9470756ae4123。
+
+在 Core 目录用 cargo build --locked 后执行：
+
+    dotnet run --project windows -- samples/catalog.cbz samples/pages.cbz
+    dotnet run --project windows -- --check-local
+    dotnet run --project windows -- --verify samples/catalog.cbz 3
+
+第一条打开独立 WPF 预览，可输入“旅行 Lee”和语言 zh。catalog.cbz 沿用三色样本，标题“海 & 风”。第二条用临时副本验证匹配、重复元数据回退和封面，并故意修改第 2 页 CRC，预期报告损坏后以 0 退出。第三条的末参数为预期页数，0 表示未知。退出码 1 打开失败、2 页数不符、3 读页或校验失败。
+
+- nh_field 按 NHField 返回 UTF-8 字段和字节数。只读取唯一且不超过 256 KiB 的 UTF-8 ComicInfo.xml，忽略 __MACOSX。缺失、重复或损坏时返回空字段。PageCount 是声明值，实际页数以 nh_count 为准。Windows 优先 Penciller，Android 可继续优先 Writer。
+- nh_matches 对文件名、标题、系列、卷号、作者、语言和标签做 NFKC 归一化，空白分词且全部命中，语言单独按主代码过滤。nh_cover 将原生保存的 1 起始封面页转成 0 起始索引，无效时取首页。
+- nh_verify_page 按索引流式检查长度和 CRC，不解码图片。原生端决定是否逐页调用及何时取消。正式下载恢复逻辑未修改。
+- Android 与鸿蒙 ARM64 库已增量链接。Android 仪器测试源码和鸿蒙独立页面均编译通过。JVM 和 Node 主机桥接读出同一标题。鸿蒙独立页当前使用 catalog.cbz。设备与 Apple 验证仍待完成。

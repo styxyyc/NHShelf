@@ -26,6 +26,8 @@ class CorePageTest {
                 try { assertEquals(colors[i], bitmap.getPixel(0, 0)) }
                 finally { bitmap.recycle() }
             }
+            load("catalog.cbz")
+            assertEquals("海 & 风", CorePage.read(file, 0).title)
             load("truncated.cbz")
             assertTrue(runCatching { CorePage.read(file, 0) }.exceptionOrNull() is IOException)
         } finally { file.delete() }

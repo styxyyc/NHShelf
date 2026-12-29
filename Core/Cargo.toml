@@ -12,3 +12,5 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 zip = { version = "4.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+roxmltree = "0.20"
+unicode-normalization = "0.1"

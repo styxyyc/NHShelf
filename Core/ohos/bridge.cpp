@@ -34,7 +34,11 @@ static napi_value readPage(napi_env env, napi_callback_info info) {
         return nullptr;
     }
     std::memcpy(dest, data, size);
-    if (napi_create_object(env, &result) != napi_ok ||
+    napi_value title;
+    auto value = nh_field(book, NH_TITLE, &size);
+    if (napi_create_string_utf8(env, reinterpret_cast<const char*>(value), size, &title) != napi_ok ||
+        napi_create_object(env, &result) != napi_ok ||
+        napi_set_named_property(env, result, "title", title) != napi_ok ||
         napi_create_uint32(env, nh_count(book), &count) != napi_ok ||
         napi_set_named_property(env, result, "count", count) != napi_ok ||
         napi_set_named_property(env, result, "name", name) != napi_ok ||

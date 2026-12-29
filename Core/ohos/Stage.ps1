@@ -30,6 +30,6 @@ $manifest | ConvertTo-Json -Depth 20 | Set-Content "$main/module.json5"
 Copy-Item "$PSScriptRoot/index.d.ts" $types
 Copy-Item "$PSScriptRoot/Probe.ets" "$main/ets/pages"
 Copy-Item "$PSScriptRoot/EntryAbility.ets" "$main/ets"
-Copy-Item "$PSScriptRoot/../samples/pages.cbz" "$main/resources/rawfile"
+Copy-Item "$PSScriptRoot/../samples/catalog.cbz" "$main/resources/rawfile"
 Copy-Item "$PSScriptRoot/../target/libnhcbz_ohos.so" "$entry/libs/arm64-v8a"
 Write-Output (Resolve-Path $dest).Path

@@ -15,7 +15,7 @@ struct Probe {
     try {
       const context = this.getUIContext().getHostContext()!
       this.path = context.cacheDir + '/pages.cbz'
-      const sample = context.resourceManager.getRawFileContentSync('pages.cbz')
+      const sample = context.resourceManager.getRawFileContentSync('catalog.cbz')
       const file = fs.openSync(this.path, fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.WRITE_ONLY)
       try {
         fs.writeSync(file.fd, sample.buffer)
@@ -38,7 +38,7 @@ struct Probe {
       try {
         this.picture = await source.createPixelMap()
         this.index = index
-        this.caption = page.name + '  ' + (index + 1) + '/' + page.count
+        this.caption = page.title + ' · ' + page.name + '  ' + (index + 1) + '/' + page.count
       } finally {
         await source.release()
       }

@@ -6,8 +6,10 @@ use std::{
     ptr,
 };
 use zip::ZipArchive;
+mod metadata;
 
 pub struct Book {
+    info: metadata::Metadata,
     zip: ZipArchive<File>,
     pages: Vec<(String, usize)>,
     buffer: Vec<u8>,
@@ -29,7 +31,7 @@ fn key(name: &str) -> String {
     out.to_lowercase()
 }
 
-fn open(file: File) -> Option<Book> {
+fn open(file: File, path: &str) -> Option<Book> {
     let mut zip = ZipArchive::new(file).ok()?;
     if zip.len() > 21000 {
         return None;
@@ -37,9 +39,25 @@ fn open(file: File) -> Option<Book> {
     let mut pages = Vec::new();
     let mut seen = HashSet::new();
     let mut total = 0;
+    let mut info = None;
+    let mut duplicate_info = false;
     for i in 0..zip.len() {
         let entry = zip.by_index_raw(i).ok()?;
         let name = entry.name();
+        if name
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .eq_ignore_ascii_case("ComicInfo.xml")
+            && !name
+                .split('/')
+                .next()
+                .unwrap_or("")
+                .eq_ignore_ascii_case("__MACOSX")
+        {
+            duplicate_info |= info.replace(i).is_some();
+            continue;
+        }
         let ext = std::path::Path::new(name)
             .extension()
             .and_then(|s| s.to_str())
@@ -74,6 +92,7 @@ fn open(file: File) -> Option<Book> {
         return None;
     }
     Some(Book {
+        info: metadata::Metadata::load(&mut zip, path, if duplicate_info { None } else { info }),
         zip,
         pages,
         buffer: Vec::new(),
@@ -87,7 +106,9 @@ pub unsafe extern "C" fn nh_open(path: *const c_char, out: *mut *mut Book) -> i3
         return 1;
     };
     let Ok(file) = File::open(path) else { return 1 };
-    let Some(book) = open(file) else { return 2 };
+    let Some(book) = open(file, path) else {
+        return 2;
+    };
     *out = Box::into_raw(Box::new(book));
     0
 }
@@ -112,14 +133,8 @@ pub unsafe extern "C" fn nh_get(
         *len = name.len();
         return name.as_ptr();
     }
-    let Ok(entry) = book.zip.by_index(*id) else {
-        return ptr::null();
-    };
-    let size = entry.size();
     book.buffer.clear();
-    if entry.take(size + 1).read_to_end(&mut book.buffer).is_err()
-        || book.buffer.len() as u64 != size
-    {
+    if !copy_page(&mut book.zip, *id, &mut book.buffer) {
         return ptr::null();
     }
     *len = book.buffer.len();
@@ -129,4 +144,21 @@ pub unsafe extern "C" fn nh_get(
 #[no_mangle]
 pub unsafe extern "C" fn nh_close(book: *mut Book) {
     drop(Box::from_raw(book))
+}
+
+fn copy_page(zip: &mut ZipArchive<File>, id: usize, mut output: impl std::io::Write) -> bool {
+    let Ok(entry) = zip.by_index(id) else {
+        return false;
+    };
+    let size = entry.size();
+    // Reach EOF for zip's CRC check, but never inflate past the declared size + 1.
+    std::io::copy(&mut entry.take(size + 1), &mut output).ok() == Some(size)
+}
+
+#[no_mangle]
+pub extern "C" fn nh_verify_page(book: &mut Book, index: usize) -> bool {
+    let Some((_, id)) = book.pages.get(index) else {
+        return false;
+    };
+    copy_page(&mut book.zip, *id, std::io::sink())
 }

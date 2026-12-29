@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-class Probe
+partial class Probe
 {
     const string Dll = "nhshelf_core.dll";
     [DllImport(Dll)] static extern int nh_open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out nint book);
@@ -14,8 +14,12 @@ class Probe
     [DllImport(Dll)] static extern void nh_close(nint book);
 
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args is ["--check-local"]) return CheckLocal();
+        if (args is ["--verify", var file, var count] && nuint.TryParse(count, out var expected))
+            return Verify(file, expected);
+        if (args.Length > 0) return Browse(args);
         const string path = "samples/pages.cbz";
         if (nh_open("samples/truncated.cbz", out _) != 2 || nh_open(path, out var book) != 0)
             return 1;
