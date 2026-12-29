@@ -17,10 +17,10 @@ import javax.crypto.spec.SecretKeySpec
 internal fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 internal fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
 internal val Book.hasCopy get() = fileBook && !mounted
-internal data class RestorePlan(val books: List<Book>, val files: Map<String,File>, val folder: File,
+internal data class RestorePlan(val books: List<Book>, val files: Map<String,File>, val folder: File?,
                                 val preferences: String = "{}", val exchange:String? = null) : Closeable {
     override fun close() {
-        if (folder.name.startsWith("restore-")) folder.deleteRecursively()
+        if (folder!=null && folder.name.startsWith("restore-")) folder.deleteRecursively()
     }
 }
 

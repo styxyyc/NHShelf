@@ -94,3 +94,16 @@ extern "C" JNIEXPORT jint JNICALL
 Java_io_github_styxyyc_nhshelf_CorePage_progress(JNIEnv *, jclass, jint current, jint furthest, jint page, jint count) {
     return nh_progress(current, furthest, current, page, count);
 }
+
+extern "C" JNIEXPORT jint JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_crc(JNIEnv *env, jclass, jint previous, jbyteArray data, jint length) {
+    if (length < 0 || length > env->GetArrayLength(data)) {
+        env->ThrowNew(env->FindClass("java/lang/IndexOutOfBoundsException"), "CRC chunk");
+        return 0;
+    }
+    auto bytes = env->GetPrimitiveArrayCritical(data, nullptr);
+    if (!bytes) return 0;
+    auto crc = nh_crc32(previous, static_cast<uint8_t*>(bytes), length);
+    env->ReleasePrimitiveArrayCritical(data, bytes, JNI_ABORT);
+    return static_cast<jint>(crc);
+}

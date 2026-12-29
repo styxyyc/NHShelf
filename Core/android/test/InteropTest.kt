@@ -11,6 +11,15 @@ class InteropTest {
     private val runner = InstrumentationRegistry.getInstrumentation()
     private val app = runner.targetContext
 
+    @Test fun filtersAndCrc() {
+        val book=Book("local-example","Ａ-B",3,info=Info(language="ja-JP"))
+        check(book.matches("ab") && Narrow(language="日文").accepts(book,null))
+        check(!Narrow(language="英文").accepts(book,null))
+        check(CorePage.cover(3,2)==1)
+        val crc=CorePage.crc(0,"1234".toByteArray(),4)
+        check(CorePage.crc(crc,"56789".toByteArray(),5)==0xcbf43926.toInt())
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

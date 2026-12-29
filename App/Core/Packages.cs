@@ -39,10 +39,12 @@ internal static partial class Packages
             ct.ThrowIfCancellationRequested();
             int n = file.Read(buffer, used, Math.Min(buffer.Length - used, 65536));
             if (n == 0) break;
-            for (int j = used; j < used + n; j++) crc = crcTable[(crc ^ buffer[j]) & 255] ^ (crc >> 8);
+            if (!RustCore.Available)
+                for (int j = used; j < used + n; j++) crc = crcTable[(crc ^ buffer[j]) & 255] ^ (crc >> 8);
             used += n;
         }
-        if (used != buffer.Length || file.ReadByte() != -1 || ~crc != entry.Crc32) throw new UserError("CBZ 页文件不完整，校验失败。", ErrorKind.Format);
+        var actual = RustCore.Available ? RustCore.nh_crc32(0, buffer, (nuint)used) : ~crc;
+        if (used != buffer.Length || file.ReadByte() != -1 || actual != entry.Crc32) throw new UserError("CBZ 页文件不完整，校验失败。", ErrorKind.Format);
         return buffer;
     }
     static (int Width, int Height) Size(byte[] data)

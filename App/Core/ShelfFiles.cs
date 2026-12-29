@@ -131,7 +131,9 @@ internal static class ShelfFiles
             using var input = File.OpenRead(path);
             if (input.ReadByte() == 'P') {
                 using var zip = new System.IO.Compression.ZipArchive(input);
-                using var manifest = zip.GetEntry("shelf.dat")?.Open() ?? throw new InvalidDataException();
+                var entry = zip.GetEntry("shelf.dat") ?? throw new InvalidDataException();
+                if (entry.Length > 12 * 1024 * 1024) throw new InvalidDataException("Android manifest too large");
+                using var manifest = entry.Open();
                 if (manifest.ReadByte() != 0) throw new InvalidDataException("Encrypted Android backup");
                 return JsonNode.Parse(manifest)["exchange"] ?? throw new InvalidDataException("Missing exchange");
             }

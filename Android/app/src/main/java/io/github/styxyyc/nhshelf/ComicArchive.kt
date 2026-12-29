@@ -120,7 +120,8 @@ internal object ComicArchive {
             // Image bounds are inspected without keeping any decoded pages during import.
             val buffer = ByteArray(64 * 1024)
             fun verify(entry: ZipEntry, dest: OutputStream? = null) {
-                val crc = CRC32()
+                val fallback = if (CorePage.available) null else CRC32()
+                var crc = 0
                 var read = 0L
                 zip.getInputStream(entry).use { stream ->
                     while (true) {
@@ -129,11 +130,12 @@ internal object ComicArchive {
                         if (n < 0) break
                         read += n
                         if (read > entry.size) problem(corrupt)
-                        crc.update(buffer, 0, n)
+                        if (fallback!=null) fallback.update(buffer, 0, n)
+                        else crc = CorePage.crc(crc,buffer,n)
                         dest?.write(buffer, 0, n)
                     }
                 }
-                if (read != entry.size || entry.crc != crc.value) problem(corrupt)
+                if (read != entry.size || entry.crc != (fallback?.value ?: (crc.toLong() and 0xffffffffL))) problem(corrupt)
             }
             if (probe != null) {
                 entries.forEachIndexed { i, entry ->

@@ -11,6 +11,7 @@ internal class CorePage(val count: Int, utf8: ByteArray, val bytes: ByteArray, t
         val available = try { System.loadLibrary("nhcbz_jni"); true } catch (_: UnsatisfiedLinkError) { false }
         @JvmStatic external fun member(path: ByteArray, name: ByteArray, crc: Int, size: Int): ByteArray?
         @JvmStatic external fun metadata(xml: ByteArray): ByteArray?
+        @JvmStatic external fun crc(previous: Int, data: ByteArray, length: Int): Int
         @JvmStatic external fun cover(count: Int, page: Int): Int
         @JvmStatic external fun progress(current: Int, furthest: Int, page: Int, count: Int): Int
         @JvmStatic private external fun search(fields: ByteArray, query: ByteArray, language: Boolean): Boolean

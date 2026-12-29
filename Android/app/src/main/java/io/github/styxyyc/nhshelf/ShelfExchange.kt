@@ -50,10 +50,13 @@ internal class ShelfExchange(private val profile:String, private val device:Stri
         val local = capture(books,prior)
         val merged = merge(local,incoming)
         val known = books.filter { it.online }.associateBy { it.id }
+        val before = rows(prior ?: empty().toString())
         val records = rows(merged).filterKeys { (work,edition,field) ->
             val book = known[work] ?: return@filterKeys false
             edition == if (field=="reading") book.edition() else "work"
         }
+        val advanced = records.filter { (key,row) -> before[key]?.toString()!=row.toString() }
+            .keys.map { it.first }.toSet()
         val changed = books.filter { it.online }.mapNotNull { b ->
             fun flag(key:String, current:Boolean) = records[Triple(b.id,"work",key)]?.optBoolean("value") ?: current
             val reading = records[Triple(b.id,b.edition(),"reading")]
@@ -64,7 +67,7 @@ internal class ShelfExchange(private val profile:String, private val device:Stri
             val notes = b.notes.copy(favorite=flag("favorite",b.notes.favorite), later=flag("later",b.notes.later),
                 furthest=high, offset=if (page==b.page) b.notes.offset else 0f)
             b.copy(page=page,notes=notes,opened=if (page==b.page) b.opened else if (page==0) 0L
-                else System.currentTimeMillis()).takeIf { it!=b }
+                else System.currentTimeMillis()).takeIf { it!=b || b.id in advanced }
         }
         return changed to empty().put("records",JSONArray(records.values)).toString()
     }

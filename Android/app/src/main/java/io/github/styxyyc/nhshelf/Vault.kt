@@ -75,7 +75,7 @@ internal class Vault(private val model: ShelfModel) {
                     val bytes = java.io.ByteArrayOutputStream()
                     copyBounded(it,bytes,12L*ComicArchive.MIB) { job.ensureActive() }
                     val (changes,base) = exchange.receive(db.books(),prior,bytes.toString("UTF-8"))
-                    RestorePlan(changes,emptyMap(),File.createTempFile("restore-",null,app.cacheDir),exchange=base)
+                    RestorePlan(changes,emptyMap(),null,exchange=base)
                 } else Backup.stage(it,app.cacheDir,code, { stream -> ImageDecoder.bounds(stream) }, { job.ensureActive() })
             }
         }) { plan = it }
@@ -91,7 +91,7 @@ internal class Vault(private val model: ShelfModel) {
         val source = plan ?: return
         val original = model.books.orEmpty().associateBy { it.id }
         val accepted = source.books.filter { b ->
-            (!b.sample || model.demo) && (!b.online || !model.demo) && (!b.mounted || b.id in original) && (replace || source.exchange!=null || b.id !in original)
+            (!b.sample || model.demo) && (!b.online || !model.demo) && (!b.mounted || b.id in original) && (replace || b.id !in original)
         }.map { b ->
             val before = original[b.id]
             b.copy(info = b.info.copy(source = before?.info?.source.orEmpty()),

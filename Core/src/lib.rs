@@ -232,3 +232,13 @@ pub unsafe extern "C" fn nh_unpack(
     }
     crc32fast::hash(out) == crc
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn nh_crc32(previous: u32, data: *const u8, len: usize) -> u32 {
+    if len == 0 {
+        return previous;
+    }
+    let mut crc = crc32fast::Hasher::new_with_initial(previous);
+    crc.update(std::slice::from_raw_parts(data, len));
+    crc.finalize()
+}

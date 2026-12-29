@@ -87,8 +87,7 @@ internal suspend fun Transfer.perform(api:DownloadSource,store:OfflineStore,netw
     } else {
         check()
         store.prepare(volume)
-        if (store.coverage(id).bytes > 0) store.check(id) { job.ensureActive() }
-        val missing=(from..count).filter {store.page(id,it)==null}
+        val missing=(from..count).filterNot { n -> store.validPage(id,n) { job.ensureActive() } }
         for((i,n) in missing.withIndex()) {
             check()
             progress("第 $n 页 · ${i+1} / ${missing.size}")

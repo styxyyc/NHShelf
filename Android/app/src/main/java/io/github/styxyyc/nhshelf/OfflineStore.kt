@@ -150,6 +150,15 @@ internal class OfflineStore(val root:File) {
         DigestInputStream(file.inputStream(),sha).use {copyBounded(it,out,ComicArchive.IMAGE) {check()}}
         if(file.nameWithoutExtension.substringAfter('-')!=sha.digest().hex()) problem("离线图片损坏，请检查并补齐")
     }
+    // Keep the old copy until save() atomically replaces it. I/O and cancellation propagate.
+    fun validPage(id:String,n:Int,check:()->Unit):Boolean {
+        val file=page(id,n) ?: return false
+        return try {
+            verifiedCopy(file,OutputStream.nullOutputStream(),check)
+            true
+        } catch (_:ReadingError) { false }
+    }
+
     fun check(id:String,check:()->Unit):Coverage {
         val files=index[id] ?: problem("没有离线副本")
         for((n,file) in files) {
