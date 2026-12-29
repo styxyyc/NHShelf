@@ -5,18 +5,54 @@ import UIKit
 
 final class AppleCoreTests: XCTestCase {
     #if canImport(NHShelfRust)
+    func testExchange() throws {
+        let pc = Data(#"{"version":1,"profile":"test","records":[{"work":"site-7","edition":"work","field":"favorite","device":"pc","revision":1,"value":true},{"work":"site-7","edition":"media-8-pages-20","field":"reading","device":"pc","revision":1,"value":{"page":12,"furthest":16,"total":20}}]}"#.utf8)
+        let android = Data(#"{"version":1,"profile":"test","records":[{"work":"site-7","edition":"work","field":"favorite","device":"android","revision":2,"value":null},{"work":"site-7","edition":"media-8-pages-20","field":"reading","device":"android","revision":2,"value":{"page":2,"furthest":4,"total":20}},{"work":"site-7","edition":"work","field":"later","device":"android","revision":1,"value":true}]}"#.utf8)
+        let merged = try XCTUnwrap(AppleCore.exchange(pc, android, delta: false))
+        XCTAssertEqual(AppleCore.exchange(android, pc, delta: false), merged)
+        func records(_ data: Data) throws -> [[String: Any]] {
+            let doc = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            return try XCTUnwrap(doc["records"] as? [[String: Any]])
+        }
+        let rows = try records(merged)
+        XCTAssertEqual(rows.count, 3)
+        func value(_ field: String) -> Any? { rows.first { $0["field"] as? String == field }?["value"] }
+        XCTAssertTrue(value("favorite") is NSNull)
+        XCTAssertEqual(value("later") as? Bool, true)
+        XCTAssertEqual(value("reading") as? [String:Int], ["page":2,"furthest":16,"total":20])
+        XCTAssertTrue(try records(XCTUnwrap(AppleCore.exchange(merged, android, delta: true))).isEmpty)
+        XCTAssertNil(AppleCore.exchange(pc, Data(#"{"version":1,"profile":"other","records":[]}"#.utf8), delta: false))
+    }
+
+    func testBusinessRules() throws {
+        let xml = "<ComicInfo><Title>海 &amp; 风</Title><Writer>Lee</Writer><LanguageISO>zh-Hans</LanguageISO><Tags>旅行</Tags></ComicInfo>"
+        XCTAssertEqual(AppleCore.comicInfo(Data(xml.utf8), xml: xml)?["Title"], "海 & 风")
+        let extended = "<ComicInfo><Title>A</Title><Title>B</Title><Group>X</Group></ComicInfo>"
+        XCTAssertNil(AppleCore.comicInfo(Data(extended.utf8), xml: extended))
+        XCTAssertNotNil(ComicMetadata(Data(extended.utf8)))
+        let hot = Data(#"[{"id":1},{"id":1},{"id":2,"blacklisted":true}]"#.utf8)
+        let doc = try XCTUnwrap(AppleCore.listing(hot, hot: true))
+        XCTAssertEqual(String(decoding: doc, as: UTF8.self), #"{"result":[{"id":1}]}"#)
+        let url = URL(fileURLWithPath: "/unused")
+        let resume = ResumeInfo(url: url, offset: 17, validator: "\"abc\"")
+        func response(_ length: String) throws -> HTTPURLResponse {
+            try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 206, httpVersion: nil,
+                headerFields: ["ETag":"\"abc\"", "Content-Range":"bytes 17-40/41", "Content-Length":length]))
+        }
+        XCTAssertEqual(try resume.checkRange(response("24")), 41)
+        XCTAssertThrowsError(try resume.checkRange(response("23")))
+    }
+
     @MainActor func testPages() throws {
         let samples = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Core/samples").standardizedFileURL
         let url = samples.appendingPathComponent("pages.cbz")
         print("Rust crate", AppleCore.version)
-        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
-        let controller = UIViewController()
-        window.rootViewController = controller
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = try XCTUnwrap(scene.windows.first { !$0.isHidden })
         let view = UIImageView(frame: window.bounds)
-        controller.view.addSubview(view)
-        window.isHidden = false
-        defer { window.isHidden = true }
+        window.addSubview(view)
+        defer { view.removeFromSuperview() }
         weak var released: AppleCore.Book?
         do {
             let book = try AppleCore.Book(url)

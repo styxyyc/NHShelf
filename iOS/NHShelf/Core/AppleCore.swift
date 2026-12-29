@@ -29,6 +29,34 @@ enum AppleCore {
         return Data(bytes: pointer, count: strlen(pointer))
     }
 
+    // Only use the shared scalar fields when they reproduce the original XML.
+    // Extended tags, repeated keys, whitespace changes and CDATA stay with XMLParser.
+    static func comicInfo(_ data: Data, xml: String) -> [String: String]? {
+        guard xml.hasPrefix("<ComicInfo>"), xml.hasSuffix("</ComicInfo>"),
+              let json = data.withUnsafeBytes({ bytes in
+                  copyText(nh_comic_info(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count))
+              }),
+              let decoded = try? JSONDecoder().decode([String: String].self, from: json) else { return nil }
+        let fields = decoded.filter { !$0.value.isEmpty && $0.key != "PageCount" }
+        guard !fields.isEmpty, xml.filter({ $0 == "<" }).count == 2 * (fields.count + 1) else { return nil }
+        for (key, value) in fields {
+            let escaped = value.replacingOccurrences(of: "&", with: "&amp;")
+                .replacingOccurrences(of: "<", with: "&lt;")
+            guard xml.contains("<\(key)>\(escaped)</\(key)>") else { return nil }
+        }
+        return fields
+    }
+
+    static func listing(_ data: Data, hot: Bool) -> Data? {
+        data.withUnsafeBytes { bytes in
+            copyText(nh_listing(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, hot))
+        }
+    }
+
+    static func matchesRange(offset: Int, end: Int, total: Int, body: Int) -> Bool {
+        nh_range_matches(Int64(offset), Int64(total), Int64(offset), Int64(end), Int64(total), Int64(body))
+    }
+
     static func exchange(_ local: Data, _ incoming: Data, delta: Bool) -> Data? {
         local.withUnsafeBytes { a in
             incoming.withUnsafeBytes { b in
