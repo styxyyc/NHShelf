@@ -56,7 +56,70 @@ fn identifier(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
 }
 
+// V1 readers already preserve extensions. A late reset can split two positions
+// merged earlier, so retain the revision of each still relevant high water mark.
+const WATERMARK: &str = "nhReadingV1";
+#[derive(Default, Serialize, Deserialize)]
+struct Watermark {
+    reset: u64,
+    peaks: Vec<(u64, u32)>,
+}
 impl Change {
+    fn take_marks(&mut self) -> Option<Watermark> {
+        let mut state = match self.extensions.remove(WATERMARK) {
+            None => Watermark::default(),
+            Some(v) => serde_json::from_value(v).ok()?,
+        };
+        match &self.value {
+            Data::Deleted => {
+                return Some(Watermark {
+                    reset: self.revision,
+                    peaks: vec![],
+                })
+            }
+            Data::Position(p) => {
+                if state.reset >= self.revision
+                    || state.peaks.iter().any(|&(r, h)| {
+                        r <= state.reset || r > self.revision || h == 0 || h > p.total
+                    })
+                {
+                    return None;
+                }
+                let old = state.peaks.iter().map(|&(_, h)| h).max().unwrap_or(0);
+                // Native exporters copy extensions to the next revision. Do not
+                // re-date an inherited maximum when only the current page moved.
+                let high = if p.furthest > old { p.furthest } else { p.page };
+                state.peaks.push((self.revision, high));
+            }
+            _ => return None,
+        }
+        Some(state)
+    }
+    fn put_marks(&mut self, mut state: Watermark) {
+        if let Data::Position(p) = &mut self.value {
+            state.peaks.sort_unstable_by(|a, b| b.cmp(a));
+            let mut high = 0;
+            state.peaks.retain(|&(r, h)| {
+                if r <= state.reset || h <= high {
+                    return false;
+                }
+                high = h;
+                true
+            });
+            p.furthest = high;
+            if state.peaks.len() == 1 {
+                state.peaks.clear()
+            }
+        } else {
+            state.reset = self.revision;
+            state.peaks.clear();
+        }
+        if state.reset > 0 || !state.peaks.is_empty() {
+            self.extensions
+                .insert(WATERMARK.into(), serde_json::json!(state));
+        }
+    }
+
     fn valid(&self) -> bool {
         if !identifier(&self.work)
             || !identifier(&self.edition)
@@ -82,11 +145,17 @@ impl Change {
         if order(&other) > order(self) {
             std::mem::swap(self, &mut other)
         }
-        if let (Data::Position(here), Data::Position(there)) = (&mut self.value, &other.value) {
-            if here.total != there.total {
-                return None;
+        if self.field == Field::Reading {
+            if let (Data::Position(a), Data::Position(b)) = (&self.value, &other.value) {
+                if a.total != b.total {
+                    return None;
+                }
             }
-            here.furthest = here.furthest.max(there.furthest);
+            let mut state = self.take_marks()?;
+            let incoming = other.take_marks()?;
+            state.reset = state.reset.max(incoming.reset);
+            state.peaks.extend(incoming.peaks);
+            self.put_marks(state);
         }
         let same_event = order(self) == order(&other);
         // Preserve platform metadata even when another device wins the position.
@@ -114,9 +183,13 @@ impl Change {
 
 fn index(records: Vec<Change>) -> Option<Index> {
     let mut by_key = Index::new();
-    for c in records {
+    for mut c in records {
         if !c.valid() {
             return None;
+        }
+        if c.field == Field::Reading {
+            let state = c.take_marks()?;
+            c.put_marks(state);
         }
         let key = (c.work.clone(), c.edition.clone(), c.field);
         if by_key.insert(key, c).is_some() {
@@ -194,4 +267,62 @@ pub extern "C" fn nh_progress(
         return 0;
     }
     page.max(current.min(total)).max(furthest.min(total))
+}
+#[cfg(test)]
+mod reset_tests {
+    use super::*;
+    use serde_json::json;
+    fn record(r: u64, page: u32) -> String {
+        let pos = if page == 0 {
+            Value::Null
+        } else {
+            json!({"page":page,"furthest":page,"total":100})
+        };
+        json!({"version":1,"profile":"fixture","records":[{"work":"site-42","edition":"pages-100","field":"reading","revision":r,"device":"test","value":pos,"extensions":{"appleFinished":false}}]}).to_string()
+    }
+    fn join(a: &str, b: &str) -> String {
+        exchange(a.as_bytes(), b.as_bytes(), false).unwrap()
+    }
+    fn row(s: &str) -> Value {
+        serde_json::from_str::<Value>(s).unwrap()["records"][0].clone()
+    }
+    #[test]
+    fn reset_order_and_delta() {
+        let events = [record(1, 90), record(2, 0), record(3, 5)];
+        let [a, b, c] = &events;
+        let want = join(&join(a, b), c);
+        assert_eq!(
+            row(&want)["value"],
+            json!({"page":5,"furthest":5,"total":100})
+        );
+        assert_eq!(row(&want)["extensions"]["appleFinished"], false);
+        for i in 0..3 {
+            for j in 0..3 {
+                if i == j {
+                    continue;
+                }
+                let (x, y, z) = (&events[i], &events[j], &events[3 - i - j]);
+                assert_eq!(join(&join(x, y), z), want);
+                assert_eq!(join(x, &join(y, z)), want);
+                assert_eq!(join(&want, x), want);
+            }
+        }
+        assert_eq!(join(&want, &want), want);
+        let before = join(a, c);
+        assert_eq!(row(&before)["value"]["furthest"], 90);
+        let delta = exchange(before.as_bytes(), b.as_bytes(), true).unwrap();
+        assert_eq!(join(&before, &delta), want);
+        assert!(row(&exchange(want.as_bytes(), a.as_bytes(), true).unwrap()).is_null());
+    }
+    #[test]
+    fn reset_preserves_later_rereads() {
+        let a = record(1, 90);
+        let after = join(&record(3, 40), &record(4, 5));
+        let both = join(&a, &after);
+        let out = join(&both, &record(2, 0));
+        assert_eq!(row(&out)["value"]["furthest"], 40);
+        assert_eq!(row(&out)["value"]["page"], 5);
+        assert_eq!(join(&out, &both), out);
+        assert!(row(&join(&out, &record(4, 0)))["value"].is_null());
+    }
 }

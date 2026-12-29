@@ -4,7 +4,7 @@ Core/src 与 Core/nhshelf.h 提供归档读取、解压和校验、ComicInfo、�
 
 ## 数据交换
 
-v1 JSON 的 profile 为 guest 或 account-站点用户号。作品 site-编号，收藏和稍后阅读按作品，删除值为 null。进度按 media-媒体号-pages-页数区分，未知媒体号才使用 pages-页数。当前页允许回读，最远页保留最大值。仅合并同账号，保留事件扩展。示例见 [交换样本](../Core/samples/exchange/) 和 [Apple 样本](../iOS/Tests/AppleShelf-account-77-v1.json)。
+v1 JSON 的 profile 为 guest 或 account-站点用户号。作品 site-编号，收藏和稍后阅读按作品，删除值为 null。进度按 media-媒体号-pages-页数区分，未知媒体号才使用 pages-页数。当前页允许回读，最远页取最近一次明确删除之后的最大值。reading 的 null 以 revision 为重置边界，同 revision 删除优先。可选 extensions.nhReadingV1 存 reset 和 peaks（按 revision 降序的 [revision, 最远页]，只保留未被较新页码覆盖的峰值），用于迟到删除及增量合并。旧 v1 无此字段时按记录自身 revision 解释，已被旧端丢弃的删除历史无法反推。仅合并同账号，保留事件扩展。示例见 [交换样本](../Core/samples/exchange/) 和 [Apple 样本](../iOS/Tests/AppleShelf-account-77-v1.json)。
 
 Windows 命令行以新文件为目标。先合并再应用，保留上次完整包作为共同基线。不同接收端没有共同基线时重新完整交换。
 
