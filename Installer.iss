@@ -64,6 +64,7 @@ Source: "{#Payload}\PenImc_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\PresentationNative_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\vcruntime140_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\wpfgfx_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\nhshelf_core.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\nhshelf_pixels.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\licenses\NHShelf-Pixels.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#Payload}\Demo.cmd"; DestDir: "{app}"; Flags: ignoreversion

@@ -6,6 +6,7 @@ use std::{
     ptr,
 };
 use zip::ZipArchive;
+mod catalog;
 mod metadata;
 
 pub struct Book {

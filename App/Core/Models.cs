@@ -59,6 +59,10 @@ internal record Route(Area Area = Area.Latest, string Query = "", int Id = 0, in
     }
     public string Endpoint()
     {
+        if (RustCore.Available) {
+            if (Page <= 0) throw new ArgumentOutOfRangeException(nameof(Page));
+            return RustCore.Endpoint(this);
+        }
         string sort = Orders.Contains(Sort) ? Sort : "date";
         string fav = FavoriteOrders.Contains(Sort) ? Sort : "favorited";
         string term = Uri.EscapeDataString(Query);

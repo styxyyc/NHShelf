@@ -21,6 +21,12 @@ bool nh_matches(const NHBook *book, const char *query, const char *language);
 size_t nh_cover(const NHBook *book, size_t saved_page);
 // Stream one page through length and ZIP CRC checks. Does not decode images.
 bool nh_verify_page(NHBook *book, size_t index);
+// Returned strings are owned UTF-8. Release once via nh_text_free. NULL denotes invalid input.
+void nh_text_free(char *text);
+char *nh_route(const char *kind, int32_t id, int32_t page, const char *sort, const uint8_t *query, size_t len);
+char *nh_listing(const uint8_t *data, size_t len, bool hot);
+// For identity-encoded 206 with matching strong ETag. body=-1 if Content-Length is absent.
+bool nh_range_matches(int64_t offset, int64_t total, int64_t from, int64_t to, int64_t length, int64_t body);
 void nh_close(NHBook *book);
 #ifdef __cplusplus
 }

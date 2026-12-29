@@ -20,9 +20,12 @@ try {
         cargo test @argsForCargo
         if ($LASTEXITCODE) { throw 'Pixel decoder tests failed.' }
     }
+    cargo build --manifest-path "$root/Core/Cargo.toml" @argsForCargo
+    if ($LASTEXITCODE) { throw 'Shared core could not be built.' }
     cargo build @argsForCargo
     if ($LASTEXITCODE) { throw 'Pixel decoder could not be built.' }
     New-Item -ItemType Directory -Force -Path $output | Out-Null
+    Copy-Item -LiteralPath (Join-Path $target 'x86_64-pc-windows-msvc/release/nhshelf_core.dll') -Destination $output -Force
     Copy-Item -LiteralPath (Join-Path $target 'x86_64-pc-windows-msvc/release/nhshelf_pixels.dll') -Destination $output -Force
 } finally {
     $env:CARGO_ENCODED_RUSTFLAGS = $priorFlags

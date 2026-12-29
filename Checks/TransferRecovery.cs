@@ -17,7 +17,7 @@ internal static partial class Program
         if(ranges!=null)result.Headers.AcceptRanges.Add(ranges);
         return result;
     }
-    static async Task RecoveryChecks()
+    static async Task RecoveryChecks(bool firstOnly=false)
     {
         byte[] bytes=DemoPackage(440*1024);
         byte[] replacement=DemoPackage(160*1024);
@@ -104,6 +104,7 @@ internal static partial class Program
         }
         await Case("truncated body uses exactly one anonymous Range GET with the same strong If-Range",
             ()=>Short(),()=>Rest(),bytes,diagnostic:"续传");
+        if (firstOnly) return;
         await Case("connection reset keeps the exact unaligned saved offset and verifies all bytes",
             ()=>Payload(new WaitingStream(prefix,true),length),()=>Rest(),bytes,diagnostic:"连接中断");
         await Case("an idle response body times out independently of the HTTP headers and resumes once",

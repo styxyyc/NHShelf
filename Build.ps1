@@ -76,7 +76,7 @@ try {
     dotnet restore App --locked-mode -r win-x64 -p:SelfContained=true @feed
     dotnet publish App -c Release -r win-x64 --no-restore --self-contained true -o $outPath --warnaserror
     if (!(Test-Path -LiteralPath $file)) {throw 'Missing executable.'}
-    $modules = @('aspnetcorev2_inprocess.dll','D3DCompiler_47_cor3.dll','PenImc_cor3.dll','PresentationNative_cor3.dll','vcruntime140_cor3.dll','wpfgfx_cor3.dll','nhshelf_pixels.dll')
+    $modules = @('aspnetcorev2_inprocess.dll','D3DCompiler_47_cor3.dll','PenImc_cor3.dll','PresentationNative_cor3.dll','vcruntime140_cor3.dll','wpfgfx_cor3.dll','nhshelf_pixels.dll','nhshelf_core.dll')
     $actual = @(Get-ChildItem -LiteralPath $outPath -File -Filter '*.dll' | Select-Object -ExpandProperty Name)
     if (Compare-Object $modules $actual) { throw 'Published runtime modules do not match the Windows x64 release list.' }
     if ((Get-FileHash -LiteralPath (Join-Path $outPath 'nhshelf_pixels.dll')).Hash -ne

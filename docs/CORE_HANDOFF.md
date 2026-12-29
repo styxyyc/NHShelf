@@ -64,3 +64,9 @@ AArch64 库已链接 libace_napi.z.so，资源与 ArkTS 编译生成 modules.abc
 - nh_matches 对文件名、标题、系列、卷号、作者、语言和标签做 NFKC 归一化，空白分词且全部命中，语言单独按主代码过滤。nh_cover 将原生保存的 1 起始封面页转成 0 起始索引，无效时取首页。
 - nh_verify_page 按索引流式检查长度和 CRC，不解码图片。原生端决定是否逐页调用及何时取消。正式下载恢复逻辑未修改。
 - Android 与鸿蒙 ARM64 库已增量链接。Android 仪器测试源码和鸿蒙独立页面均编译通过。JVM 和 Node 主机桥接读出同一标题。鸿蒙独立页当前使用 catalog.cbz。设备与 Apple 验证仍待完成。
+
+## Windows 正式目录与续传
+
+Native/Build.ps1 同时构建核心 DLL，App/NativeShelf.csproj 绑定构建时 SHA-256。未绑定或禁用原生模块的独立 dotnet 构建沿用旧逻辑。Rust 生成六类列表路径，保持缓存键的参数顺序和转义规则。账号作用域、凭据、缓存读写与请求由 C# 保留。nh_listing 处理普通分页和热门数组，拒绝异常页数，去黑名单和重复 ID。nh_route、nh_listing 的字符串需调用 nh_text_free。下载仅在原生端确认 206、强 ETag、identity 后调用 nh_range_matches。
+
+已用 dotnet run --project Checks -- --rust-core 验证绑定、路径、脱敏响应和截断后唯一一次带 If-Range 的续传。未访问正式账号。初次 Go 代理超时，使用与源码输入一致的 5.6.2 Web 静态资源。未打包。

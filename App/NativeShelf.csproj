@@ -18,6 +18,7 @@
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
     <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <CoreModule>$(MSBuildProjectDirectory)/../.build/native/nhshelf_core.dll</CoreModule>
     <PixelModule>$(MSBuildProjectDirectory)/../.build/native/nhshelf_pixels.dll</PixelModule>
     <DebugType>embedded</DebugType>
     <Deterministic>true</Deterministic>
@@ -25,6 +26,8 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="$(CoreModule)" Condition="Exists('$(CoreModule)')" Link="nhshelf_core.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
     <Content Include="$(PixelModule)" Condition="Exists('$(PixelModule)')" Link="nhshelf_pixels.dll"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
@@ -36,6 +39,14 @@
     <InternalsVisibleTo Include="NativeChecks"/>
   </ItemGroup>
   <!-- A plain dotnet build also works without Rust. Only a module built with this executable is loaded. -->
+  <Target Name="BindCoreModule" BeforeTargets="GetAssemblyAttributes" Condition="Exists('$(CoreModule)')">
+    <GetFileHash Files="$(CoreModule)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="CoreModuleHash"/>
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyMetadata Include="NHShelfCoreSha256" Value="$(CoreModuleHash)"/>
+    </ItemGroup>
+  </Target>
   <Target Name="BindPixelModule" BeforeTargets="GetAssemblyAttributes" Condition="Exists('$(PixelModule)')">
     <GetFileHash Files="$(PixelModule)" Algorithm="SHA256">
       <Output TaskParameter="Hash" PropertyName="PixelModuleHash"/>

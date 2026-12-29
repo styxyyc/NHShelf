@@ -29,10 +29,10 @@ partial class Engine
             return response.Headers.ETag is {IsWeak:false} tag && tag.Tag==Tag.Tag &&
                 headers.ContentRange is {From:long from,To:long to,Length:long length} range &&
                 range.Unit.Equals("bytes",StringComparison.OrdinalIgnoreCase) &&
-                from==Offset && to==Length-1 && length==Length &&
-                // A chunked body may omit Content-Length. CopyPayload still
-                // enforces the exact remaining byte count before verification.
-                (headers.ContentLength==null||headers.ContentLength==Length-Offset) && Identity(response);
+                Identity(response) && (RustCore.Available
+                    ? RustCore.nh_range_matches(Offset,Length,from,to,length,headers.ContentLength??-1)
+                    : from==Offset && to==Length-1 && length==Length &&
+                      (headers.ContentLength==null||headers.ContentLength==Length-Offset));
         }
     }
     static bool Identity(HttpResponseMessage response)=>response.Content.Headers.ContentEncoding

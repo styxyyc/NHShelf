@@ -122,6 +122,7 @@ internal sealed partial class Catalog(Transport transport, ICache cache)
 
     static Listing ParseList(Route route, byte[] bytes)
     {
+        if (RustCore.Available) return RustCore.ListingFrom(bytes, route.Area == Area.Hot);
         var list = route.Area == Area.Hot ? new Listing(Codec.Read<Card[]>(bytes)) : Codec.Read<Listing>(bytes);
         return list.Validate();
     }
