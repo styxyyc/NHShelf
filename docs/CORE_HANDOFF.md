@@ -1,5 +1,16 @@
 # 统一内核交接
 
+## 第四轮交接 272c848
+
+ff45088 合入 Apple 1bfe997，4b084ba 合入 c3b12ce。Mac 请以 272c848 或更新公共内核重建静态库，ABI 仍为 1。保留 Swift 句柄、目录和排序，以及 nh_unpack、nh_crc32。复验手动加密交换及 WindowsPeer 实机连接。
+
+- v1 的 profile 为 guest 或 account-十进制站点用户 ID，不取昵称。fixture 是独立测试别名，不自动映射。work 为 site-作品号。reading 的 edition 优先取明确媒体号，其次从 galleries 路径提取，生成 media-314-pages-10。确无媒体号才使用 pages-10，两种键严格分开。不同媒体号或已签名副本不按页数合并。favorite、later 使用 work 版本，null 表示删除。
+- iOS/Tests/AppleShelf-v1.json 在 fixture 下应保留 42 回读 2/8、收藏删除、稍后阅读及 43 的 appleFinished。AppleShelf-account-77-v1.json 单独为 3/7，与 Core/samples/exchange/windows-v1.json 双向合并均为 9/9。272c848 保留另一条记录独有的 extensions，重放无增量。仅在 appleDevice、appleRevision 与事件一致时解释完成状态。
+- 文件调用见下文及 App/Core/ShelfFiles.cs。NHSF1 顺序为 ASCII 魔数 5 字节、SHA-256(key) 32、随机 nonce 12、AES-256-GCM 密文、tag 16，无 AAD，明文为 v1 UTF-8 JSON。Android ZIP 的 shelf.dat 首字节 0 后接 JSON，1 后接 nonce 12、密文、tag 16，恢复码用 Base64URL，取解密结果的 exchange。勿把完整 ZIP 当公共样本。
+- 局域网仅限可信网络，MobileHost 使用明文 HTTP。参见 App/Mobile/MobileRoutes.cs、App/Bookshelf/LanShelf.cs 和 Android LanDevice.kt。POST /api/pair 传 {code,remember}，同源 Host、Origin，X-NHShelf: mobile，Content-Type: application/json。保存服务端会话 Cookie，长期信任需桌面允许。POST /api/action 用 op=read、progress（id、source=online、page、basePage），冲突后重读，logout 注销。Apple WindowsPeer 使用单本进度路径。
+- Android 备份与恢复 → Windows 局域网同步。配对后手动同步或开启前台自动同步，凭据由 Keystore 保护。op=shelfSync 传 version=1、profile、items，每批至多 64 个 id、edition、total 和 base/value（page、furthest、favorite、later），未改只发 base。响应 changes 返回 id、value、conflict、same。仅处理已知作品的本地状态，不写站点收藏。此接口不传完整 v1 文件。离线解除后也应在 Windows 撤销授权。
+- 隔离验证用 Checks --interop-peer 和 InteropTest 的 desktopSync、automaticSync，经 adb reverse，未使用真实账号或正式库。手动 4→8，桌面 10 拒绝离线 6，回读 2/10，收藏及稍后阅读增删。自动 4→退出阅读器 7→前台取回 9，关闭并解绑。尚未验证真实 Wi-Fi、长期信任重启或设置页手动操作。
+
 ## Mac 接入节点 877f7da
 
 已通过 8af7583 合入 core-ios 的 06f3ac3。保留原 Swift 排序、授权和格式探测，重新配套构建头文件与静态库。在 Mac 验证正式读页和模拟器，Windows 只执行了 Rust 定向测试和 DLL 版本调用。

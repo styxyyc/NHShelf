@@ -112,8 +112,10 @@ internal class LanDevice(context:Context, scope:String, private val profile:Stri
             for ((id,b) in byId) {
                 val edition=b.exchangeEdition()
                 val previous=state.getString("$id/$edition",null)?.let { JSONObject(it) }
-                items.put(JSONObject().put("id",id).put("edition",edition).put("total",b.count)
-                    .put("base",previous).put("value",point(b)))
+                val value=point(b)
+                val item=JSONObject().put("id",id).put("edition",edition).put("total",b.count).put("base",previous)
+                if (previous==null || value.keys().asSequence().any { previous.opt(it)!=value.get(it) }) item.put("value",value)
+                items.put(item)
             }
             val reply=desktop.post("action",request(items))
             require(reply.getInt("version")==1)

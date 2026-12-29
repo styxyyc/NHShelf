@@ -57,7 +57,7 @@ internal static class ShelfFiles
             }
             Set("favorite","work",favorites.Contains(id) ? JsonValue.Create(true) : null);
             if (reader?["Later"] is JsonObject later) Set("later","work",later[key] != null ? JsonValue.Create(true) : null);
-            if (count <= 0) continue;
+            if (count <= 0 || edition==null) continue;
             JsonNode position = null;
             if (visits.TryGetValue(id, out var visit)) {
                 if ((int)visit["Total"] != count) continue;
@@ -84,9 +84,9 @@ internal static class ShelfFiles
 
     internal static string SiteEdition(string cover,int count)
     {
-        string media = (cover ?? "").TrimStart('/').Split('/') is ["galleries",var code,_]
-            && code.Length is >0 and <=64 && code.All(char.IsAsciiDigit) ? "media-"+code+"-" : "";
-        return $"{media}pages-{count}";
+        if ((cover ?? "").TrimStart('/').Split('/') is ["galleries",var code,_])
+            return code.Length is >0 and <=64 && code.All(char.IsAsciiDigit) ? $"media-{code}-pages-{count}" : null;
+        return $"pages-{count}";
     }
 
     // Apply only known identities to a new local snapshot. A portable file never

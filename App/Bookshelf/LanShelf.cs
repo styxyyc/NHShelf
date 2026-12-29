@@ -16,9 +16,10 @@ internal partial class Shelf
             if (!db.Items.TryGetValue(edit.Id,out var item)) continue;
             var id = edit.Id;
             var before = edit.Base;
-            var next = edit.Value;
+            var next = edit.Value ?? before!;
             visits.TryGetValue(id,out var visit);
-            bool same = item.Pages == edit.Total && edit.Edition == ShelfFiles.SiteEdition(item.Cover,item.Pages);
+            bool same = item.Pages == edit.Total && !db.ReaderState.Opened.ContainsKey(id)
+                && edit.Edition == ShelfFiles.SiteEdition(item.Cover,item.Pages);
             int page = visit?.Total==item.Pages ? visit.Page : 0;
             int high = page>0 ? Math.Max(page,visit!.Furthest) : 0;
             bool conflict = false;

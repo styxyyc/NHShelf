@@ -5,10 +5,11 @@ namespace NativeShelf.Mobile;
 // Only public IDs and constrained values cross the LAN. Neither a filesystem
 // path nor a media URL is accepted as an operation argument.
 internal sealed record ShelfPoint(int Page,int Furthest,bool Favorite,bool Later);
-internal sealed record ShelfEdit(int Id,string Edition,int Total,ShelfPoint? Base,ShelfPoint Value)
+internal sealed record ShelfEdit(int Id,string Edition,int Total,ShelfPoint? Base,ShelfPoint? Value)
 {
-    public bool Valid()=>LocalBooks.ValidSiteId(Id) && Edition is {Length:>0 and <=96} &&
-        Total is >0 and <=20000 && Value!=null && ValidPoint(Value) && (Base==null || ValidPoint(Base));
+    public bool Valid()=>LocalBooks.ValidSiteId(Id) && Edition is {Length:<=96} &&
+        Total is >0 and <=20000 && (Value!=null || Base!=null) &&
+        (Value==null || ValidPoint(Value)) && (Base==null || ValidPoint(Base));
     bool ValidPoint(ShelfPoint p)=>p.Page>=0 && p.Page<=p.Furthest && p.Furthest<=Total;
 }
 internal sealed record MobileRequest

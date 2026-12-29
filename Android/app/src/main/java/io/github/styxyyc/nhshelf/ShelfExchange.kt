@@ -3,9 +3,11 @@ package io.github.styxyyc.nhshelf
 import org.json.JSONArray
 import org.json.JSONObject
 
+private val galleryCover = Regex("^/?galleries/([^/]+)/[^/]+$")
+
 internal fun Book.exchangeEdition(): String {
-    val media = Regex("^/?galleries/([0-9]{1,64})/[^/]+$").matchEntire(cover)?.groupValues?.get(1)
-    return (media?.let { "media-$it-" } ?: "") + "pages-$count"
+    val media = galleryCover.matchEntire(cover)?.groupValues?.get(1) ?: return "pages-$count"
+    return if (media.length<=64 && media.all { it in '0'..'9' }) "media-$media-pages-$count" else ""
 }
 
 internal fun Book.withShelfPosition(position:Int,high:Int,favorite:Boolean,later:Boolean):Book {
@@ -48,7 +50,8 @@ internal class ShelfExchange(private val profile:String, private val device:Stri
             }
             set("favorite","work",true.takeIf { b.notes.favorite })
             set("later","work",true.takeIf { b.notes.later })
-            if (b.count in 1..20000) set("reading",b.exchangeEdition(),if (b.page==0) null else JSONObject()
+            val edition=b.exchangeEdition()
+            if (edition.isNotEmpty() && b.count in 1..20000) set("reading",edition,if (b.page==0) null else JSONObject()
                 .put("page",b.page).put("furthest",maxOf(b.page,b.notes.furthest)).put("total",b.count))
         }
         return merge(base,packet.toString())
