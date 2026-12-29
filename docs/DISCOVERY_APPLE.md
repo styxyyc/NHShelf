@@ -43,3 +43,14 @@ Core/RecommendationRanker.swift 的 RecommendationBackground、TasteProfile.init
 - 详情先复用同源已解码封面，继续加载目标尺寸，准备前 6 张相关推荐。探索沿用前方两张卡片，再准备第 3、4 张，剩余 min(5,max(3,批量/2)) 时准备下一批。后台、隐私、蜂窝、昂贵或受限路径不启动联网预热。预热不触发曝光、学习或历史写入。公共分支尚无预取决策接口。
 - iPhone 17 Pro Max 模拟器 BrowseWindowTests 使用隔离 HTTP 和真实视图。testContinuousBrowsing 分开检查请求完成、位图缓存、窗口像素和详情返回偏移。testExploreAhead 在测试窗口注入活跃场景，切换前 1–5 已解码，仅当前卡有访问，返回复用，索引 7 时备好 12 部。未测公网延迟、真机流量及内存压力。
 - 浏览提交 6b1afbc。首屏索引 0–11 已解码第 13 张，至索引 14 已请求第 2 页。反向滚动后窗口回到 3–14，首次观察到取消第 16 张，末次复验取消列表为空，未断言每次均有在途请求被取消。
+
+## 第三轮 · 公共基线 56ce67c
+
+本节取代前两轮对缺失接口的说明。Apple 由 d2a440d 快进 16 个提交。配套 ARM64 真机、模拟器 Release 库已生成，以下运行结果来自 iPhone 17 Pro Max 模拟器的正式应用测试宿主。
+
+- RecommendationRanker.rank 将当前候选、完整背景频率、五维特征、阅读与反馈、已展示前缀一次传给 rank。EditionIndex.conflicts 复用原生版本判定，传双向互斥下标。直接采用 index 与 value，以 labels、novelty 和贡献项组装中文理由。成功时跳过 TasteProfile、score 批次和 Swift 贪心重排。legacyRank 只用于无新接口、调用失败或测试对照。
+- RecommendationEngine.prepare/adapt 用当前隐私状态建立快照，受限时省略阅读、反馈、语言降权。Apple 已按时间衰减的信号只传 weight，不再传 days。原有反馈、撤销和换起点沿用原生会话，eligible 先排除已展示及其版本，adapt 只重排尾部。
+- RecommendationInput.topics 只传允许的站点标签。收藏、阅读、投票或相似种子一次选出最多两个 ID，沿用原分页、关联作品与榜单请求。每日模式直接使用三榜，无需主题调用。
+- 57746f6 的 BrowsePlan 按可见区间、方向、数量和场景复用最近一次 prefetch。公共 more 统计当前项之后的剩余数，较旧判断可提前一项。反向时 Apple 不追加下一页。保持原生执行、低数据限制和末项按需加载。
+- testDiscoveryStaticParity 断言 9 次 rank 成功，原 51 条结果逐项一致。两项 BrowseWindowTests 均断言实际收到公共预取计划。隔离 HTTP 首屏索引 0–11 已解码第 13 张，索引 14 时已有第 2 页；探索切换前已解码 1–5、一次访问，索引 7 时下批 12 部已就绪。未测公网或真机。
+- 4f1fa2d 的 testTopicsAndTail 核对收藏加阅读和点赞选出 [10,40]、排除社团、换轮次、相似种子及每日空主题。固定前缀下 4 个候选互斥后选 3 个，反馈前后与撤销的顺序、分值、理由均与第二轮路径相符。仅社团匹配的 site-3 从 0.9714 升到 6.4714，仍低于首位 7.1224，撤销恢复。无需强制置顶。
