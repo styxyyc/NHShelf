@@ -409,7 +409,7 @@ sealed class DiscoverySources{
    }
    ct.ThrowIfCancellationRequested();
    if(choices.Length==0&&preview==null&&editionDrops.Count>0)throw new InvalidOperationException($"自动跳过了 {editionDrops.Count} 本疑似同作。可在「探索记录 → 自动去重」中对照或恢复。");
-   if(choices.Length==0&&preview==null)throw new InvalidOperationException((warnings.FirstOrDefault()??"暂时没有符合条件的新作品")+"。可稍后重试，或在推荐偏好中调整语言和排除项。");
+   if(choices.Length==0&&preview==null)throw new InvalidOperationException((warnings.FirstOrDefault()??"暂时没有符合条件的新作品")+"。可稍后重试，或在推荐设置中调整语言和排除项。");
    progress("排列本轮作品");
    if(live==0&&stored>0&&warnings.Count==0)warnings.Add("复用缓存");
    if(mode==Feed.Daily&&db.Favorites.Count==0)warnings.Add("暂无收藏，先从热门开始");

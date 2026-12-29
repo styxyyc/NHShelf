@@ -32,7 +32,7 @@ internal partial class Shelf
             shuffle.IsEnabled=!LoadingTrail;
         }
         tools.Put(DiscoveryButton("探索记录",()=>ExploreHistory(),"time",outline:true).Gap(right:7));
-        tools.Put(DiscoveryButton("推荐偏好",ExploreSettings,"gear",outline:true));
+        tools.Put(DiscoveryButton("推荐设置",ExploreSettings,"gear",outline:true));
         var line=filters.Put(Columns(-1,0).Gap(bottom:10));
         var modes=E.Row();
         var group=line.Put(E.Box(modes,Pale,10,4));
@@ -45,7 +45,7 @@ internal partial class Shelf
             option.Padding=new(16,7,16,7);
         }
         var swap=line.Put(E.Row(),1);
-        if(feed==Feed.Similar&&!Reviewing)swap.Put(DiscoveryButton("更换作品",ChooseSource,"shuffle",outline:true).Gap(right:6));
+        if(feed==Feed.Similar&&!Reviewing)swap.Put(DiscoveryButton("更换起点",ChooseSource,"shuffle",outline:true).Gap(right:6));
         if(Prior!=null)
         {
             var previous=swap.Put(DiscoveryButton(Reviewing?"返回当前队列":"上一队列",TogglePrevious,Reviewing?"forward":"back",selected:Reviewing));

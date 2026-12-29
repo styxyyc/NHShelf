@@ -26,7 +26,7 @@ internal partial class Shelf{
  bool replaceTrail;
  int fromReader;
  string exploreError="";
- static readonly string[] feedNames=["每日推荐","根据收藏","当前阅读"];
+ static readonly string[] feedNames=["今日推荐","根据收藏","相似作品"];
  int RecentSource()=>fromReader>0&&!LocalBooks.Independent(fromReader)?fromReader:db.Visits.FirstOrDefault(v=>v.Page>0&&!LocalBooks.Independent(v.Id))?.Id??db.Visits.FirstOrDefault(v=>!LocalBooks.Independent(v.Id))?.Id??0;
  void ReadManifestInfo(JsonElement data){
   if(shutting||!int.TryParse(data.GetProperty("id").ToString(),out int id)||id<=0||db.Retired.Contains(id))return;
@@ -248,13 +248,13 @@ internal partial class Shelf{
   if(Filling)Btn(tools,"停止补充",()=>{trail.Preliminary=false;StopExplore();db.SaveExplore(home);Note("");Render();}).ToolTip="保留当前推荐和浏览进度";
   if(!Reviewing&&trail!=null&&!trail.Done&&!refresh)Btn(tools,"换一批",NewTrail,false).ToolTip="保留已浏览记录，生成一组新作品";
   Btn(tools,"探索记录",()=>ExploreHistory());
-  Btn(tools,"推荐偏好",ExploreSettings);
+  Btn(tools,"推荐设置",ExploreSettings);
   var line=Add(filters,new WrapPanel{Margin=new Thickness(0,0,0,12)});
   foreach(Feed mode in Enum.GetValues<Feed>()){
    var b=Btn(line,feedNames[(int)mode],()=>SelectFeed(mode),feed==mode);
    b.Padding=new Thickness(18,8,18,8);
   }
-  if(feed==Feed.Similar&&!Reviewing)Btn(line,"更换作品",ChooseSource);
+  if(feed==Feed.Similar&&!Reviewing)Btn(line,"更换起点",ChooseSource);
   var history=Btn(line,Reviewing?"返回当前队列":"上一队列",TogglePrevious,Reviewing,Prior!=null&&!refresh);
   history.Margin=new Thickness(12,0,0,0);
   history.ToolTip=Reviewing?"回到本轮原来的位置":Prior==null?"换一批后，可回看上一轮":"回看上一次生成的推荐，保留本轮位置";
@@ -264,7 +264,7 @@ internal partial class Shelf{
    Empty("先选一本作为起点","从最近阅读中选择，也可以直接粘贴作品编号或链接。","选择作品",ChooseSource);return;
   }
   if(!Reviewing&&feed==Feed.Favorites&&db.Favorites.Count==0){
-   Empty("先打开我的收藏","根据收藏里的标签、作者和原作寻找新作品。也可以先看看每日推荐。","我的收藏",()=>Go(1));return;
+   Empty("先打开我的收藏","根据收藏里的标签、作者和原作寻找新作品。也可以先看看今日推荐。","我的收藏",()=>Go(1));return;
   }
   string blurb=feed switch{
    Feed.Daily=>Today.ToString("M 月 d 日")+"    ·    结合你的偏好，探索今天和本周的热门作品",
