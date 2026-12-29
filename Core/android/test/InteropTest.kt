@@ -20,6 +20,28 @@ class InteropTest {
         check(CorePage.crc(crc,"56789".toByteArray(),5)==0xcbf43926.toInt())
     }
 
+    @Test fun encryptedExchange() {
+        val input=File(app.cacheDir,"desktop.nhbackup")
+        org.junit.Assume.assumeTrue(input.exists())
+        val key=File(app.cacheDir,"interop.code").readText().trim()
+        fun read()=input.inputStream().buffered().use { Backup.openExchange(it,key) {}!! }
+        val exchange=ShelfExchange("account-77","android")
+        val books=listOf(Book("site-42","Sample",10),Book("site-43","Second",10))
+        val (changed,base)=exchange.receive(books,null,read())
+        val first=changed.single { it.id=="site-42" }
+        check(first.page==9 && first.notes.furthest==9 && !first.notes.favorite)
+        val reread=changed.map { if (it.id==first.id) it.visit(3,100) else it }
+        val packet=exchange.capture(reread,base)
+        val info=Backup.manifest(reread,"","{}",packet)
+        File(app.cacheDir,"NHShelf-${sha256(info)}.nhrecords").writeBytes(info)
+        File(app.cacheDir,"encrypted.zip").outputStream().use {
+            Backup.export(it,reread,key.replace('+','-').replace('/','_'),exchange=packet) { error("No copies") }
+        }
+        val corrupt=input.readBytes()
+        corrupt[corrupt.lastIndex]=(corrupt.last().toInt() xor 1).toByte()
+        check(runCatching { Backup.openExchange(corrupt.inputStream().buffered(),key) {} }.exceptionOrNull() is ReadingError)
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

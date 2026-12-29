@@ -34,11 +34,34 @@ internal object Backup {
     fun newCode(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(rng::nextBytes))
 
     private fun cipher(code: String, iv: ByteArray, mode: Int): Cipher {
-        val bytes = Base64.getUrlDecoder().decode(code.trim())
+        val bytes = Base64.getUrlDecoder().decode(code.trim().replace('+', '-').replace('/', '_'))
         require(bytes.size == 32)
         return Cipher.getInstance("AES/GCM/NoPadding").apply {
             init(mode, SecretKeySpec(bytes, "AES"), GCMParameterSpec(128,iv))
         }
+    }
+
+    // Windows and HarmonyOS use NHSF1 + SHA-256(key) + nonce + GCM ciphertext/tag.
+    fun openExchange(input:BufferedInputStream, code:String, check:()->Unit):String? {
+        input.mark(1)
+        val type=input.read()
+        input.reset()
+        if (type!='N'.code && type!='{'.code) return null
+        val bytes=ByteArrayOutputStream()
+        copyBounded(input,bytes,32L*ComicArchive.MIB) { check() }
+        if (type=='{'.code) {
+            if (code.isNotBlank()) problem("未加密的交换文件请留空恢复码")
+            return bytes.toString("UTF-8")
+        }
+        val data=bytes.toByteArray()
+        if (data.size<=65 || !data.copyOfRange(0,5).contentEquals("NHSF1".toByteArray())) problem(WRONG)
+        val clear=try {
+            val key=Base64.getDecoder().decode(code.trim())
+            require(MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(key),data.copyOfRange(5,37)))
+            cipher(code,data.copyOfRange(37,49),Cipher.DECRYPT_MODE).doFinal(data,49,data.size-49)
+        } catch (_:Exception) { problem("请检查恢复码和备份文件") }
+        val root=JSONObject(clear.decodeToString())
+        return if (root.has("library")) root.getString("exchange") else root.toString()
     }
 
     fun manifest(books: List<Book>, code: String, preferences: String = "{}", exchange:String? = null): ByteArray {

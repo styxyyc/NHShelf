@@ -192,6 +192,14 @@ internal static class ShelfFiles
                 return JsonNode.Parse(manifest)["exchange"] ?? throw new InvalidDataException("Missing exchange");
             }
             input.Position = 0;
+            if (path.EndsWith(".nhrecords",StringComparison.OrdinalIgnoreCase)) {
+                if (input.Length > 12 * 1024 * 1024) throw new InvalidDataException("Android manifest too large");
+                var digest = Convert.ToHexString(SHA256.HashData(input));
+                input.Position = 0;
+                if (!Path.GetFileName(path).Equals($"NHShelf-{digest}.nhrecords",StringComparison.OrdinalIgnoreCase)
+                    || input.ReadByte()!=0) throw new InvalidDataException("Invalid Android snapshot");
+                return JsonNode.Parse(input)["exchange"] ?? throw new InvalidDataException("Missing exchange");
+            }
             if (path.EndsWith(".nhbackup",StringComparison.OrdinalIgnoreCase)) {
                 if (input.Length > 32 * 1024 * 1024) throw new InvalidDataException("Backup too large");
                 return OpenPacket(input,false);
