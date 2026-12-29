@@ -17,14 +17,16 @@
 
 **[Latest release](https://github.com/styxyyc/NHShelf/releases/latest) · [Browse all releases](https://github.com/styxyyc/NHShelf/releases)**
 
-Platforms ship independently. Look for the newest stable release with the tag prefix below, then expand **Assets**. Example versions open release pages without downloading files. All apps use Simplified Chinese.
+Platforms ship independently. Look for the newest stable release with the tag prefix below, then expand **Assets**. Versions open release pages without downloading files. All apps use Simplified Chinese.
 
-| System | Tag prefix and example | Choose in Assets | Guide |
+| System | Tag and version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
+| **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
 | **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
-| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | APK without `compat` | [Guide](Android/README.md#english) |
-| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
+| **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | APK without `compat` | [Guide](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
+
+**[Rust Core Edition](docs/CORE.md)** · Four native clients share Rust archive checks, metadata and shelf exchange. Start with a full exchange. Pair with Windows on trusted LANs only. Android foreground sync is opt-in. Check the published IPA for available Apple features.
 
 Choose the Windows installer or extract the entire portable ZIP. Re-sign the IPA or sign the HAP before installation. HarmonyOS phone and tablet testing is pending.
 Windows packages are unsigned. Before installing or re-signing, verify the original file against the matching entry in the file ending in `SHA256SUMS.txt` on the same release page. Skip the Source code archives.
@@ -33,11 +35,11 @@ Windows packages are not code-signed. Check SHA-256 before installation.
 <details>
 <summary>Android 11–13 and compatibility builds</summary>
 
-| System | Tag prefix and example | Choose in Assets | Guide |
+| System | Tag and version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
 | **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [Guide](Android/README.md#english) |
 
-For Android 14+, use the standard APK above. Choose a compatibility build under 我的 → 检查更新 only to retain older features.
+For Android 14+, use the standard APK above. Older 1.3.13 compatibility builds cannot replace 1.4.0 in place.
 
 </details>
 

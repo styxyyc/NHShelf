@@ -17,14 +17,16 @@
 
 **[最新リリース](https://github.com/styxyyc/NHShelf/releases/latest) · [すべてのリリース](https://github.com/styxyyc/NHShelf/releases)**
 
-各 OS は個別に更新されます。タグの先頭を確認し、対象 OS の最新の安定版で **Assets** を開いてください。表のバージョン例からは配布ページが開きます。アプリは簡体字中国語、ガイドは英語です。
+各 OS は個別に更新されます。タグの先頭を確認し、対象 OS の最新の安定版で **Assets** を開いてください。表のバージョンからは配布ページが開きます。アプリは簡体字中国語、ガイドは英語です。
 
-| 対応 OS | タグの先頭と例 | Assets で選ぶファイル | ガイド |
+| 対応 OS | タグとバージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
+| **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
 | **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
-| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | `compat` のない APK | [ガイド](Android/README.md#english) |
-| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
+| **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
+
+**[Rust Core Edition](docs/CORE.md)** · 各 OS の操作性を保ちながら、Rust で書庫の検証、メタデータ処理、本棚の交換を共有します。初回は完全なデータを交換してください。Windows とのペアリングは信頼できる LAN 内に限ります。Android の同期は任意です。
 
 Windows は通常 EXE を選び、ポータブル版は ZIP をすべて展開します。IPA は再署名、HAP は署名が必要です。HarmonyOS のスマートフォンとタブレットは実機での再検証が必要です。
 Windows 版は未署名です。インストールや再署名の前に、同じリリースの `SHA256SUMS.txt` で終わるファイルで元の配布物を照合してください。Source code はインストール用ではありません。
@@ -33,11 +35,11 @@ Windows 配布版はコード署名されていません。インストール前
 <details>
 <summary>Android 11～13 と互換版</summary>
 
-| 対応 OS | タグの先頭と例 | Assets で選ぶファイル | ガイド |
+| 対応 OS | タグとバージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
 | **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [ガイド](Android/README.md#english) |
 
-Android 14 以降では通常、上の標準 APK を選びます。旧機能が必要な場合のみ「我的 → 检查更新」から互換版を選んでください。
+Android 14 以降では通常、上の標準 APK を選びます。1.3.13 の互換版は 1.4.0 に上書きできません。
 
 </details>
 

@@ -11,3 +11,5 @@
 **Public issues are visible to everyone.** Reproduce problems with synthetic samples in `Demo.cmd` on Windows or the offline demo library on iOS. Never share signing materials, device identifiers, recovery or sync codes, or backups. Keep profiles, snapshots, real titles, history, search terms, downloads, usernames, API keys, login data, QR codes, pairing codes, device credentials, LAN addresses and logs containing personal paths private. Leave Windows-protected key files on the original machine.
 
 If a problem might expose credentials, bypass pairing or put files at risk, use [GitHub private reporting](https://github.com/styxyyc/NHShelf/security/advisories/new). Include only the affected version, impact and minimal steps. If the form is unavailable, ask for a private contact channel in an issue without disclosing sensitive details. Revoke or rotate an exposed key at the issuing site before updating the local copy.
+
+局域网配对使用明文 HTTP。仅在可信网络启用，设备遗失后从电脑撤销授权。加密交换恢复码请与文件分开保存。Never include recovery codes, cookies or pairing tickets in reports.

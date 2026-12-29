@@ -55,7 +55,7 @@ public partial class Shell
             if (directory.JumpTo(Here.Section)) Here.Section="";
             else viewer.ScrollToVerticalOffset(Here.Offset);
         }, DispatcherPriority.ContextIdle);
-        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.6.2", 13, Muted).Gap(0, 3, 0, 3));
+        page.Put(Label(IsPreview ? "离线演示 · 使用本机示例数据" : "NHShelf    /    5.7.0", 13, Muted).Gap(0, 3, 0, 3));
 
         StackPanel Section(string title, string icon)
         {

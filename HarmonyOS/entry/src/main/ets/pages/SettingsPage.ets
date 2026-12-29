@@ -173,7 +173,7 @@ export struct SettingsPage {
       }.width(36).height(36).borderRadius(11).clip(true)
       Column({space: 3}) {
         Text('NHshelf').fontWeight(FontWeight.Medium).fontColor(INK).fontSize(15)
-        Text('HarmonyOS   ·   1.4.0 (10)').fontColor(MUTED).fontSize(12)
+        Text('HarmonyOS   ·   1.5.0 (11)').fontColor(MUTED).fontSize(12)
       }.alignItems(HorizontalAlign.Start)
     }.width('100%').justifyContent(FlexAlign.Center).margin({top:10,bottom:6})
   }
