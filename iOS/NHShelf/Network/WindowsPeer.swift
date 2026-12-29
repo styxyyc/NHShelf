@@ -69,9 +69,9 @@ struct WindowsPeer: Codable, Sendable {
 
     func logout() async throws { _ = try await post("logout", Data("{}".utf8)) }
 
-    struct Point: Codable, Sendable {
+    struct Point: Codable, Sendable, Equatable {
         var page, furthest: Int
-        let favorite, later: Bool
+        var favorite, later: Bool
     }
 
     struct Position: Sendable {
@@ -86,21 +86,27 @@ struct WindowsPeer: Codable, Sendable {
         // A zero point without a base requests the current state without edits.
         let query = Position(id: id, pages: card.pageCount, title: card.title, profile: profile, edition: edition,
                              value: Point(page: 0, furthest: 0, favorite: false, later: false))
-        return try await exchange(query, page: nil).0
+        guard let reply = try await exchange(query, initial: true, value: query.value) else { throw ShelfError.syncMismatch }
+        return reply.0
     }
 
     func submit(_ base: Position, page: Int) async throws -> (Position, Bool) {
         guard (1...base.pages).contains(page) else { throw ShelfError.invalidBook }
-        return try await exchange(base, page: page)
+        var next = base.value
+        next.page = page
+        next.furthest = max(page, next.furthest)
+        guard let reply = try await exchange(base, value: next) else { throw ShelfError.syncMismatch }
+        return reply
     }
 
-    private func exchange(_ position: Position, page: Int?) async throws -> (Position, Bool) {
+    // An omitted value requests changes since the acknowledged point.
+    func exchange(_ position: Position, initial: Bool = false, value next: Point?) async throws -> (Position, Bool)? {
         struct Edit: Encodable {
             let id: Int
             let edition: String
             let total: Int
             let base: Point?
-            let value: Point
+            let value: Point?
         }
         struct Request: Encodable {
             let op = "shelfSync"
@@ -114,17 +120,15 @@ struct WindowsPeer: Codable, Sendable {
             let conflict, same: Bool
         }
         struct Response: Decodable { let version: Int; let changes: [Change] }
-        var next = position.value
-        if let page {
-            next.page = page
-            next.furthest = max(page, next.furthest)
-        }
         let edit = Edit(id: position.id, edition: position.edition, total: position.pages,
-                        base: page == nil ? nil : position.value, value: next)
+                        base: initial ? nil : position.value, value: next)
         let body = try JSONEncoder().encode(Request(profile: position.profile, items: [edit]))
         let (data, _) = try await post("action", body)
         let response = try JSONDecoder().decode(Response.self, from: data)
-        guard response.version == 1, response.changes.count == 1, let change = response.changes.first,
+        guard response.version == 1 else { throw ShelfError.invalidResponse }
+        // Unknown works may also be omitted. Never acknowledge a write on an empty reply.
+        if response.changes.isEmpty && next == nil { return nil }
+        guard response.changes.count == 1, let change = response.changes.first,
               change.id == position.id, change.same else {
             throw ExchangeIssue("电脑书架缺少作品或版本不同，请核对后重试。")
         }
@@ -134,7 +138,7 @@ struct WindowsPeer: Codable, Sendable {
         }
         var result = position
         result.value = value
-        return (result, change.conflict || value.page != next.page && page != nil)
+        return (result, change.conflict || (!initial && next != nil && value.page != next?.page))
     }
 }
 #endif

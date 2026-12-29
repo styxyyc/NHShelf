@@ -457,6 +457,13 @@ final class ShelfStore {
     func persist() {
         guard active && !replacing else { return }
         readingSync.schedule(self)
+        #if os(iOS) && canImport(NHShelfRust)
+        if let target = windows.automatic, target.includeShelf == true, let point = target.point,
+           let entry = library[.site(target.id)],
+           entry.favorite != point.favorite || (entry.laterAt != nil) != point.later {
+            windows.schedule(self, book: entry.card.id)
+        }
+        #endif
         writeTask?.cancel()
         writeTask = Task {
             do {
