@@ -15,31 +15,33 @@
 
 ## 按系统下载
 
-各平台独立发布，点击版本号查看更新说明。应用界面均为简体中文。
+**[查看最新发布](https://github.com/styxyyc/NHShelf/releases/latest) · [按平台查找全部版本](https://github.com/styxyyc/NHShelf/releases)**
 
-| 系统 | 版本 | 下载 | 指南与校验 |
+各平台独立发版，最新发布只对应其中一个平台。按下表的标签前缀查找该平台最近的正式版，展开 **Assets** 选择附件。示例版本号打开对应发布页，不会直接下载。应用界面为简体中文。
+
+| 系统 | 标签与示例版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [安装版 EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [免安装 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [使用说明](docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [使用说明](iOS/Docs/GUIDE.zh-CN.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
-| **Android 14+** | [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | [APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13-SHA256SUMS.txt) |
-| **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [未签名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [使用说明](HarmonyOS/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
+| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
+| **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
+| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
 Windows 常规安装选 EXE，免安装选 ZIP 并完整解压。IPA 需要自行重签，HAP 需要签名后安装。鸿蒙手机和平板仍待真机复测。
-
+Windows 包未签名。安装或重签前，请在同一发布页下载文件名以 `SHA256SUMS.txt` 结尾的清单，核对原包。不要把 Source code 当作安装包。[安装与升级自查](COMPATIBILITY.md#安装与升级自查)
 Windows 发布包未做代码签名，安装前请核对 SHA-256。
 
 <details>
 <summary>Android 11–13 旧版与历史兼容包</summary>
 
-| 系统 | 版本 | 下载 | 指南与校验 |
+| 系统 | 标签与示例版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧版测试 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [使用说明](Android/README.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
+| **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [使用说明](Android/README.md) |
 
 Android 14 及以上通常安装上表的标准 APK。仅在需要保留旧版功能时，通过「我的 → 检查更新」选择历史兼容包。
 
 </details>
 
-[全部版本](https://github.com/styxyyc/NHShelf/releases) · [Windows 源码 ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)
+[首次贡献](CONTRIBUTING.md) · [新手任务](https://github.com/styxyyc/NHShelf/labels/good%20first%20issue)
 
 [![Windows 最新上架、iPad 横屏探索和 iPhone 作品详情](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 

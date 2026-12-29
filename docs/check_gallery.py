@@ -37,7 +37,7 @@ for page in pages:
             ids = [re.sub(r'[^\w -]', '', h.lower()).replace(' ', '-')
                    for h in re.findall(r'^#+ (.+)$', text, re.M)]
             assert anchor in ids or f'id="{anchor}"' in text, (page, url)
-        if target.suffix in {'.png', '.webp'}:
+        if target.suffix in {'.png', '.webp', '.jpg'}:
             images.add(target)
 
 html = (docs / 'gallery.html').read_text(encoding='utf-8')

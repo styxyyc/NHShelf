@@ -11,6 +11,18 @@
 | [Android](Android/README.md) | Android 14+ 选择标准 APK | 11–13 使用首页折叠区的旧测试包。历史兼容包用于保留旧功能 |
 | [HarmonyOS](HarmonyOS/README.md) | HarmonyOS 7 ARM64，签名后安装 HAP | 沿用原签名身份，手机与平板均待[真机复测](HarmonyOS/docs/RETEST.md) |
 
+## 安装与升级自查
+
+| 遇到的情况 | 建议操作 |
+| --- | --- |
+| 最新发布没有自己的系统 | 打开[全部版本](https://github.com/styxyyc/NHShelf/releases)，按[下载表](README.md#按系统下载)中的前缀寻找正式版。Windows 的标签以 v 加数字开头。 |
+| 摘要不一致 | 在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件路径"`，或在 Mac 终端运行 `shasum -a 256 "文件路径"`。对照同一版本、同一文件名的摘要。若不一致，停止安装并重新下载原包。 |
+| Windows 解压后无法启动 | 确认下载的是 Windows x64 便携包，完整解压后再启动。更新前先退出托盘程序。 |
+| Android 有多个 APK | Android 14+ 优先选择文件名不含 compat 的标准包。Android 11–13 请查看历史测试版。 |
+| IPA 或 HAP 无法覆盖旧版 | 保留旧应用，先备份并单独保存恢复码。核对系统要求、应用标识与签名身份，不要通过卸载清库来排查。 |
+
+仍有问题时，用演示库或自制样书[提交反馈](https://github.com/styxyyc/NHShelf/issues/new/choose)。不要上传个人书库、恢复码或签名材料。
+
 ## 阅读与书库
 
 以下依据各平台指南和测试记录整理。未列明表示当前资料不足以确认。不同平台的版本号独立递增。

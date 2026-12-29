@@ -10,8 +10,9 @@ labels: bug
 Keep credentials, accounts, real libraries, personal screenshots, logs, paths, addresses, QR codes and pairing details private. Never attach signing files, device identifiers, backups, recovery codes or sync codes.
 
 - NHShelf 平台、版本与构建号 / Platform, version and build
-- Windows 版本与显示缩放，或 iOS / iPadOS 版本 / Windows version and display scale, or iOS / iPadOS version
-- 用 Windows 的 Demo.cmd 或 iOS 演示书库能否复现 / Reproducible in Demo.cmd on Windows or the iOS demo library
+- 系统版本与设备类型，Windows 请附显示缩放 / OS version and device type, plus display scaling on Windows
+- 全新安装或从哪个版本升级，安装包类型 / Clean install or previous version, package type
+- 用演示库或自制样书能否复现，发生频率 / Reproduction rate with demo or synthetic books
 
 ### 操作步骤 / Steps
 

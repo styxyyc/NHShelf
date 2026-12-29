@@ -15,31 +15,33 @@
 
 ## Downloads by platform
 
-Each platform has its own version numbers. Select a version for release notes. All apps use Simplified Chinese.
+**[Latest release](https://github.com/styxyyc/NHShelf/releases/latest) · [Browse all releases](https://github.com/styxyyc/NHShelf/releases)**
 
-| System | Version | Download | Help & verification |
+Platforms ship independently. Look for the newest stable release with the tag prefix below, then expand **Assets**. Example versions open release pages without downloading files. All apps use Simplified Chinese.
+
+| System | Tag prefix and example | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [Setup EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [Guide](docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [Unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [Guide](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
-| **Android 14+** | [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | [APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13-SHA256SUMS.txt) |
-| **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [Unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [Guide](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
+| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
+| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | APK without `compat` | [Guide](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
 Choose the Windows installer or extract the entire portable ZIP. Re-sign the IPA or sign the HAP before installation. HarmonyOS phone and tablet testing is pending.
-
+Windows packages are unsigned. Before installing or re-signing, verify the original file against the matching entry in the file ending in `SHA256SUMS.txt` on the same release page. Skip the Source code archives.
 Windows packages are not code-signed. Check SHA-256 before installation.
 
 <details>
 <summary>Android 11–13 and compatibility builds</summary>
 
-| System | Version | Download | Help & verification |
+| System | Tag prefix and example | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [Older debug APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [Guide](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
+| **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [Guide](Android/README.md#english) |
 
 For Android 14+, use the standard APK above. Choose a compatibility build under 我的 → 检查更新 only to retain older features.
 
 </details>
 
-[All releases](https://github.com/styxyyc/NHShelf/releases) · [Windows source ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)
+[Contributing](CONTRIBUTING.md) · [Good first issues](https://github.com/styxyyc/NHShelf/labels/good%20first%20issue)
 
 [![New arrivals on Windows, Explore on iPad and book details on iPhone](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 

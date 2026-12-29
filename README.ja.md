@@ -15,31 +15,33 @@
 
 ## OS 別ダウンロード
 
-アプリの表示言語は簡体字中国語です。OS ごとにバージョンが異なります。ガイドは英語です。
+**[最新リリース](https://github.com/styxyyc/NHShelf/releases/latest) · [すべてのリリース](https://github.com/styxyyc/NHShelf/releases)**
 
-| 対応 OS | バージョン | ダウンロード | 操作方法・検証 |
+各 OS は個別に更新されます。タグの先頭を確認し、対象 OS の最新の安定版で **Assets** を開いてください。表のバージョン例からは配布ページが開きます。アプリは簡体字中国語、ガイドは英語です。
+
+| 対応 OS | タグの先頭と例 | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | [インストーラー EXE](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64-Setup.exe) · [ポータブル ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-LAN-Windows-x64.zip) | [ガイド](docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/SHA256SUMS.txt) |
-| **iOS / iPadOS 27+** | [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | [未署名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/NHshelf-1.5.0-6-unsigned.ipa) | [ガイド](iOS/Docs/GUIDE.en.md) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.5.0-6-r2/SHA256SUMS.txt) |
-| **Android 14+** | [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | [APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.3.13/NHShelf-Android-1.3.13-SHA256SUMS.txt) |
-| **HarmonyOS 7 ARM64** | [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | [未署名 HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/NHshelf-1.4.0-10-HarmonyOS-release-unsigned.hap) | [ガイド](HarmonyOS/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.4.0-10/SHA256SUMS.txt) |
+| **Windows x64** | `v` [5.6.2](https://github.com/styxyyc/NHShelf/releases/tag/v5.6.2) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
+| **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | `compat` のない APK | [ガイド](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
 Windows は通常 EXE を選び、ポータブル版は ZIP をすべて展開します。IPA は再署名、HAP は署名が必要です。HarmonyOS のスマートフォンとタブレットは実機での再検証が必要です。
-
+Windows 版は未署名です。インストールや再署名の前に、同じリリースの `SHA256SUMS.txt` で終わるファイルで元の配布物を照合してください。Source code はインストール用ではありません。
 Windows 配布版はコード署名されていません。インストール前に SHA-256 を確認してください。
 
 <details>
 <summary>Android 11～13 と互換版</summary>
 
-| 対応 OS | バージョン | ダウンロード | 操作方法・検証 |
+| 対応 OS | タグの先頭と例 | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | [旧テスト版 APK](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-debug.apk) | [ガイド](Android/README.md#english) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/android-v1.1.0/NHShelf-Android-1.1.0-SHA256SUMS.txt) |
+| **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [ガイド](Android/README.md#english) |
 
 Android 14 以降では通常、上の標準 APK を選びます。旧機能が必要な場合のみ「我的 → 检查更新」から互換版を選んでください。
 
 </details>
 
-[すべてのリリース](https://github.com/styxyyc/NHShelf/releases) · [Windows ソースコード ZIP](https://github.com/styxyyc/NHShelf/releases/download/v5.6.2/NHShelf-5.6.2-Source.zip)
+[貢献ガイド](CONTRIBUTING.md) · [初めての方向けの課題](https://github.com/styxyyc/NHShelf/labels/good%20first%20issue)
 
 [![Windows の新着一覧、iPad の探索画面、iPhone の作品詳細](docs/images/showcase-devices.png)](docs/images/showcase-devices.png)
 
