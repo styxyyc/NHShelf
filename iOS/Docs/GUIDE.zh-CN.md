@@ -1,4 +1,4 @@
-# NHshelf 1.6.0（7）使用说明
+# NHshelf 1.6.0使用说明
 
 [回到项目](../README.md) · [English](GUIDE.en.md) · [构建与测试](BUILD.zh-CN.md) · [发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)
 
@@ -17,7 +17,7 @@
 
 ### 已有 IPA
 
-1. 从 [iOS 1.6.0（7）发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)下载 `NHshelf-1.6.0-7-unsigned.ipa` 和同一发布下的校验文件。在 Mac 的下载目录运行以下命令，比较重签**之前**的 SHA-256。校验不一致时停止安装，重新获取原包。
+1. 从 [iOS 1.6.0发布页](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)下载 `NHshelf-1.6.0-7-unsigned.ipa` 和同一发布下的校验文件。在 Mac 的下载目录运行以下命令，比较重签**之前**的 SHA-256。校验不一致时停止安装，重新获取原包。
 
    ```sh
    shasum -a 256 NHshelf-1.6.0-7-unsigned.ipa

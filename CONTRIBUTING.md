@@ -26,7 +26,7 @@
 
 ## 更新发布信息
 
-各平台独立发版。三语首页的「最新发布」指向全仓库最新发布，各平台链接指向已核验的正式发布页。每次正式发布后更新对应平台链接和版本，勿将源码预告当作下载版本。若最低系统、标签前缀、附件命名或签名方式改变，请同步核对[中文](README.md)、[英文](README.en.md)、[日文](README.ja.md)和[平台对比](COMPATIBILITY.md)。保留历史兼容包入口，确认应用内更新仍能找到目标文件。
+各平台独立发版。按[版本规则](docs/release/versioning.md)维护 [versions.json](versions.json)，提交前运行 `node scripts/check-versions.mjs`。三语首页的「最新发布」指向全仓库最新发布，各平台链接指向已核验的正式发布页。每次正式发布后更新对应平台链接和版本，勿将源码预告当作下载版本。若最低系统、标签前缀、附件命名或签名方式改变，请同步核对[中文](README.md)、[英文](README.en.md)、[日文](README.ja.md)和[平台对比](COMPATIBILITY.md)。保留历史兼容包入口，确认应用内更新仍能找到目标文件。
 
 在装有 Pillow 的环境运行 `python3 docs/check_gallery.py`，并逐项检查三语首页的发布页、附件和对应校验清单。
 

@@ -17,14 +17,14 @@
 
 **[Latest release](https://github.com/styxyyc/NHShelf/releases/latest) · [Browse all releases](https://github.com/styxyyc/NHShelf/releases)**
 
-Platforms ship independently. Look for the newest stable release with the tag prefix below, then expand **Assets**. Versions open release pages without downloading files. All apps use Simplified Chinese.
+Platforms ship independently. Select a version to open its release page and choose a file under **Assets**. All apps use Simplified Chinese. [Compatibility matrix](COMPATIBILITY.md) · [JSON](versions.json)
 
-| System | Tag and version | Choose in Assets | Guide |
+| System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
-| **iOS / iPadOS 27+** | `ios-v` [1.6.0 (7)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
-| **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | APK without `compat` | [Guide](Android/README.md#english) |
-| **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
+| **Windows x64** | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
+| **Android 14+** | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | APK without `compat` | [Guide](Android/README.md#english) |
+| **HarmonyOS 7 ARM64** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
 **[Rust Core Edition](docs/CORE.md)** · Four native clients share Rust archive checks, metadata and shelf exchange. Start with a full exchange. Pair with Windows on trusted LANs only. Android foreground sync is opt-in. Check the published IPA for available Apple features.
 
@@ -35,9 +35,9 @@ Windows packages are not code-signed. Check SHA-256 before installation.
 <details>
 <summary>Android 11–13 and compatibility builds</summary>
 
-| System | Tag and version | Choose in Assets | Guide |
+| System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Android 11–13** | `android-v` [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [Guide](Android/README.md#english) |
+| **Android 11–13** | [1.1.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0) | `debug.apk` | [Guide](Android/README.md#english) |
 
 For Android 14+, use the standard APK above. Older 1.3.13 compatibility builds cannot replace 1.4.0 in place.
 

@@ -8,7 +8,7 @@
 > **18+ · Adults only.** Online mode may display adult material. Do not view, download, install or use this software if you are under 18 or below a higher local age requirement.
 
 > [!IMPORTANT]
-> **Requires iOS 27.0 or later, or iPadOS 27.0 or later.** This is **version 1.6.0, build 7**. The app interface is in Simplified Chinese. The English guide includes the labels you will see on screen.
+> **Requires iOS 27.0 or later, or iPadOS 27.0 or later.** This is **version 1.6.0**. The app interface is in Simplified Chinese. The English guide includes the labels you will see on screen.
 >
 > **The IPA is unsigned. You must re-sign it yourself before sideloading.** It cannot be installed as downloaded. [Download unsigned IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.6.0-7/NHshelf-1.6.0-7-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.6.0-7/SHA256SUMS.txt). Read the [installation and upgrade steps](Docs/GUIDE.en.md#install-or-upgrade) first. Back up your library and store the recovery code separately before updating.
 

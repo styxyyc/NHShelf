@@ -14,7 +14,7 @@
 
 ## 设备与安装
 
-版本 **1.5.0 Build 11** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
+版本 **1.5.0** 使用 ArkTS、ArkUI 和 Stage 模型。手机和平板共用一个 ARM64 Release HAP，包名为 `com.nhshelf.reader`。
 
 面向 HarmonyOS 7 手机和平板。已完成 SDK 布局预览，待签名后真机复测。
 
@@ -67,7 +67,7 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 
 [All platforms](../README.en.md) · [Download the unsigned HAP](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/NHshelf-1.5.0-11-HarmonyOS-release-unsigned.hap) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/harmonyos-v1.5.0-11/SHA256SUMS.txt) · [Screenshots](docs/PREVIEWS.md)
 
-NHshelf 1.5.0 (11) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
+NHshelf 1.5.0 is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 
 Import a CBZ or image ZIP with the plus button under 书架 → 本机. Tap a card to see details or the book icon to resume. Page previews preserve your place until you choose 从此页开始阅读. Completed downloads and imports work offline. Cross-language translation needs a separate local model. The release contains no demo books or GGUF weights.
 

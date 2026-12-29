@@ -101,3 +101,4 @@ AGENTS.md
 *.xcarchive/
 !Core/samples/exchange/*.json
 !Core/samples/*.cbz
+!/versions.json

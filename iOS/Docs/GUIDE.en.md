@@ -1,4 +1,4 @@
-# NHshelf 1.6.0 (build 7) · User guide
+# NHshelf 1.6.0 · User guide
 
 [Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7)
 
@@ -17,7 +17,7 @@ Install the update over the current app with the same effective bundle identifie
 
 ### If you have the IPA
 
-1. Open the [iOS 1.6.0 (7) release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7). Download `NHshelf-1.6.0-7-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
+1. Open the [iOS 1.6.0 release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7). Download `NHshelf-1.6.0-7-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
 
    ```sh
    shasum -a 256 NHshelf-1.6.0-7-unsigned.ipa

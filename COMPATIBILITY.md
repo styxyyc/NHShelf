@@ -2,6 +2,19 @@
 
 [按系统下载](README.md#按系统下载) · [数据与隐私](PRIVACY.md) · [全部版本](https://github.com/styxyyc/NHShelf/releases)
 
+## 正式版兼容矩阵
+
+[机器可读 JSON](versions.json) · [发版规则](docs/release/versioning.md)
+
+| 客户端 | 正式版 | 系统或架构 | Rust Core | ABI | 书架交换 |
+| --- | --- | --- | --- | --- | --- |
+| Windows | [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | Windows x64 | 0.1.0 | 1 | 1 |
+| Android | [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | Android 14+ | 0.1.0 | 1 | 1 |
+| iOS / iPadOS | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | iOS / iPadOS 27+ | 0.1.0 | 1 | 1 |
+| HarmonyOS | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | HarmonyOS 7 arm64 | 0.1.0 | 1 | 1 |
+
+以上为正式标签对应的源码接口。相同书架协议允许交换约定字段，仍需账号和作品版本匹配。各端完整备份、局域网功能和签名要求独立，未进行全部设备组合的实机互测。Android 11–13 的历史测试包不计入当前正式版。
+
 ## 选择安装包
 
 | 平台 | 常规安装 | 更新前注意 |

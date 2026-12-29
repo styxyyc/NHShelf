@@ -1,0 +1,33 @@
+name: Release matrix
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &files
+      - versions.json
+      - README*.md
+      - COMPATIBILITY.md
+      - docs/release/versioning.md
+      - scripts/check-versions.mjs
+      - .github/workflows/versions.yml
+  pull_request:
+    paths: *files
+permissions:
+  contents: read
+concurrency:
+  group: versions-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/check-versions.mjs --github
+        env:
+          GH_TOKEN: ${{ github.token }}

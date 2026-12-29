@@ -2,7 +2,7 @@
 
 ## Rust Core Edition · ABI 1 · 18+
 
-Windows 5.7.0、Android 1.4.0 与 HarmonyOS 1.5.0 (11) 共用归档校验、漫画信息和书架交换能力。Windows 增加配对后的进度冲突处理，Android 增加可选前台同步与归档复用，鸿蒙保留交换扩展。Apple 1.6.0 (7) 源码支持选定作品进度及可选收藏和待读同步，需在 Mac 单独归档。首次交换或增量不全请使用完整包。
+Windows 5.7.0、Android 1.4.0 与 HarmonyOS 1.5.0 共用归档校验、漫画信息和书架交换能力。Windows 增加配对后的进度冲突处理，Android 增加可选前台同步与归档复用，鸿蒙保留交换扩展。Apple 1.6.0 源码支持选定作品进度及可选收藏和待读同步，需在 Mac 单独归档。首次交换或增量不全请使用完整包。
 
 Native readers retain platform-specific controls. Use trusted LANs only. Unsigned HAP and IPA files need signing.
 
