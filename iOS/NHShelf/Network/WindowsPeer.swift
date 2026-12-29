@@ -69,31 +69,72 @@ struct WindowsPeer: Codable, Sendable {
 
     func logout() async throws { _ = try await post("logout", Data("{}".utf8)) }
 
-    struct Position: Decodable, Sendable {
-        let id, pages, page: Int
-        let title: String
+    struct Point: Codable, Sendable {
+        var page, furthest: Int
+        let favorite, later: Bool
     }
 
-    func read(id: Int, total: Int) async throws -> Position {
-        struct Response: Decodable { let item: Position; let local: Bool }
-        let body = try JSONSerialization.data(withJSONObject: ["op":"read", "source":"online", "id":id])
-        let (data, _) = try await post("action", body)
-        let result = try JSONDecoder().decode(Response.self, from: data)
-        guard !result.local, result.item.id == id, result.item.pages == total, (0...total).contains(result.item.page)
-        else { throw ExchangeIssue("电脑使用本地副本或作品版本不符，未同步。") }
-        return result.item
+    struct Position: Sendable {
+        let id, pages: Int
+        let title, profile, edition: String
+        var value: Point
+        var page: Int { value.page }
+    }
+
+    func read(_ card: Card, profile: String) async throws -> Position {
+        guard let id = card.id.remote, let edition = PublicShelf.edition(card) else { throw ShelfError.invalidBook }
+        // A zero point without a base requests the current state without edits.
+        let query = Position(id: id, pages: card.pageCount, title: card.title, profile: profile, edition: edition,
+                             value: Point(page: 0, furthest: 0, favorite: false, later: false))
+        return try await exchange(query, page: nil).0
     }
 
     func submit(_ base: Position, page: Int) async throws -> (Position, Bool) {
-        struct Response: Decodable { let ok: Bool; let conflict: Bool?; let page: Int }
         guard (1...base.pages).contains(page) else { throw ShelfError.invalidBook }
-        let body = try JSONSerialization.data(withJSONObject: ["op":"progress", "id":base.id, "page":page,
-                                                               "basePage":base.page, "source":"online"])
+        return try await exchange(base, page: page)
+    }
+
+    private func exchange(_ position: Position, page: Int?) async throws -> (Position, Bool) {
+        struct Edit: Encodable {
+            let id: Int
+            let edition: String
+            let total: Int
+            let base: Point?
+            let value: Point
+        }
+        struct Request: Encodable {
+            let op = "shelfSync"
+            let version = 1
+            let profile: String
+            let items: [Edit]
+        }
+        struct Change: Decodable {
+            let id: Int
+            let value: Point
+            let conflict, same: Bool
+        }
+        struct Response: Decodable { let version: Int; let changes: [Change] }
+        var next = position.value
+        if let page {
+            next.page = page
+            next.furthest = max(page, next.furthest)
+        }
+        let edit = Edit(id: position.id, edition: position.edition, total: position.pages,
+                        base: page == nil ? nil : position.value, value: next)
+        let body = try JSONEncoder().encode(Request(profile: position.profile, items: [edit]))
         let (data, _) = try await post("action", body)
         let response = try JSONDecoder().decode(Response.self, from: data)
-        if response.conflict == true { return (try await read(id: base.id, total: base.pages), true) }
-        guard response.ok, response.page == page else { throw ShelfError.invalidResponse }
-        return (Position(id: base.id, pages: base.pages, page: page, title: base.title), false)
+        guard response.version == 1, response.changes.count == 1, let change = response.changes.first,
+              change.id == position.id, change.same else {
+            throw ExchangeIssue("电脑书架缺少作品或版本不同，请核对后重试。")
+        }
+        let value = change.value
+        guard value.page >= 0, value.page <= value.furthest, value.furthest <= position.pages else {
+            throw ShelfError.invalidResponse
+        }
+        var result = position
+        result.value = value
+        return (result, change.conflict || value.page != next.page && page != nil)
     }
 }
 #endif

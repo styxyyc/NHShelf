@@ -2,6 +2,36 @@
 
 第二轮基于 core-unification 9112e5319d7834ff6a987ecc69a26d235a0d90d9。第一轮基于 939eed5831620065bf5d5d1e10756f7b459ec523，独立分支 core-ios。原 Mac 工程与同步副本留在原处。开始前逐文件比对，受跟踪的 Apple 工程、源码、脚本和测试与本机工作版本一致，文档存在差异。未改公共 Rust、main、数据库或 UI。
 
+## 第三轮 · 手动交换与 Windows 进度
+
+公共基线 afd6156688bd23b593595a49a16fad1cb49237a4 经 ff78d77 正常合并，随后 e4c922a 合入 0a204cec61be0ed4f14ad77290121cfbf7eb5aaf。Core/src、头文件和依赖未变，复用 ABI 1。e0062e1 为 PNG 布局探测和性能检查，43ab2d6 为文件入口和交换基线。功能需先按下方构建步骤启用 Rust，演示书库不显示真实交换入口。
+
+### 使用与验证
+
+- 我的 → 书库与账号 → 备份与恢复 → 公共书架交换。原生文件选择器导入，先查看 v1、账号、收藏增删、待读和阅读变化、未匹配作品与版本数。确认才应用。仅修改本机对应的已知站点作品，不发送站点收藏请求。Apple 原生备份仍走原入口。
+- 按 Profile.key 使用 guest 或 account-数字。随机设备别名与 PublicShelf-v1.json 位于各自 Application Support 书库目录。完整基线仅在导出成功或确认合并并保存后更新，保留最远页、删除记录和扩展字段。取消、解析失败或错账号不推进。第一次先做完整交换，之后增量相对该账号上次成功交换，不是每个接收设备独立的游标。多设备缺少共同基线时使用完整文件。原生快照与基线分别原子写入，不具备跨文件断电事务。
+- 默认加密。NHSF1、SHA-256(key)、12 字节 nonce、AES-256-GCM 密文和 16 字节 tag，复用系统 CryptoKit。恢复码只在内存中使用，主动复制限定本机两分钟。仅公共投影参与导出，切勿把原生完整备份交给其他客户端。支持 JSON、NHSF1、Android 首项 shelf.dat 的 ZIP 及校验原文件名的 .nhrecords。Android 使用独立清单版本字节，支持 URL-safe 恢复码。原始 ZIP 接口有 21000 条目上限，超出时请从来源端单独导出公共包。
+- [Apple 同账号样本](../iOS/Tests/AppleShelf-account-77-v1.json) 用 account-77、site-42、pages-10，从 7 回读至 3。已分别与 Windows、Android 样本合并。旧 fixture 样本保留。正式作品有媒体编号时仍使用 media-编号-pages-页数，不跨版本套用进度。
+- Mac .NET 8 直接编译 App/Core/ShelfFiles.cs 生成加密包，iOS 模拟器解包及反向导出，.NET 再次解包后与 merged-v1.json 内容一致。使用临时随机测试密钥。模拟器验证预览、确认、本地快照、基线重开、重复导入、空增量、版本拒绝、密钥错误、篡改和 Android 清单。未接触正式书库。
+
+### 局域网
+
+我的 → 书库与账号 → 设备间同步 → Windows 阅读进度。输入私网 IPv4 和端口、一次性码。配对只使用 /api/pair，读取及写入使用 /api/action 的 shelfSync v1，解除使用 /api/logout。拒绝重定向、禁用共享 Cookie 和缓存，按账号将授权写入仅本机解锁可读的钥匙串。系统只允许本地网络例外。Windows 使用 HTTP，须在可信局域网操作。解除时电脑离线需另在电脑撤销授权。
+
+c3b12ce 初版在 Mac 上使用仓库原版 MobileHost.cs、Pairing.cs、WebAssets.cs 和公共 nh_progress，测试后端只含虚构作品。iOS 模拟器通过回环 URLSession 实测配对、钥匙串重连、read/progress 读写与冲突、登出和删除凭据。
+
+合入新版 Windows 后改用 shelfSync，复用文件交换的 profile 和 edition。单本读取发送无 base 的零值，不改收藏与待读。写回携带电脑上一次返回的完整基线，只调整当前页和最远页，冲突返回的当前值供手动确认。缺少记录、版本不同或服务拒绝时停止，不降级至无账号校验的旧接口。双方均只有页数时无法识别同页数不同版本。未交换整库、局域网收藏或待读，跨端完整记录请用文件。
+
+自动同步默认关闭，需明确确认方向，只跟踪一部作品和版本。应用前台、打开、保存和退出合并短时间内的触发。两端均变需手动确认，不强制移动正在阅读的页面。新版用独立 HTTP 样本检查 4→8、旧基线写 5 被拒绝、回读至 2 保留最远 8 和收藏、媒体版本拒绝、自动上报至 7、隐私暂停与解除。仍需 Windows 实机确认新版正式数据库写入、账号切换拒绝及长期信任，未测试真实 Wi-Fi 与后台挂起。
+
+新增表单用 UIHostingController 在 390×844 和 820×1180 尺寸加载。未在真实 iPad 或系统文件选择器中完成手动点击回归。测试资源只放在 .build 下，未提交凭据和大型测试文件。WindowsPeerTests 的本地联调测试需在 .build/peer-check/live 或 auto 下临时准备 ticket（port、code），没有测试主机时自动跳过。加密互读测试同样仅使用临时 .NET 生成的 .build/packet-check 测试包。
+
+### 大文件实测
+
+iPhone 17 Pro Max 模拟器，Debug，临时目录 .build/reader-trial。large.cbz 为 144 页 531644614 字节，工程 Tide-1 至 3 的 1024×1536 PNG 循环，Deflate 级别 1。formats.cbz 用系统 sips 转出的 HEIC、同一 HEIF 容器的 .heif 别名和 TIFF，三页均实际解码。通过单文件挂载、协调访问、MountedBooks.open、PageWarmup、ImagePipeline 和 UIImageView。修复短 PNG 数据交给 ImageIO 时 144 次 read error，改为无 EXIF 标记时按 IHDR 读取布局尺寸，完整图像继续由系统解码。复测 144 页尺寸正确，零 PNG 读取错误。
+
+索引和打开 180.55 ms，首图请求到提交显示 55.92 ms。第 2 至 96 页每次提交后等待 80 ms，P50/P95 为 0.29/2.34 ms。最后 48 页没有人为等待，23.41/45.49 ms。预加载距离 2，读前缓存命中 97/144。进程 RSS 每 20 ms 采样，起始 401、峰值 434、末页 246、停止预加载和移除视图后 223、停止管线后 231 MiB。RSS 含测试宿主和准备阶段内存，不能解释成单书独占或设备内存上限。测量为程序驱动的显示提交，非手势帧率或真实返回导航。逐页协调访问仍在每次独立读取时打开并关闭文件，未跨授权范围长期持有句柄。
+
 ## 构建
 
 Apple Silicon，Xcode 27.3，iOS 27.0 起。先安装 Rust stable，仓库根目录执行

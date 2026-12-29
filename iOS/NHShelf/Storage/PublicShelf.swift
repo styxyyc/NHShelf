@@ -32,7 +32,7 @@ struct PublicShelf: Sendable {
         return result
     }
 
-    private func edition(_ card: Card) -> String? {
+    static func edition(_ card: Card) -> String? {
         guard (1...20_000).contains(card.pageCount) else { return nil }
         var media = card.mediaID
         if media == nil, case .remote(let path, _) = card.cover {
@@ -55,7 +55,7 @@ struct PublicShelf: Sendable {
         for row in try index(data).values {
             guard let key = row["work"] as? String else { continue }
             guard let card = library.entries[key]?.card, card.id.remote != nil else { missing.insert(key); continue }
-            if row["field"] as? String == "reading", row["edition"] as? String != edition(card) { unmatched += 1 }
+            if row["field"] as? String == "reading", row["edition"] as? String != Self.edition(card) { unmatched += 1 }
         }
         return "未匹配作品 \(missing.count) · 版本不符 \(unmatched)"
     }
@@ -94,7 +94,7 @@ struct PublicShelf: Sendable {
             }
             set("favorite", "work", entry.favorite ? true : nil)
             set("later", "work", entry.laterAt == nil ? nil : true)
-            guard let version = edition(card) else { continue }
+            guard let version = Self.edition(card) else { continue }
             if entry.page == 0 {
                 set("reading", version, nil)
             } else {
@@ -124,7 +124,7 @@ struct PublicShelf: Sendable {
             if let later = rows["\(work)/work/later"], (entry.laterAt != nil) != (later["value"] is Bool) {
                 library[card.id]?.laterAt = entry.laterAt == nil ? now : nil
             }
-            guard let version = edition(card), let row = rows["\(work)/\(version)/reading"] else { continue }
+            guard let version = Self.edition(card), let row = rows["\(work)/\(version)/reading"] else { continue }
             if row["value"] is NSNull {
                 if entry.page != 0 { library[card.id]?.resetReading(clearHistory: false, now: now) }
                 continue

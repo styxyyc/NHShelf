@@ -83,7 +83,10 @@ final class WindowsPeerTests: XCTestCase {
         defer { try? key.removeWindowsPeer() }
         try key.write(JSONEncoder().encode(authorized))
         let peer = try JSONDecoder().decode(WindowsPeer.self, from: XCTUnwrap(key.read()))
-        let base = try await peer.read(id: 42, total: 10)
+        let card = Card(id: .site(42), title: "Synthetic", cover: .bundled(0), pageCount: 10)
+        let base = try await peer.read(card, profile: "account-77")
+        XCTAssertTrue(base.value.favorite)
+        XCTAssertEqual(base.value.furthest, 6)
         XCTAssertEqual(base.page, 4)
         let first = try await peer.submit(base, page: 8)
         XCTAssertEqual(first.0.page, 8)
@@ -92,6 +95,14 @@ final class WindowsPeerTests: XCTestCase {
         XCTAssertEqual(stale.0.page, 8)
         let reread = try await peer.submit(stale.0, page: 2)
         XCTAssertEqual(reread.0.page, 2)
+        XCTAssertEqual(reread.0.value.furthest, 8)
+        XCTAssertTrue(reread.0.value.favorite)
+        var changed = card
+        changed.mediaID = "888"
+        do {
+            _ = try await peer.read(changed, profile: "account-77")
+            XCTFail("Accepted another edition")
+        } catch is ExchangeIssue {}
         try await peer.logout()
         try key.removeWindowsPeer()
         XCTAssertNil(try key.read())
