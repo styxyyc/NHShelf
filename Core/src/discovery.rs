@@ -275,14 +275,58 @@ fn select(mut p: Page) -> Vec<[usize; 2]> {
     kept
 }
 #[derive(Deserialize)]
+struct Window {
+    first: usize,
+    last: usize,
+    total: usize,
+    #[serde(default)]
+    reverse: bool,
+    #[serde(default)]
+    explore: bool,
+    #[serde(default)]
+    requested: HashSet<usize>,
+}
+
+fn plan(w: Window) -> Option<serde_json::Value> {
+    if w.first > w.last || w.last >= w.total {
+        return None;
+    }
+    let visible = w.last - w.first + 1;
+    let ahead = if w.explore {
+        4
+    } else {
+        (visible + visible / 2).clamp(6, 24)
+    };
+    let edge = if w.explore {
+        (w.total / 2).clamp(3, 5)
+    } else {
+        ahead.max(10).min(w.total.saturating_mul(2) / 3)
+    };
+    let remaining = if w.reverse {
+        w.first
+    } else {
+        w.total - 1 - w.last
+    };
+    let indices: Vec<_> = (1..=ahead.min(remaining))
+        .map(|i| if w.reverse { w.first - i } else { w.last + i })
+        .filter(|i| !w.requested.contains(i))
+        .collect();
+    Some(
+        serde_json::json!({"indices":indices,"more":remaining<=edge && (!w.explore || !w.reverse)}),
+    )
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 enum Request {
     Score(Batch),
     Page(Page),
+    Prefetch(Window),
 }
 fn calculate(bytes: &[u8]) -> Option<String> {
     match serde_json::from_slice(bytes).ok()? {
         Request::Score(batch) => serde_json::to_string(&batch.scores()?).ok(),
+        Request::Prefetch(w) => Some(plan(w)?.to_string()),
         Request::Page(page) => serde_json::to_string(&select(page)).ok(),
     }
 }
@@ -296,6 +340,23 @@ pub unsafe extern "C" fn nh_discovery(data: *const u8, len: usize) -> *mut c_cha
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn prefetch_window() {
+        let query = |s: &str| {
+            serde_json::from_str::<serde_json::Value>(&calculate(s.as_bytes()).unwrap()).unwrap()
+        };
+        let forward = query(r#"{"op":"prefetch","first":8,"last":15,"total":24,"requested":[17]}"#);
+        assert_eq!(
+            forward["indices"],
+            serde_json::json!([16, 18, 19, 20, 21, 22, 23])
+        );
+        assert_eq!(forward["more"], true);
+        let reverse = query(r#"{"op":"prefetch","first":3,"last":8,"total":24,"reverse":true}"#);
+        assert_eq!(reverse["indices"], serde_json::json!([2, 1, 0]));
+        let deck = query(r#"{"op":"prefetch","first":5,"last":5,"total":12,"explore":true}"#);
+        assert_eq!(deck["indices"], serde_json::json!([6, 7, 8, 9]));
+        assert_eq!(deck["more"], false);
+    }
     #[test]
     fn discovery_feedback_and_ranks() {
         let result = calculate(include_bytes!("../samples/discovery.json")).unwrap();
