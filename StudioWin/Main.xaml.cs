@@ -187,6 +187,12 @@ public sealed partial class Main : Window
     }
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
     {
+        // A distant jump can leave a focused recycled row as the repeater anchor.
+        if(Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && Books.TryGetElement(0)==null){
+            Scroll.Focus(FocusState.Programmatic);
+            Books.ItemsSource=null;
+            Books.ItemsSource=results;
+        }
         Prefetch(Scroll.VerticalOffset<prior);
         prior=Scroll.VerticalOffset;
     }

@@ -104,7 +104,7 @@ public sealed partial class Main
         Root.RequestedTheme=ElementTheme.Light;
         Nav.IsPaneOpen=false;
         await Shot("06-compact");
-        Language.SelectedIndex=3;
+        Language.SelectedIndex=2;
         Move("搜索结果","星野");
         await Task.Delay(350);
         var match=results.First();
@@ -115,7 +115,7 @@ public sealed partial class Main
         Back();
         Refresh();
         await Task.Delay(300);
-        Log(results.All(b=>b.Language=="en" && Matches(b,"星野")) && saved!=match.Favorite && queue.Count(b=>b==match)==1 && query=="星野"?"filterFavoriteQueueOK":"failed");
+        Log(results.All(b=>b.Language=="ja" && Matches(b,"星野")) && saved!=match.Favorite && queue.Count(b=>b==match)==1 && query=="星野"?"filterFavoriteQueueOK":"failed");
         AppWindow.Resize(new((int)(850*dpi),(int)(720*dpi)));
         await Task.Delay(650);
         Log("resized");
