@@ -16,4 +16,7 @@
 <Content Include="../Core/target/release/nhshelf_core.dll" Link="nhshelf_core.dll" CopyToOutputDirectory="PreserveNewest"/>
 <Content Include="../Android/app/src/main/res/drawable-nodpi/flag_*.png" Link="Flags/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
 </ItemGroup>
+<Target Name="CopyWinUIResources" AfterTargets="Publish">
+  <Copy SourceFiles="$(TargetDir)Main.xbf;$(TargetDir)App.xbf;$(TargetDir)NHShelf.pri" DestinationFolder="$(PublishDir)" />
+</Target>
 </Project>
