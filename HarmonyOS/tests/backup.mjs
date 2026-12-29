@@ -95,34 +95,34 @@ const root='/data/files/library/guest',dest='/data/export'
 seed(root+'/books/'+b.id+'/book.cbz',small);seed(root+'/books/94/book.cbz',hundred);seed(dest)
 const t=Object.assign(new BackupTarget(),{root,owner:'guest',uri:'file://docs'+dest,folder:true,offline:true})
 const store=new LibraryStore();store.initialize('/data/fresh','/data/cache')
-const saved=saveBackup(t,JSON.stringify(s),code)
+const saved=await saveBackup(t,JSON.stringify(s),code)
 const src=Object.assign(new BackupTarget(),t,{uri:t.uri+'/'+saved.name,root:store.root})
 const dir=dest+'/'+saved.name,rawLocal=dir+'/导入作品/'+archiveName(b)
 const json=()=>JSON.stringify(store.shelf),check=()=>inspectBackup(src,json(),code)
-await test('完整文件夹和独立索引，3 页与 100 页原件不变，拒绝覆盖非空目标',()=>{
- a.equal(saved.copies,2);a.equal(check().copies,2);a.deepEqual(nodes.get(rawLocal).bytes,small)
+await test('完整文件夹和独立索引，3 页与 100 页原件不变，拒绝覆盖非空目标',async()=>{
+ a.equal(saved.copies,2);a.equal((await check()).copies,2);a.deepEqual(nodes.get(rawLocal).bytes,small)
  a.deepEqual(nodes.get(dir+'/离线作品/site-94.cbz').bytes,hundred)
  const target={...src,folder:false,uri:src.uri+'/用户数据.nhbackup'}
- const report=inspectBackup(target,json(),code);a.equal(report.missing,1);a.equal(report.copies,0)
- a.throws(()=>saveBackup(target,JSON.stringify(s),code));a.equal(check().count,2)
+ const report=await inspectBackup(target,json(),code);a.equal(report.missing,1);a.equal(report.copies,0)
+ await a.rejects(()=>saveBackup(target,JSON.stringify(s),code));a.equal((await check()).count,2)
 })
 await test('检查后源变化、损坏、目录链接、取消均不会修改书库和原件',async()=>{
- const before=json(),audit=check(),node=nodes.get(rawLocal)
+ const before=json(),audit=await check(),node=nodes.get(rawLocal)
  node.bytes[0]^=1;await a.rejects(restoreBackup(src,json(),code,audit,true));node.bytes[0]^=1
- node.link=true;a.throws(check);node.link=false
+ node.link=true;await a.rejects(check);node.link=false
  cancelTasks(true);await a.rejects(restoreBackup(src,json(),code,audit,true));cancelTasks(false)
  a.equal(json(),before);a.deepEqual(nodes.get(rawLocal).bytes,small)
  a.equal(Array.from(nodes.keys()).some(k=>k.startsWith(store.root+'/books/.restore-')),false)
 })
 await test('提交失败回滚、重复恢复、两本离线重启与页码保持',async()=>{
- const audit=check(),before=json()
+ const audit=await check(),before=json()
  const first=await restoreBackup(src,json(),code,audit,true)
  const save=store.save;store.save=()=>{throw Error('模拟空间不足')}
  a.throws(()=>commitRestore(store,store.shelf,audit,first))
  a.equal(json(),before);a.equal(fileIo.accessSync(store.root+'/books/94'),false);store.save=save
  const result=await restoreBackup(src,json(),code,audit,true)
  commitRestore(store,store.shelf,audit,result)
- a.equal(check().copies,0)
+ a.equal((await check()).copies,0)
  const boot=new LibraryStore();boot.initialize('/data/fresh','/data/cache')
  a.equal(boot.index(boot.shelf.titles[b.id]).length,3);a.equal(boot.index(boot.shelf.titles[94]).length,100)
  a.equal(boot.shelf.records[94].page,68);a.equal(boot.shelf.titles[b.id].missing,false)
