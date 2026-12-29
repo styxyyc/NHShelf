@@ -25,13 +25,15 @@ internal class LanSync(private val model:ShelfModel) {
         status=text
         prefs.edit().putString("lanStatus",text).apply()
     }
-    private fun run(action:suspend ()->String) {
+    private var automatic:Job?=null
+    private fun run(autoRequest:Boolean=false,action:suspend ()->String) {
         if (busy) return
         busy=true
-        model.viewModelScope.launch {
+        val work=model.viewModelScope.launch {
             try { report(action()) }
             catch (e:CancellationException) { throw e }
             catch (_:AuthorizationExpired) {
+                automatic=null
                 auto(false)
                 withContext(Dispatchers.IO) { device.forget() }
                 address=null
@@ -39,6 +41,7 @@ internal class LanSync(private val model:ShelfModel) {
             } catch (e:Exception) { report(e.explain("无法连接电脑，离线修改已保留")) }
             finally { busy=false }
         }
+        if (autoRequest) automatic=work
     }
     fun pair(host:String,code:String,remember:Boolean)=run {
         address=withContext(Dispatchers.IO) { device.pair(host,code,remember) }
@@ -56,11 +59,11 @@ internal class LanSync(private val model:ShelfModel) {
     fun auto(on:Boolean) {
         enabled=on
         prefs.edit().putBoolean("lanAuto",on).apply()
-        if (on) schedule() else pending?.cancel()
+        if (on) schedule() else { pending?.cancel(); automatic?.cancel() }
     }
     fun active(value:Boolean) {
         foreground=value
-        if (value) schedule() else pending?.cancel()
+        if (value) schedule() else { pending?.cancel(); automatic?.cancel() }
     }
     fun reader(value:Boolean) {
         reading=value
@@ -74,19 +77,19 @@ internal class LanSync(private val model:ShelfModel) {
             val cm=model.app.getSystemService(ConnectivityManager::class.java)
             val net=cm.getNetworkCapabilities(cm.activeNetwork) ?: return@launch
             if (enabled && foreground && !reading && allowed() &&
-                (net.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || net.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) sync()
+                (net.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || net.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) sync(true)
         }
     }
-    fun sync()=run {
+    fun sync(autoRequest:Boolean=false)=run(autoRequest) {
         if (!allowed() || reading) problem("请退出隐私阅读并启用阅读历史后同步")
         val books=model.books ?: problem("请等待书库加载")
+        var snapshot=books
         val conflicts=withContext(Dispatchers.IO) {
             device.sync(books) { changes ->
                 withContext(Dispatchers.Main) {
-                    if (!allowed() || reading || model.books!==books && changes.any { b ->
-                        model.books?.find { it.id==b.id } != books.find { it.id==b.id }
-                    }) problem("书库已变化，请重新同步")
-                    model.saveBooks(changes,fromLan=true)
+                    if (!allowed() || reading || model.books!==snapshot) problem("书库已变化，请重新同步")
+                    model.saveSynced(changes)
+                    snapshot=model.books ?: problem("书库已关闭")
                 }
             }
         }

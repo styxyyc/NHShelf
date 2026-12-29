@@ -203,17 +203,14 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         saveBooks(listOf(transform(current)))
     }
 
-    fun saveBooks(values: List<Book>,fromLan:Boolean=false) {
+    fun saveBooks(values: List<Book>) {
         if (values.isEmpty()) return
         if (privacy.options.privateMode && values.any { it.online }) {
             notify("请先退出隐私模式再保存在线作品")
             return
         }
-        if (!fromLan && values.any { it.online }) lan.schedule(15000)
-        val byId = values.associateBy { it.id }
-        val old = books.orEmpty()
-        val ids = old.mapTo(mutableSetOf()) { it.id }
-        books = values.filterNot { it.id in ids } + old.map { byId[it.id] ?: it }
+        if (values.any { it.online }) lan.schedule(15000)
+        showSaved(values)
         viewModelScope.launch(writer) {
             try { database.saveAll(values) }
             catch (_: Exception) {
@@ -221,6 +218,20 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) { reload() }
             }
         }
+    }
+
+    private fun showSaved(values:List<Book>) {
+        val byId=values.associateBy { it.id }
+        val old=books.orEmpty()
+        val ids=old.mapTo(mutableSetOf()) { it.id }
+        books=values.filterNot { it.id in ids } + old.map { byId[it.id] ?: it }
+    }
+
+    // Acknowledge the remote baseline only after the same serialized SQLite write as local edits.
+    suspend fun saveSynced(values:List<Book>) {
+        showSaved(values)
+        try { withContext(writer) { database.saveAll(values) } }
+        catch (e:Exception) { reload(); throw e }
     }
 
     fun remove(book: Book, done: () -> Unit) {

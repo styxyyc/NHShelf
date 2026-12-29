@@ -121,6 +121,66 @@ class InteropTest {
         }
     }
 
+    @Test fun automaticSync() {
+        val args=InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.containsKey("port"))
+        val scope="auto-"+System.nanoTime()
+        val root=File(app.cacheDir,scope).apply { mkdirs() }
+        val dbName="$scope.db"
+        val isolated=object:android.app.Application() {
+            init { attachBaseContext(app) }
+            override fun getFilesDir()=root
+            override fun getCacheDir()=root
+            override fun getDatabasePath(name:String)=app.getDatabasePath(dbName)
+            override fun getSharedPreferences(name:String,mode:Int)=app.getSharedPreferences("$scope-$name",mode)
+        }
+        isolated.getSharedPreferences("accounts",0).edit().putBoolean("demo",false).commit()
+        ShelfDatabase(app,dbName).use { it.add(Book("site-820003","Demo",22,cover="galleries/820003/thumb.png")) }
+        val models=androidx.lifecycle.ViewModelStore()
+        try {
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                val owner=object:androidx.lifecycle.ViewModelStoreOwner { override val viewModelStore=models }
+                val model=androidx.lifecycle.ViewModelProvider(owner,
+                    androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(isolated))[ShelfModel::class.java]
+                val lan=model.lan
+                suspend fun waitFor(label:String,ready:()->Boolean) {
+                    repeat(100) {
+                        if (ready()) return
+                        kotlinx.coroutines.delay(100)
+                    }
+                    error("$label ${lan.status}")
+                }
+                waitFor("isolated shelf") { model.books?.singleOrNull()?.id=="site-820003" }
+                fun book()=model.books!!.single()
+                lan.pair("127.0.0.1:"+args.getString("port"),args.getString("code")!!,false)
+                waitFor("pair") { lan.address!=null }
+                check(!lan.enabled && book().page==0)
+                lan.active(true)
+                lan.auto(true)
+                waitFor("foreground pull") { !lan.busy && book().page==4 }
+                lan.reader(true)
+                model.record(book(),7)
+                lan.reader(false)
+                kotlinx.coroutines.delay(1600)
+                lan.active(false)
+                lan.active(true)
+                waitFor("reader exit") { !lan.busy && book().page==9 }
+                lan.auto(false)
+                lan.active(false)
+                lan.active(true)
+                kotlinx.coroutines.delay(1200)
+                check(!lan.enabled && book().page==9)
+                lan.unpair()
+                waitFor("logout") { lan.address==null }
+                model.database.close()
+            }
+        } finally {
+            runner.runOnMainSync { models.clear() }
+            app.deleteDatabase(dbName)
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

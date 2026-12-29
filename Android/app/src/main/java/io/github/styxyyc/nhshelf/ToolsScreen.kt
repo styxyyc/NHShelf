@@ -193,7 +193,7 @@ private fun BackupScreen(model: ShelfModel, back: () -> Unit) {
                     Hint(lan.address.orEmpty()+" · 仅同步双方已有站点作品的进度、本地收藏与稍后阅读。首次同步优先保留电脑已有进度。")
                     SwitchRow("前台自动同步",lan.enabled,lan::auto)
                     if (!lan.busy) {
-                        ToolRow("立即同步",onClick=lan::sync)
+                        ToolRow("立即同步") { lan.sync() }
                         ToolRow("解除配对",destructive=true,onClick=lan::unpair)
                     }
                 }
