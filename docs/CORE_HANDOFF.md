@@ -1,5 +1,21 @@
 # 统一内核交接
 
+## Mac 接入节点 877f7da
+
+已通过 8af7583 合入 core-ios 的 06f3ac3。保留原 Swift 排序、授权和格式探测，重新配套构建头文件与静态库。在 Mac 验证正式读页和模拟器，Windows 只执行了 Rust 定向测试和 DLL 版本调用。
+
+```c
+uint32_t nh_abi_version(void);
+int32_t nh_raw_open(const char *path, NHBook **out, size_t *count);
+bool nh_raw_info(NHBook *book, size_t index, NHEntry *out);
+bool nh_raw_read(NHBook *book, size_t index, uint32_t crc, uint8_t *dest, size_t len);
+void nh_close(NHBook *book);
+```
+
+ABI 当前为 1。打开成功返回 0，立即安排 defer nh_close，句柄串行复用。索引从 0 起，包含目录和非图片，按 ZIP 中央目录顺序。若 ZIP 库合并重名导致索引失真则拒绝打开。NHEntry.name 按 name_len 复制 UTF-8，下一次调用或关闭即失效。读取传入条目 crc 和 size，调用方持有目标缓冲区，失败丢弃内容。支持未加密 stored 和 deflate，1 字节至 48 MiB，完整消费压缩输入。HEIC、HEIF、TIFF 等由 Swift 识别解码。nh_get 继续走原筛选排序。
+
+Core/samples/exchange/ 下均为 v1、account-77 的合成数据。windows-v1.json 由正式程序离线从 8 读到 9，保留收藏 42。android-v1.json 取自模拟器正式 Backup.export 的 shelf.dat，回读到 2、最远 8，删除收藏 42 并新增 43。两向合并应等价于 merged-v1.json，页码和最远页均为 9，保留删除。以合并结果为本地再接收 Android 增量应为 empty-delta-v1.json。
+
 ## 第二轮正式接入，基线 460a8f8
 
 Mac 请按当前开发分支配套使用 Core/nhshelf.h 和静态库。旧签名保留，新增 nh_cover_index、nh_search、nh_unpack、nh_crc32。搜索字段以换行分隔，语言模式支持中日英别名。CRC 初值 0，后续传上次返回值。nh_unpack 读取存储或 raw deflate 数据，输出由调用方分配。ComicInfo 追加 Group、Publisher、Characters。Apple 工程未改，请在 Mac 核验 Swift 读页、释放、交换和模拟器构建。
