@@ -11,6 +11,65 @@ namespace NativeChecks;
 
 internal static partial class Program
 {
+    static async Task ShelfRestartChecks()
+    {
+        var root=Fresh();
+        const int id=820003;
+        var nic=LanInterface.Available().Single(n=>n.Address.Equals(IPAddress.Loopback));
+        int port;
+        using (var listener=new System.Net.Sockets.TcpListener(IPAddress.Loopback,0)) {
+            listener.Start();
+            port=((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+        using var client=new HttpClient(new HttpClientHandler {UseProxy=false});
+        client.DefaultRequestHeaders.Add("X-NHShelf","mobile");
+        client.DefaultRequestHeaders.Add("Origin",$"http://127.0.0.1:{port}");
+        try {
+            for(int boot=0;boot<2;boot++) {
+                var source=new ReviewSource();
+                var desk=new NativeShelf.Bookshelf.Shelf(root,source,true);
+                var session=new Session(desk,source,true);
+                var shell=Offscreen(session,new(Area.Mobile));
+                try {
+                    shell.Show();
+                    await shell.Ready;
+                    await shell.SwitchMobile(nic,port,trustDevices:true);
+                    var host=shell.Mobile ?? throw new Exception("No loopback host");
+                    var card=ReviewSource.Sample(id);
+                    if(boot==0) {
+                        desk.Visit(card,4);
+                        using var pair=await client.PostAsJsonAsync(host.Url+"api/pair",new {code=host.Pairing.Current.Scan,remember=true});
+                        pair.EnsureSuccessStatusCode();
+                    }
+                    Check(host.Pairing.Devices.Single().Trusted,"trusted device restored");
+                    var item=desk.Books.Items[id];
+                    var edit=new {id,edition=ShelfFiles.SiteEdition(item.Cover,item.Pages),total=item.Pages,
+                        @base=new {page=4,furthest=4,favorite=false,later=false},
+                        value=new {page=boot==0?8:6,furthest=boot==0?8:6,favorite=false,later=false}};
+                    Task<HttpResponseMessage> Push()=>client.PostAsJsonAsync(host.Url+"api/action",new {op="shelfSync",version=1,profile="guest",items=new[]{edit}});
+                    if(boot==1) Check(desk.Find(id)?.Page==8,"progress reopened from disk");
+                    using var reply=await Push();
+                    reply.EnsureSuccessStatusCode();
+                    var row=(await reply.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("changes")[0];
+                    Check(row.GetProperty("same").GetBoolean() && row.GetProperty("conflict").GetBoolean()==(boot==1)
+                        && row.GetProperty("value").GetProperty("page").GetInt32()==8,"Apple shape and stale baseline");
+                    if(boot==1) {
+                        session.Api.UseKey("synthetic-other");
+                        using var switched=await Push();
+                        Check(!switched.IsSuccessStatusCode && desk.Find(id)?.Page==8,"old account denied");
+                        host.Pairing.Revoke(host.Pairing.Devices.Single().Id);
+                        using var revoked=await Push();
+                        Check(revoked.StatusCode==HttpStatusCode.Unauthorized,"revoked grant denied");
+                    }
+                } finally {
+                    await shell.SwitchMobile(null);
+                    desk.EndSession();
+                    shell.Close();
+                }
+            }
+        } finally { Directory.Delete(root,true); }
+    }
+
     static async Task RustLanChecks(bool peer=false)
     {
         Check(RustCore.Available,"LAN progress uses Rust");

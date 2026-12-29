@@ -1,5 +1,12 @@
 # 统一内核交接
 
+## 第五轮体验包
+
+654949c 完整合入 core-ios a4d9422，公共 ABI 1 和 272c848 保持不变。Mac 同步统一分支后重建静态库，验证新版 shelfSync 与真实 Windows 设备。桌面入口见 GUIDE.zh-CN.md 的「手机访问」。
+- Checks --shelf-restart 通过 7 项。回环 MobileHost、临时磁盘库、DPAPI 授权，关闭后在同一测试进程内重新创建 Shell、书库和服务。4→8 落盘，旧基线提交 6 返回冲突及 8，切换账号拒绝，撤销后 401。未覆盖整机重启和真实 Wi-Fi。
+- 使用三端 account-77 正式样本及 Release 文件命令，分别将桌面状态与 Apple、Android 合并，取相对桌面的增量交替回传。两种顺序一致，9/9、42 收藏删除、43 新增、Apple 扩展保留，重放为空。Apple 的账号基线不会记录每台接收设备。新设备、漏收或切换接收端而无共同基线时先交换完整文件，再按同一基线发增量。
+- 体验产物单独存放在工作区 Deliverables。Windows 自包含版演示库打开 pages.cbz 并翻页。Android 14 冷启动新 APK。鸿蒙 default 无签名配置，待签名和设备验证。
+
 ## 第四轮交接 272c848
 
 ff45088 合入 Apple 1bfe997，4b084ba 合入 c3b12ce。Mac 请以 272c848 或更新公共内核重建静态库，ABI 仍为 1。保留 Swift 句柄、目录和排序，以及 nh_unpack、nh_crc32。复验手动加密交换及 WindowsPeer 实机连接。

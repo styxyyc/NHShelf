@@ -45,7 +45,7 @@ internal static partial class Program
         if(args is ["--open-peer",var channel,var file] && Guid.TryParseExact(channel,"N",out _)) return FilePeer(channel,file);
         if(args is ["--tray-peer",var token] && Guid.TryParseExact(token,"N",out _)) return TrayPeer(token);
         if(args is ["--compat-worker",var fixture,var step])return CompatibilityWorker(fixture,step);
-        if (args is not ([] or ["--interop-peer" or "--rust-lan" or "--rust-import" or "--rust-reader" or "--rust-shelf" or "--rust-core" or "--pixels" or "--pixel-fallback" or "--covers" or "--visuals" or "--mobile" or "--mobile-browser" or "--mobile-lan" or "--naming" or "--naming-bench" or "--bench"
+        if (args is not ([] or ["--shelf-restart" or "--interop-peer" or "--rust-lan" or "--rust-import" or "--rust-reader" or "--rust-shelf" or "--rust-core" or "--pixels" or "--pixel-fallback" or "--covers" or "--visuals" or "--mobile" or "--mobile-browser" or "--mobile-lan" or "--naming" or "--naming-bench" or "--bench"
             or "--themes" or "--theme-layout" or "--local-open" or "--collection" or "--browse" or "--tray" or "--tray-shell" or "--transfer" or "--network" or "--layout" or "--interaction" or "--experience" or "--series" or "--series-study" or "--tracking-ui" or "--hover" or "--drift" or "--challenge" or "--recommend" or "--naming-ui" or "--sources" or "--scale" or "--integrated" or "--compat"]
             or ["--series-study" or "--drift" or "--challenge" or "--recommend", "--report-only"]))
         {
@@ -71,7 +71,8 @@ internal static partial class Program
         {
             try
             {
-                if(args is ["--interop-peer"]) await RustLanChecks(true);
+                if(args is ["--shelf-restart"]) await ShelfRestartChecks();
+                else if(args is ["--interop-peer"]) await RustLanChecks(true);
                 else if(args is ["--rust-lan"]) await RustLanChecks();
                 else if(args is ["--rust-import"]) RustImportChecks();
                 else if(args is ["--rust-reader"]) RustReaderChecks();
