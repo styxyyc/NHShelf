@@ -94,6 +94,27 @@ final class ExchangeFileTests: XCTestCase {
         XCTAssertThrowsError(try ExchangeFile.read(url, code: ""))
     }
 
+    func testAndroidArchive() throws {
+        let code = ExchangeFile.newCode()
+        let data = try Data(contentsOf: fixtures.appendingPathComponent("android-v1.json"))
+        let body = Data("{\"version\":1,\"exchange\":".utf8) + data + Data("}".utf8)
+        let key = SymmetricKey(data: try XCTUnwrap(Data(base64Encoded: code)))
+        let manifest = Data([1]) + (try XCTUnwrap(AES.GCM.seal(body, using: key).combined))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".zip")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try ComicArchive.write(to: file, count: 1) { _ in (manifest, "png") }
+        var zip = try Data(contentsOf: file)
+        // Both ZIP headers use the same nine-byte name.
+        for _ in 0..<2 {
+            let range = try XCTUnwrap(zip.range(of: Data("00001.png".utf8)))
+            zip.replaceSubrange(range, with: "shelf.dat".utf8)
+        }
+        try zip.write(to: file)
+        let result = try ExchangeFile.read(file, code: code)
+        XCTAssertEqual(AppleCore.exchange(result, data, delta: false), data)
+        XCTAssertThrowsError(try ExchangeFile.read(file, code: ExchangeFile.newCode()))
+    }
+
     func testDesktopPacket() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../.build/packet-check").standardizedFileURL
         let file = folder.appendingPathComponent("win.nhbackup")

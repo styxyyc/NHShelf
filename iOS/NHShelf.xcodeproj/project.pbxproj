@@ -579,6 +579,16 @@
 			isa = "PBXBuildFile";
 			fileRef = 69FD36E86FA26AF84A11950F;
 		};
+		2DD564F9A78A8F822DA03122 = {
+			isa = "PBXFileReference";
+			path = "WindowsSettings.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		02269A512598B3D2B642FCB9 = {
+			isa = "PBXBuildFile";
+			fileRef = 2DD564F9A78A8F822DA03122;
+		};
 		3F453FEDF867B4D6F26056AE = {
 			isa = "PBXGroup";
 			children = (
@@ -605,6 +615,7 @@
 				3562E3E0E92BC1B89EB35490,
 				540DFDE1FFD3824AE6F57493,
 				69FD36E86FA26AF84A11950F,
+				2DD564F9A78A8F822DA03122,
 			);
 			path = "Features";
 			sourceTree = "<group>";
@@ -669,6 +680,16 @@
 			isa = "PBXBuildFile";
 			fileRef = 71A4B89C7D45300921580676;
 		};
+		9EE56879CAFA25BA7B552EDC = {
+			isa = "PBXFileReference";
+			path = "WindowsPeer.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		5316D996472FF44DBCC478D3 = {
+			isa = "PBXBuildFile";
+			fileRef = 9EE56879CAFA25BA7B552EDC;
+		};
 		98A9B012E576A10D9842FB99 = {
 			isa = "PBXGroup";
 			children = (
@@ -677,6 +698,7 @@
 				206C647BF6E7600F185BF768,
 				AC2F041A7AB8AB5205301B29,
 				71A4B89C7D45300921580676,
+				9EE56879CAFA25BA7B552EDC,
 			);
 			path = "Network";
 			sourceTree = "<group>";
@@ -1035,6 +1057,16 @@
 			isa = "PBXBuildFile";
 			fileRef = AF71344C2C81D07FB36C40D0;
 		};
+		2D535DFC49CE5E4C20827AC9 = {
+			isa = "PBXFileReference";
+			path = "WindowsSync.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		3F697BB276ACF100DB005BF8 = {
+			isa = "PBXBuildFile";
+			fileRef = 2D535DFC49CE5E4C20827AC9;
+		};
 		8373805CDF92B1C97907CA8C = {
 			isa = "PBXGroup";
 			children = (
@@ -1050,6 +1082,7 @@
 				2757AAF9D270D72656F9E7BD,
 				70623AB7DDED242727CDA9DA,
 				AF71344C2C81D07FB36C40D0,
+				2D535DFC49CE5E4C20827AC9,
 			);
 			path = "State";
 			sourceTree = "<group>";
@@ -1514,6 +1547,16 @@
 			isa = "PBXBuildFile";
 			fileRef = 96F22EDB26CA1E52D6701389;
 		};
+		2ADA5EEA48C5424A77D52788 = {
+			isa = "PBXFileReference";
+			path = "WindowsPeerTests.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		BBEA7DE716AE172B4DA5E75A = {
+			isa = "PBXBuildFile";
+			fileRef = 2ADA5EEA48C5424A77D52788;
+		};
 		69C2D8284F38D284C2B486F3 = {
 			isa = "PBXFileReference";
 			path = "XcodeTests.swift";
@@ -1552,6 +1595,7 @@
 				A82C290FD7AC4A0D81328AE2,
 				88F3E8A9AF145CDDB0A3A8F8,
 				96F22EDB26CA1E52D6701389,
+				2ADA5EEA48C5424A77D52788,
 				69C2D8284F38D284C2B486F3,
 			);
 			path = "Tests";
@@ -1702,12 +1746,14 @@
 				9103E8C1E4B8A7964882D375,
 				CAF8FBC98CF3D71EE4997188,
 				0F9C6FB0DAC0A947D7338526,
+				02269A512598B3D2B642FCB9,
 				E7D2B45202A11FF045C69A09,
 				1106687C3D7E9A5653857746,
 				64230EDDD01B30A869E93754,
 				0991B8AB0AD4B9BFEE1187FD,
 				8B184EE15E0317F9EDE6AA68,
 				5DDFD3BECD45017F4FA3980D,
+				5316D996472FF44DBCC478D3,
 				29F2CBEC58D18D6CC1497AB9,
 				3920BB91AFA34F0E3DA8D523,
 				34FA86C6FA9D39339C2554C5,
@@ -1734,6 +1780,7 @@
 				41F7CB731702B16325AE235C,
 				06268E430F7D7109025C9557,
 				6F80A3D4866586347B52B719,
+				3F697BB276ACF100DB005BF8,
 				1448256AF90726CD203CB701,
 				E28409629A604E5C9911FA38,
 				C20374D7EC520996C170B426,
@@ -1887,6 +1934,7 @@
 				5721D7283167823916AE8B3D,
 				80C0E63272CDE77B26F99065,
 				B9996127E4E2A03A5AEB22CF,
+				BBEA7DE716AE172B4DA5E75A,
 				40D84EB85B67FD73A26A820D,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

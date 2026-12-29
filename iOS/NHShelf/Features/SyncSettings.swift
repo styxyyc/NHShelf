@@ -33,6 +33,11 @@ struct SyncSettings: View {
                     Section { Button("停止同步",role: .destructive) { stopping = true } }
                 }
                 scope
+                #if os(iOS) && canImport(NHShelfRust)
+                if store.profile != .demo {
+                    Section { NavigationLink("Windows 阅读进度") { WindowsSettings(sync: store.windows) } }
+                }
+                #endif
             }
         }
         .preferencesForm()
