@@ -33,8 +33,55 @@ extension ShelfStore {
 }
 
 
+// Cache only the decision. No images, account identifiers or exposure state.
+@MainActor final class BrowsePlan {
+    private struct Window: Encodable, Equatable {
+        let op = "prefetch"
+        let first, last, total: Int
+        let reverse, explore: Bool
+    }
+    struct Decision: Decodable {
+        let indices: [Int]
+        let more: Bool
+    }
+    private var previous: Window?
+    private var result: Decision?
+    #if DEBUG && targetEnvironment(simulator)
+    private(set) var usedCore = false
+    #endif
+
+    func plan(_ range: ClosedRange<Int>, total: Int, reverse: Bool = false, explore: Bool = false) -> Decision {
+        let window = Window(first: range.lowerBound, last: range.upperBound, total: total,
+                            reverse: reverse, explore: explore)
+        if previous == window, let result { return result }
+        previous = window
+        #if NHSHELF_DISCOVERY
+        if let shared = AppleCore.discovery(window, as: Decision.self) {
+            #if DEBUG && targetEnvironment(simulator)
+            usedCore = true
+            #endif
+            result = shared
+            return shared
+        }
+        #endif
+        #if DEBUG && targetEnvironment(simulator)
+        usedCore = false
+        #endif
+        let count = explore ? 4 : min(24, max(6, range.count * 3 / 2))
+        let remaining = reverse ? range.lowerBound : total - range.upperBound - 1
+        let indices = (0..<max(0, min(count, remaining))).map {
+            reverse ? range.lowerBound - 1 - $0 : range.upperBound + 1 + $0
+        }
+        let edge = explore ? min(5, max(3, total / 2)) : min(max(10, count), total * 2 / 3)
+        let fallback = Decision(indices: indices, more: remaining < edge)
+        result = fallback
+        return fallback
+    }
+}
+
 @MainActor @Observable
 final class Results {
+    let prefetch = BrowsePlan()
     var cards: [Card] = []
     private(set) var ranks: [BookID: Int] = [:]
     private(set) var error: String?
@@ -115,10 +162,8 @@ final class Results {
             if range.upperBound > old.upperBound || range.lowerBound > old.lowerBound { backwards = false }
         }
         window = range
-        let count = min(24, max(6, range.count * 3 / 2))
-        let ahead = backwards ? Array(visible.prefix(range.lowerBound).suffix(count).reversed())[...] :
-            visible.dropFirst(range.upperBound + 1).prefix(count)
-        warmCovers(ahead, pixels: pixels, in: store)
+        let plan = prefetch.plan(range, total: visible.count, reverse: backwards)
+        warmCovers(plan.indices.map { visible[$0] }[...], pixels: pixels, in: store)
         let next = !backwards && shouldLoadMore(at: range.upperBound, auto: store.options.autoPage)
         if !next {
             if !busy || backwards { advance?.cancel(); advance = nil }
@@ -161,9 +206,10 @@ final class Results {
     }
 
     func shouldLoadMore(at index: Int, auto: Bool) -> Bool {
-        let lead = min(24, max(10, (window?.count ?? 0) * 3 / 2))
-        return auto && error == nil && !busy && page > 0 && page < pages && filter == Filters() &&
-            cards.count - index <= min(lead, max(1, cards.count * 2 / 3))
+        guard auto, error == nil, !busy, page > 0, page < pages, filter == Filters(),
+              cards.indices.contains(index) else { return false }
+        if index == cards.count - 1 { return true }
+        return prefetch.plan(window ?? index...index, total: cards.count).more
     }
 
     private func newItems(_ items: [Card], replacing: Bool) -> [Card] {
@@ -234,8 +280,8 @@ final class Results {
             chartDate = started
             apply(result, replacing: next == 1)
             if next > 1, let window, !backwards, let coverPixels, filter == Filters() {
-                let count = min(24, max(6, window.count * 3 / 2))
-                warmCovers(cards.dropFirst(window.upperBound + 1).prefix(count), pixels: coverPixels, in: store)
+                let plan = prefetch.plan(window, total: cards.count)
+                warmCovers(plan.indices.map { cards[$0] }[...], pixels: coverPixels, in: store)
             }
             page = next
             pages = result.pageCount

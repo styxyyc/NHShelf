@@ -207,7 +207,7 @@ actor RecommendationEngine {
 
     func prepare(_ library: Library, pending: Set<BookID> = [], related: [Card] = [],
                  previous: RecommendationPool? = nil, now: Date = Date()) async throws -> RecommendationBatch {
-        var input = library.recommendationInput(now: now, buildingNew: true, profile: profile, pending: pending)
+        var input = library.recommendationInput(now: now, buildingNew: true, profile: profile, pending: pending, restricted: disk.privacy.ticket == nil)
         try Task.checkCancellation()
         if input.mode == .favorites, input.favorites.isEmpty { throw ExploreIssue.noFavorites }
         if input.mode == .similar, input.seed == nil { throw ExploreIssue.noSeed }
@@ -351,7 +351,7 @@ actor RecommendationEngine {
     /// Re-evaluate against the original candidate population and chart scores.
     /// Reopening a saved deck can still adapt its tail entirely offline.
     func adapt(_ library: Library, pending: Set<BookID>, pool: RecommendationPool?, now: Date = .now) throws -> [RecommendationChoice] {
-        var input = library.recommendationInput(now: now, buildingNew: false, profile: profile, pending: pending)
+        var input = library.recommendationInput(now: now, buildingNew: false, profile: profile, pending: pending, restricted: disk.privacy.ticket == nil)
         let deck = library.explore.deck
         let prefix = deck.shown
         let count = deck.cards.count - prefix.count

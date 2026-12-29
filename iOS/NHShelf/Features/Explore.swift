@@ -139,7 +139,8 @@ struct ExploreScreen: View {
 
     private var fartherCovers: [Artwork] {
         guard prepareAhead else { return [] }
-        let next = Array(deck.cards.dropFirst(deck.index + 1).prefix(4))
+        let plan = store.exploration.prefetch.plan(deck.index...deck.index, total: deck.cards.count, explore: true)
+        let next = plan.indices.map { deck.cards[$0] }
         let pending = store.exploration.ready?.choices.prefix(4 - next.count).map(\.card) ?? []
         return store.upcomingThumbnails((next + pending).dropFirst(2))
     }

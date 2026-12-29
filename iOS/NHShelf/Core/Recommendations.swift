@@ -217,6 +217,25 @@ struct EditionIndex: Sendable {
         }
     }
 
+    static func conflicts(_ items: [Suggestion]) -> [[Int]] {
+        let keys = items.map { Key($0.card) }
+        var titles = [String: [Int]](), media = [String: [Int]]()
+        var result = Array(repeating: [Int](), count: keys.count)
+        for (i, key) in keys.enumerated() {
+            var possible = Set(key.titles.flatMap { titles[$0] ?? [] })
+            if let id = key.media {
+                possible.formUnion(media[id] ?? [])
+                media[id, default: []].append(i)
+            }
+            for j in possible where key.matches(keys[j]) {
+                result[i].append(j)
+                result[j].append(i)
+            }
+            for title in key.titles { titles[title, default: []].append(i) }
+        }
+        return result
+    }
+
     static func part(of card: Card) -> String? { card.volume ?? Key(card).volume }
 
     static func differentParts(_ a: Card, _ b: Card) -> Bool {
