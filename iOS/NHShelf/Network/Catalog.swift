@@ -288,7 +288,14 @@ actor SiteCatalog: Catalog {
             path = "galleries"
             query["per_page"] = "24"
         case .popular:
-            let raw = try Self.decode([GalleryRow].self, await call("galleries/popular"))
+            let data = try await call("galleries/popular")
+            #if canImport(NHShelfRust)
+            if let filtered = AppleCore.listing(data, hot: true),
+               let response = try? Self.decode(GalleryResponse.self, filtered) {
+                return try response.listing(page: 1)
+            }
+            #endif
+            let raw = try Self.decode([GalleryRow].self, data)
             return try GalleryResponse(result: raw, numPages: 1, total: nil).listing(page: 1)
         case .search(let text):
             guard !text.isEmpty, text.count <= 512 else { throw ShelfError.invalidQuery }
@@ -328,7 +335,16 @@ actor SiteCatalog: Catalog {
             path = "favorites"
             query["sort"] = "favorited"
         }
-        let response = try Self.decode(GalleryResponse.self, await call(path, query))
+        let data = try await call(path, query)
+        #if canImport(NHShelfRust)
+        // Chart ranks and favorite completeness depend on the original row positions.
+        if chartPageSize == nil, feed != .favorites,
+           let filtered = AppleCore.listing(data, hot: false),
+           let response = try? Self.decode(GalleryResponse.self, filtered) {
+            return try response.listing(page: page)
+        }
+        #endif
+        let response = try Self.decode(GalleryResponse.self, data)
         return try response.listing(page: page, favorites: feed == .favorites, chartPageSize: chartPageSize)
     }
 

@@ -73,6 +73,15 @@ struct ResumeInfo: Sendable {
               total > offset, total <= Limits.archiveBytes, end == total - 1 else {
             throw ShelfError.corruptArchive
         }
+        #if canImport(NHShelfRust)
+        if validator.hasPrefix("\""), validator.hasSuffix("\""),
+           response.value(forHTTPHeaderField: "ETag") == validator,
+           (response.value(forHTTPHeaderField: "Content-Encoding") ?? "identity").lowercased() == "identity" {
+            let body = response.value(forHTTPHeaderField: "Content-Length").flatMap(Int.init) ?? -1
+            guard AppleCore.matchesRange(offset: offset, end: end, total: total, body: body)
+            else { throw ShelfError.corruptArchive }
+        }
+        #endif
         return total
     }
 }

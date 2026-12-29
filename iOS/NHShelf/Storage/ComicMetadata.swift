@@ -10,6 +10,12 @@ struct ComicMetadata: Sendable {
         guard !data.isEmpty, data.count <= Self.limit, !data.contains(0),
               let xml = String(data: data, encoding: .utf8),
               !xml.contains("<!DOCTYPE"), !xml.contains("<!ENTITY") else { return nil }
+        #if canImport(NHShelfRust)
+        if let shared = AppleCore.comicInfo(data, xml: xml) {
+            fields = shared
+            return
+        }
+        #endif
         let delegate = FieldReader()
         let parser = XMLParser(data: data)
         parser.shouldResolveExternalEntities = false

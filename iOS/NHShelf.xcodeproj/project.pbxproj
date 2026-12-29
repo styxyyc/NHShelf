@@ -15,6 +15,16 @@
 			isa = "PBXBuildFile";
 			fileRef = 0A035D1024C616EF72F1B3CA;
 		};
+		830E5856FE516A29F2AE5E3C = {
+			isa = "PBXFileReference";
+			path = "AppleCore.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		ABD1D996F4296C898B69BB1A = {
+			isa = "PBXBuildFile";
+			fileRef = 830E5856FE516A29F2AE5E3C;
+		};
 		C5242731C5702CF8024DF3F4 = {
 			isa = "PBXFileReference";
 			path = "ApplicationIcon.swift";
@@ -219,6 +229,7 @@
 			isa = "PBXGroup";
 			children = (
 				0A035D1024C616EF72F1B3CA,
+				830E5856FE516A29F2AE5E3C,
 				C5242731C5702CF8024DF3F4,
 				22A38B16BB1B45AFBEAADA0A,
 				62C4DC682D3CAEDD7E34FEFD,
@@ -1220,6 +1231,16 @@
 			path = "NHShelf";
 			sourceTree = "<group>";
 		};
+		E0E9B0B9270B20747C84E15A = {
+			isa = "PBXFileReference";
+			path = "AppleCoreTests.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		8C10634CCE968EC25C00D09B = {
+			isa = "PBXBuildFile";
+			fileRef = E0E9B0B9270B20747C84E15A;
+		};
 		26C5524F104997841724543A = {
 			isa = "PBXFileReference";
 			path = "CacheChecks.swift";
@@ -1443,6 +1464,7 @@
 		CAA49EC2A1B8C04A669EB8F7 = {
 			isa = "PBXGroup";
 			children = (
+				E0E9B0B9270B20747C84E15A,
 				26C5524F104997841724543A,
 				595E36D14593423C7A91E68D,
 				E7F22D90C5A64ED4CCCB5BD3,
@@ -1562,6 +1584,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FFCE4204EB1D70DF92ADE537,
+				ABD1D996F4296C898B69BB1A,
 				6DA3F3C07CCC71BA50C46861,
 				D4DB1D682EFE9C21D99329D9,
 				7DE1C7C419B4C491E2A347C9,
@@ -1770,6 +1793,7 @@
 			isa = "PBXSourcesBuildPhase";
 			buildActionMask = 2147483647;
 			files = (
+				8C10634CCE968EC25C00D09B,
 				48E41D2F887EF926C5671417,
 				0928D80B16A7E95F70FFC961,
 				398772A8660243DAB574026F,
