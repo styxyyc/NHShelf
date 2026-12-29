@@ -57,9 +57,9 @@ internal class FilesTree(context: Context, val root: Uri) {
         }
     }
 
-    fun incremental(books: List<Book>, settings: String, archive: (String) -> File, check: () -> Unit) {
+    fun incremental(books: List<Book>, settings: String, archive: (String) -> File, exchange:String?, check: () -> Unit) {
         val known = list().associateBy { it.name }
-        val info = Backup.manifest(books,"",settings)
+        val info = Backup.manifest(books,"",settings,exchange)
         val token = sha256(info)
         val name = "NHShelf-$token.nhrecords"
         for (book in books.filter { it.hasCopy }) {

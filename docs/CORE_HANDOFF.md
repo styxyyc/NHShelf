@@ -16,13 +16,19 @@ ABI 当前为 1。打开成功返回 0，立即安排 defer nh_close，句柄串
 
 Core/samples/exchange/ 下均为 v1、account-77 的合成数据。windows-v1.json 由正式程序离线从 8 读到 9，保留收藏 42。android-v1.json 取自模拟器正式 Backup.export 的 shelf.dat，回读到 2、最远 8，删除收藏 42 并新增 43。两向合并应等价于 merged-v1.json，页码和最远页均为 9，保留删除。以合并结果为本地再接收 Android 增量应为 empty-delta-v1.json。
 
+## 加密文件与增量交换 9112e53、88b93fa
+
+- Windows 正式程序的 export、merge、delta 命令以 .nhbackup 为输出扩展名时写入 NHSF1 加密包。使用进程环境变量 NHSHELF_RECOVERY_CODE 提供 32 字节随机密钥的标准 Base64 恢复码，用完移除。读取 Android 加密 ZIP 时使用该备份对应的恢复码。不同密钥的文件分步处理，apply 的输出为本地 JSON 副本。
+- Android 在原恢复入口选择加密包并填恢复码。完整备份和已授权的自动增量目录均带交换记录。Windows 读取 .nhrecords 会核对原文件名里的 SHA-256。增量目录仍是明文，保留在受控存储。Android 14 仪器验证加密输入、篡改拒绝、导出两种记录，Windows 均读回 3/9 和收藏 43。未操作真实用户目录。
+- 鸿蒙使用原文件选择器、恢复码、预览与确认。先在桌面合并再提交 .nhbackup。独立交换包仅应用到匹配作品，不恢复设置或复制漫画。完整备份仍沿用平台合并策略。主机使用真实 ArkTS 交换逻辑、N-API 和 Node AES-GCM 代替设备密码服务，Windows 读回 2/9 和收藏 43。系统文件授权、CryptoArchitectureKit、窗口和列表刷新待设备核验。
+
 ## 第二轮正式接入，基线 460a8f8
 
-Mac 请按当前开发分支配套使用 Core/nhshelf.h 和静态库。旧签名保留，新增 nh_cover_index、nh_search、nh_unpack、nh_crc32。搜索字段以换行分隔，语言模式支持中日英别名。CRC 初值 0，后续传上次返回值。nh_unpack 读取存储或 raw deflate 数据，输出由调用方分配。ComicInfo 追加 Group、Publisher、Characters。Apple 工程未改，请在 Mac 核验 Swift 读页、释放、交换和模拟器构建。
+Mac 请按当前开发分支配套使用 Core/nhshelf.h 和静态库。旧签名保留，新增 nh_cover_index、nh_search、nh_unpack、nh_crc32。搜索字段以换行分隔，语言模式支持中日英别名。CRC 初值 0，后续传上次返回值。nh_unpack 读取存储或 raw deflate 数据，输出由调用方分配。ComicInfo 追加 Group、Publisher、Characters。第二轮基线未改 Apple 工程，请在 Mac 核验 Swift 读页、释放、交换和模拟器构建。
 
 - Windows 正式 NHShelf.exe 支持下文四个文件命令，进入 UI 前执行。需搭配构建时绑定的 DLL。成功返回 0，输入或输出失败返回 1，未加载绑定库返回 2。仅操作指定快照与新输出，不连接正式数据库。
 - Android 设置 ANDROID_NDK_HOME 后 build.ps1 会构建两种 ABI。仅增量构建时先按下文 BuildMobile.ps1 生成 arm64-v8a，再加 -AndroidAbi x86_64 生成模拟器库。Gradle main 使用 Core/target/jniLibs，-PcoreProbe 仅追加仪器样本和测试。无库时保留原生路径。
-- Windows 导出使用 guest 或 account-数字，device 取独立标识。Android 恢复码留空，选择 JSON，在预览中确认覆盖。仅更新相同站点作品，阅读还须版本匹配。Android 完整备份中的交换包与原记录一起加密。Windows 可直接读取未加密备份 ZIP 内的 shelf.dat，不能读取加密备份。完整 ZIP 可能含私有漫画，请勿上传。先 merge 再 apply，保留合并包供下次导出。收藏指本地收藏，不调用站点账号写接口。
+- Windows 导出使用 guest 或 account-数字，device 取独立标识。Android 恢复码留空，选择 JSON，在预览中确认覆盖。仅更新相同站点作品，阅读还须版本匹配。Android 完整备份中的交换包与原记录一起加密。Windows 可直接读取未加密备份 ZIP 内的 shelf.dat，加密读取见上节。完整 ZIP 可能含私有漫画，请勿上传。先 merge 再 apply，保留合并包供下次导出。收藏指本地收藏，不调用站点账号写接口。
 - 合成测试用 account-77，快照包含 42、43 两本各 10 页、无封面，收藏 42，进度 8。用 desktop 导出 pc.json，再以前者为基线将第 8 页改为 9 导出 offline.json。放到隔离模拟器应用 cache 下，InteropTest#files 生成 phone.zip 并独立建删 SQLite。Windows 应用 phone.zip 得到第 2 页、最远 8，合并 offline.json 后得到 9/9。InteropTest#paired 通过 adb reverse 连接 Checks --interop-peer 的临时回环服务，端口和一次性配对码由 NHSHELF_PEER_FILE 指向的专用临时文件提供。该路径验证通信，不代表 Android 已有常驻 LAN 同步。
 - HarmonyOS 用 BuildMobile.ps1 -OhosNative 或 tools/Build.ps1 将库放入 entry/libs/arm64-v8a。正式备份在原加密边界内带 v1 快照，仅投影站点作品。未导出的标记不代表删除，原生恢复合并规则继续生效。当前未实现直接导入 Windows 裸 JSON。主机仅替换 N-API 注册入口，已核对存储、压缩、坏 CRC、元数据、筛选及上述合并包。
 

@@ -68,13 +68,9 @@ internal class Vault(private val model: ShelfModel) {
             val job = currentCoroutineContext()
             val input = app.contentResolver.openInputStream(uri) ?: problem("无法打开备份")
             input.buffered().use {
-                it.mark(1)
-                val packet = it.read() == '{'.code
-                it.reset()
-                if (packet && CorePage.available && code.isBlank()) {
-                    val bytes = java.io.ByteArrayOutputStream()
-                    copyBounded(it,bytes,12L*ComicArchive.MIB) { job.ensureActive() }
-                    val (changes,base) = exchange.receive(db.books(),prior,bytes.toString("UTF-8"))
+                val packet = if (CorePage.available) Backup.openExchange(it,code) { job.ensureActive() } else null
+                if (packet!=null) {
+                    val (changes,base) = exchange.receive(db.books(),prior,packet)
                     RestorePlan(changes,emptyMap(),null,exchange=base)
                 } else Backup.stage(it,app.cacheDir,code, { stream -> ImageDecoder.bounds(stream) }, { job.ensureActive() })
             }
@@ -174,7 +170,10 @@ internal class Vault(private val model: ShelfModel) {
                 if (!automatic) status("正在写入增量备份")
                 withContext(model.writer) {
                     val task = currentCoroutineContext()
-                    FilesTree(app,Uri.parse(path)).incremental(db.books(),options(),library::archive) { task.ensureActive() }
+                    val books = db.books()
+                    val packet = if (CorePage.available) exchange.capture(books,prior) else null
+                    FilesTree(app,Uri.parse(path)).incremental(books,options(),library::archive,packet) { task.ensureActive() }
+                    if (packet!=null) prefs.edit().putString("exchangeBase",packet).apply()
                 }
                 status("上次备份  " + DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(Date()))
             } catch (e: CancellationException) { throw e }
