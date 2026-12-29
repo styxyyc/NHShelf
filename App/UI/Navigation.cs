@@ -32,8 +32,8 @@ public partial class Shell
         }
         // Narrow windows cannot expand the rail without hiding controls.
         // A complete labeled list remains available from the same button.
-        Area[] places=[Area.Latest,Area.Explore,Area.Hot,Area.Index,Area.Random,Area.Collection,
-            Area.Following,Area.Completion,Area.Saved,Area.History,Area.Archive,Area.Selected,Area.Queue,Area.Mobile,Area.Settings];
+        Area[] places=[Area.Latest,Area.Explore,Area.Hot,Area.Index,Area.Random,Area.Following,
+            Area.Collection,Area.Completion,Area.Saved,Area.History,Area.Archive,Area.Selected,Area.Queue,Area.Mobile,Area.Settings];
         Menu((Button)Navigation.Children[0],places.Select(a=>(new Route(a).Title,(Action)(()=>Go(new(a))),Route.Area==a))
             .Append(("账号和数据设置",(Action)OpenAccountSettings,false)));
     }
