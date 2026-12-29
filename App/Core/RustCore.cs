@@ -29,6 +29,11 @@ internal static class RustCore
         }
     }
 
+    [DllImport(Dll)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    internal static extern bool nh_search([MarshalAs(UnmanagedType.LPUTF8Str)] string fields,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string query, [MarshalAs(UnmanagedType.I1)] bool language);
+
     [DllImport(Dll)] static extern void nh_text_free(nint text);
     [DllImport(Dll)] static extern nint nh_route([MarshalAs(UnmanagedType.LPUTF8Str)] string kind,
         int id, int page, [MarshalAs(UnmanagedType.LPUTF8Str)] string sort, byte[] query, nuint length);

@@ -9,6 +9,12 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["--export-shelf" or "--apply-shelf" or "--merge-shelf" or "--delta-shelf", ..])
+        {
+            try { Environment.ExitCode = Core.RustCore.Available ? Core.ShelfFiles.Exchange(args) : 2; }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); Environment.ExitCode = 1; }
+            return;
+        }
         if (args.Contains("--self-check") || args is ["--self-check-tray"])
         {
             Environment.ExitCode = SelfCheck.Run(args is ["--self-check-tray"]); return;
