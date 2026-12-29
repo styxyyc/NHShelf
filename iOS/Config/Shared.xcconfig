@@ -20,3 +20,4 @@ MARKETING_VERSION = 1.5.0
 CURRENT_PROJECT_VERSION = 6
 NHSHELF_BUNDLE_ID = dev.nhshelf.reader
 #include? "Local.xcconfig"
+#include? "../../Core/target/apple/Core.xcconfig"
