@@ -6,7 +6,7 @@
     <AssemblyName>NHShelf</AssemblyName>
     <ApplicationIcon>Native.ico</ApplicationIcon>
     <RootNamespace>NativeShelf</RootNamespace>
-    <Version>5.7.0</Version>
+    <Version>5.8.0</Version>
     <Product>NHShelf</Product>
     <Description>NHShelf 书架、探索队列与原生 API 阅读器</Description>
     <Nullable>enable</Nullable>

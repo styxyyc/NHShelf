@@ -16,8 +16,8 @@ foreach($where in @("HKCU:\$key","HKLM:\$key","HKLM:\$($key.Replace('Software\',
     if(Test-Path -LiteralPath $where){throw 'Existing NHShelf setup registration. Exiting without changes.'}
 }
 $dist=Join-Path $root 'dist'
-$source=Join-Path $dist 'NHShelf-5.7.0-LAN'
-$installer=Join-Path $dist 'NHShelf-5.7.0-LAN-Windows-x64-Setup.exe'
+$source=Join-Path $dist 'NHShelf-5.8.0-LAN'
+$installer=Join-Path $dist 'NHShelf-5.8.0-LAN-Windows-x64-Setup.exe'
 $hash=(Get-FileHash -LiteralPath $installer).Hash.ToLowerInvariant()
 if("$hash  $([IO.Path]::GetFileName($installer))" -notin (Get-Content -LiteralPath (Join-Path $dist 'SHA256SUMS.txt'))){throw 'Installer not in the release manifest.'}
 $target=Join-Path $d.FullName ('安装测试 '+[Guid]::NewGuid().ToString('N'))
@@ -34,7 +34,7 @@ function Assert-SetupTarget {
     if($dir.LinkType -or $dir.Parent.FullName -ne $d.FullName -or
         (Get-Item -LiteralPath $uninstaller -Force).LinkType){throw 'Unexpected destination.'}
     $entry=Get-ItemProperty -LiteralPath $registration
-    if($entry.DisplayVersion -ne '5.7.0' -or $entry.InstallLocation.TrimEnd('\') -ne $target -or
+    if($entry.DisplayVersion -ne '5.8.0' -or $entry.InstallLocation.TrimEnd('\') -ne $target -or
         $entry.UninstallString.Trim('"') -ne $uninstaller){throw 'Unexpected uninstall registration.'}
 }
 $common='/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'

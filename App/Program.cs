@@ -58,7 +58,7 @@ internal static class Program
             if(files.Length>0 && single.Signalled && !single.ForwardAsync(files).GetAwaiter().GetResult())
                 MessageBox.Show("运行中的 NHShelf 未接收文件。请从托盘退出旧版，或在新版中按 Ctrl+O 重新打开。","NHShelf");
             else if (!single.Signalled)
-                MessageBox.Show("另一个版本的 NHShelf 已在运行。请先从旧窗口或任务栏右下角 ∧ 中的旧版图标退出，再打开新版。","NHShelf 5.7.0");
+                MessageBox.Show("另一个版本的 NHShelf 已在运行。请先从旧窗口或任务栏右下角 ∧ 中的旧版图标退出，再打开新版。","NHShelf 5.8.0");
             return;
         }
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
@@ -66,7 +66,7 @@ internal static class Program
         app.DispatcherUnhandledException += (_, e) =>
         {
             if (e.Exception is not (IOException or UnauthorizedAccessException or UserError or System.Security.Cryptography.CryptographicException)) return;
-            MessageBox.Show(UserError.Explain(e.Exception), "NHShelf 5.7.0", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(UserError.Explain(e.Exception), "NHShelf 5.8.0", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Handled = true;
         };
         try
@@ -89,7 +89,7 @@ internal static class Program
         }
         catch (Exception error)
         {
-            MessageBox.Show("启动未完成。" + UserError.Explain(error) + "\n数据目录：" + root, "NHShelf 5.7.0", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("启动未完成。" + UserError.Explain(error) + "\n数据目录：" + root, "NHShelf 5.8.0", MessageBoxButton.OK, MessageBoxImage.Error);
             Environment.ExitCode = 1;
         }
     }

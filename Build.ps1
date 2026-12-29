@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string] $OutputDirectory = 'dist\NHShelf-5.7.0-LAN',
+    [string] $OutputDirectory = 'dist\NHShelf-5.8.0-LAN',
     [string[]] $PackageSource = @(),
     [string] $ReportDirectory = 'verification\run',
     [switch] $Tests,
@@ -21,7 +21,7 @@ try {
     $outPath = [IO.Path]::GetFullPath($OutputDirectory,$PSScriptRoot)
     $reports = [IO.Path]::GetFullPath($ReportDirectory,$PSScriptRoot)
     $file = Join-Path $outPath 'NHShelf.exe'
-    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.7.0.*') {
+    if ((Test-Path -LiteralPath $file) -and ([Diagnostics.FileVersionInfo]::GetVersionInfo($file)).FileVersion -notlike '5.8.0.*') {
         throw 'Choose a separate output directory, away from old NHShelf launchers.'
     }
     if($Tests -or $ThemeMatrix -or $TrayShell -or $Smoke -or $Compatibility -or $BrowserTests) {

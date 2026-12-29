@@ -54,7 +54,7 @@ partial class Engine
             await Delay429(ct);
             CheckTicket(expiry);
             using var request=new HttpRequestMessage(HttpMethod.Get,address);
-            request.Headers.UserAgent.ParseAdd("NHShelf/5.7.0 (Windows x64 desktop reader)");
+            request.Headers.UserAgent.ParseAdd("NHShelf/5.8.0 (Windows x64 desktop reader)");
             request.Headers.AcceptEncoding.ParseAdd("identity");
             if(previous!=null)
             {

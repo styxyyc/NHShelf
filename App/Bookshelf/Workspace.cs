@@ -215,7 +215,7 @@ internal partial class Shelf{
   }
   using var source=File.OpenRead(previous);
   if(Convert.ToHexString(SHA256.HashData(source))!="C6AB824161A9CADA9A53FB4FEE82606039DC77664505BC9B3F459ADE09DEE684")throw new IOException("旧版校验未通过");
-  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.7.0 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  if(MessageBox.Show(host,"将备份书库、导出当前收藏和队列，并把此目录里的程序换成 3.3.1。5.8.0 程序将保留为 .bak，分组和阅读进度保留在 SQLite。回退后产生的变更不会自动合并。是否继续？","确认回退",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
   db.Snapshot(home,"rollback");var file=Path.Combine(home,"library-v2.json");
   if(File.Exists(file))File.Copy(file,file+"."+DateTime.Now.Ticks+".bak");
   File.WriteAllBytes(file+".new",JsonSerializer.SerializeToUtf8Bytes(db));File.Move(file+".new",file,true);

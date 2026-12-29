@@ -137,7 +137,7 @@ internal sealed class Transport : IDisposable
         if (!MediaAddress.Safe(url) || (key != null && (url.Host != "nhentai.net" || !url.AbsolutePath.StartsWith("/api/v2/", StringComparison.Ordinal))))
             throw new UserError("已阻止异常的服务地址。", ErrorKind.Format);
         var request = new HttpRequestMessage(method, url);
-        request.Headers.UserAgent.ParseAdd("NHShelf/5.7.0 (Windows x64 desktop reader)");
+        request.Headers.UserAgent.ParseAdd("NHShelf/5.8.0 (Windows x64 desktop reader)");
         if (key != null) request.Headers.Authorization = new AuthenticationHeaderValue("Key", key);
         return request;
     }

@@ -1,4 +1,4 @@
-# NHShelf 5.7.0 LAN user guide
+# NHShelf 5.8.0 LAN user guide
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
@@ -10,15 +10,15 @@
 
 Choose one Windows x64 package and keep its matching `SHA256SUMS.txt`. Both formats include the .NET desktop runtime and use the same main library for your Windows account.
 
-- **Installer**  Run `NHShelf-5.7.0-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
-- **Portable ZIP**  Extract `NHShelf-5.7.0-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
+- **Installer**  Run `NHShelf-5.8.0-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
+- **Portable ZIP**  Extract `NHShelf-5.8.0-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
 
 **The interface is in Simplified Chinese.** The labels below match the ones in the app.
 
 In the download folder, run these commands in PowerShell. Compare the hash with the matching entry in the checksum file. Stop if they differ. This checks for a matching file. The executable and installer are unsigned.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.7.0-LAN-Windows-x64*
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.8.0-LAN-Windows-x64*
 Get-Content .\SHA256SUMS.txt
 ```
 
