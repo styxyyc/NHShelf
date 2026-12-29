@@ -10,7 +10,7 @@ import Observation
         var page: Int
 
         func matches(_ entry: Entry) -> Bool {
-            entry.card.id.remote == id && entry.card.pageCount == total && entry.card.mediaID == media
+            entry.card.id.remote == id && entry.card.pageCount == total && PublicShelf.edition(entry.card) == media
         }
     }
 
@@ -81,18 +81,19 @@ import Observation
         guard usable(store), let peer = link?.peer, let id = entry.card.id.remote,
               (1...999_999_999).contains(id), entry.card.pageCount > 0 else { throw ShelfError.syncUnavailable }
         remote = nil
-        let value = try await peer.read(id: id, total: entry.card.pageCount)
+        let value = try await peer.read(entry.card, profile: store.profile.key)
         guard usable(store), store.library[entry.card.id]?.card == entry.card else { throw CancellationError() }
         remote = value
-        message = "请核对双方账号和作品版本后再同步。"
+        message = "电脑已核对账号和作品版本。"
     }
 
     func synchronize(_ entry: Entry, store: ShelfStore, upload: Bool, automatic: Bool) async throws {
         guard usable(store), var current = link, let base = remote,
               base.id == entry.card.id.remote, base.pages == entry.card.pageCount,
+              base.edition == PublicShelf.edition(entry.card), base.profile == store.profile.key,
               store.library[entry.card.id] == entry else { throw ShelfError.syncMismatch }
         var page = base.page
-        if upload {
+        if upload && entry.page != page {
             let (latest, conflict) = try await current.peer.submit(base, page: entry.page)
             remote = latest
             if conflict {
@@ -100,7 +101,7 @@ import Observation
                 return
             }
             page = latest.page
-        } else {
+        } else if !upload {
             guard store.reader == nil, page > 0 else { throw ShelfError.syncUnavailable }
             if page != entry.page {
                 store.library.record(entry.card, page: page)
@@ -108,7 +109,7 @@ import Observation
             }
         }
         if automatic {
-            current.target = Target(id: base.id, total: base.pages, media: entry.card.mediaID, title: base.title, page: page)
+            current.target = Target(id: base.id, total: base.pages, media: base.edition, title: base.title, page: page)
         } else if current.target?.id == base.id { current.target = nil }
         try save(current)
         message = "已同步到第 \(page) 页。"
