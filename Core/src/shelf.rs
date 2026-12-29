@@ -205,7 +205,10 @@ fn exchange_contract_v1() {
     let json = |bytes: &[u8]| serde_json::from_slice::<serde_json::Value>(bytes).unwrap();
     let (w, a) = (windows.as_slice(), android.as_slice());
     for (a, b) in [(w, a), (a, w)] {
-        assert_eq!(json(exchange(a, b, false).unwrap().as_bytes()), json(merged));
+        assert_eq!(
+            json(exchange(a, b, false).unwrap().as_bytes()),
+            json(merged)
+        );
         let delta = exchange(merged, a, true).unwrap();
         assert_eq!(json(delta.as_bytes()), json(empty));
     }
