@@ -15,7 +15,7 @@ public partial class Shell
         header.Put(SelectableLabel(independent?"本机文件详情":"作品详情    /    #" + book.Id, 13, Muted).Gap(12), 1);
         var tools = header.Put(Row(), 2);
         if(!independent)tools.Put(ActionButton("查找同系列", () => FindSeries(Bookshelf.SeriesBook.From(book)), "layers").Gap(right: 4));
-        if(!independent)tools.Put(ActionButton("找相似", () => Desk.ExploreFrom(book.Id), "compass").Gap(right: 6));
+        if(!independent)tools.Put(ActionButton("以这本书探索", () => Desk.ExploreFrom(book.Id), "compass").Gap(right: 6));
         if(!independent)tools.Put(SelectionControl(card).Gap(right: 6));
         var copy=tools.Put(ActionButton("复制",null,"copy",outline:true).Gap(right:5));
         copy.ToolTip=independent?"复制标题、作者和标签":"复制作品编号或链接、标题、作者和标签";
