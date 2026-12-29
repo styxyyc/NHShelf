@@ -88,3 +88,16 @@ local.properties
 *.cookie
 *.nhbackup
 *.nhrecords
+
+# Local development instructions and generated release files
+AGENTS.md
+**/*_HANDOFF.md
+**/*_PROMPT.md
+/HarmonyOS/entry/libs/*/*.so
+/HarmonyOS/SOURCE_SHA256SUMS.txt
+**/.cxx/
+*.msi
+*.dSYM/
+*.xcarchive/
+!Core/samples/exchange/*.json
+!Core/samples/*.cbz

@@ -6,6 +6,7 @@ const root=import.meta.url
 registerHooks({
   resolve(name,context,next){
     if(['@kit.CoreFileKit','@kit.ArkTS','@kit.ImageKit'].includes(name))return{url:root,shortCircuit:true}
+    if(name==='libnhcbz_ohos.so')return{url:new URL('./snapshot-adapter.mjs',root).href,shortCircuit:true}
     return next(name,context)
   }
 })

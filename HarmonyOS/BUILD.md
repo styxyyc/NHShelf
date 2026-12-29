@@ -16,7 +16,6 @@ NHshelfWork/
       sdk/default/hms/
     jdk-21/bin/javac.exe
   HarmonyOS/
-    AGENTS.md
     AppScope/
     entry/
     hvigor/
@@ -28,7 +27,7 @@ NHshelfWork/
 
 原始 Windows CLI ZIP 的 SHA-256 为 `fedd06dccfd6134e93ca7727b6d202fcf47c3bc9c3a26a61ae7f2ccb97cf159a`。使用其他版本时，实际 API、Hvigor 警告或构建产物可能变化。
 
-初次检出本版后，可在改动前执行 `pwsh -NoProfile -File ./tools/Integrity.ps1`。它按 SOURCE_SHA256SUMS.txt 验证归档里的全部文件，校验清单本身除外。修改过的文件会报告差异，这时对照版本管理记录确认即可。
+Git 检出不附带源码摘要。制作源码包时先从指定提交导出干净的 HarmonyOS 目录，在导出的目录中执行 `pwsh -File ./tools/Integrity.ps1 -Generate`，再执行 `pwsh -File ./tools/Integrity.ps1` 验证后打包。接收者在首次构建前只运行验证命令。
 
 ## 建立自己的构建
 
@@ -45,7 +44,7 @@ pwsh -NoProfile -File ./tools/Build.ps1 -Mode release -Clean -Icons -Native
 pwsh -NoProfile -File ./tools/Build.ps1 -Mode debug -ToolRoot D:/NHshelfWork/.toolchain
 ```
 
-`-Native` 使用命令行工具内的 OpenHarmony NDK、CMake、Ninja、Clang 和系统的 tar.exe。脚本先核对 `native/vendor` 下两个源码包的摘要，再构建 `libnhshelf.so` 与 `libnhocr.so`。已带预编译库的工程在修改 C++ 或对应依赖后需要加这个参数。引擎按 arm64-v8a 编译，GGUF 和 Windows 测试编译器不参与 HAP 构建。OCR 权重和字典已随资源提供。参阅 [依赖来源、校验与转换](docs/THIRD_PARTY.md)。
+`-Native` 使用命令行工具内的 OpenHarmony NDK、CMake、Ninja、Clang 和系统的 tar.exe。脚本先核对 `native/vendor` 下两个源码包的摘要，再构建 `libnhshelf.so` 与 `libnhocr.so`。首次构建缺少这两个库时会自动编译，修改 C++ 或对应依赖后请加此参数强制重建。引擎按 arm64-v8a 编译，GGUF 和 Windows 测试编译器不参与 HAP 构建。OCR 权重和字典已随资源提供。参阅 [依赖来源、校验与转换](docs/THIRD_PARTY.md)。
 
 `-Icons` 会重新生成 PNG 和 SVG，直接手改这些生成文件前先备份。需要改造型请优先改 `tools/icons.mjs` 和 `tools/shelf-mark.mjs`。脚本只在当前进程配置 HOME、缓存、JDK、SDK 和临时目录。构建与测试目录可从源码重新生成。
 

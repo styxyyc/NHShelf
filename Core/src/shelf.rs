@@ -195,3 +195,18 @@ pub extern "C" fn nh_progress(
     }
     page.max(current.min(total)).max(furthest.min(total))
 }
+
+#[test]
+fn exchange_contract_v1() {
+    let windows = include_bytes!("../samples/exchange/windows-v1.json");
+    let android = include_bytes!("../samples/exchange/android-v1.json");
+    let merged = include_bytes!("../samples/exchange/merged-v1.json");
+    let empty = include_bytes!("../samples/exchange/empty-delta-v1.json");
+    let json = |bytes: &[u8]| serde_json::from_slice::<serde_json::Value>(bytes).unwrap();
+    let (w, a) = (windows.as_slice(), android.as_slice());
+    for (a, b) in [(w, a), (a, w)] {
+        assert_eq!(json(exchange(a, b, false).unwrap().as_bytes()), json(merged));
+        let delta = exchange(merged, a, true).unwrap();
+        assert_eq!(json(delta.as_bytes()), json(empty));
+    }
+}

@@ -1,7 +1,16 @@
-# 验证首次解压的源码文件，不访问网络，不写入工程。
+# 在导出的干净源码目录生成交付清单，默认只验证。
+param([switch]$Generate)
 $ErrorActionPreference='Stop'
 $base=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $manifest=Join-Path $base 'SOURCE_SHA256SUMS.txt'
+if ($Generate) {
+  if (Test-Path -LiteralPath $manifest) { throw '已有清单，请使用新导出的目录。' }
+  $rows = Get-ChildItem -LiteralPath $base -File -Recurse -Force | Sort-Object FullName | ForEach-Object {
+    $relative = [IO.Path]::GetRelativePath($base, $_.FullName).Replace('\','/')
+    (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $relative
+  }
+  Set-Content -LiteralPath $manifest -Value $rows -Encoding utf8NoBOM
+}
 if (!(Test-Path -LiteralPath $manifest)) { throw '找不到源码交付清单。此检查供初次解压后使用。' }
 $count=0
 foreach ($row in Get-Content -LiteralPath $manifest -Encoding utf8) {

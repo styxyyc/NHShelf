@@ -22,7 +22,7 @@
 | 対応 OS | タグとバージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
 | **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
-| **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | `ios-v` [1.6.0 (7)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
@@ -79,3 +79,5 @@ Windows のオフラインデモは `Demo.cmd` から起動できます。更新
 [貢献ガイド](CONTRIBUTING.md) · [Windows](docs/BUILD.md) · [iOS / iPadOS](iOS/README.en.md) · [Android](Android/README.md#english) · [HarmonyOS](HarmonyOS/README.md#english)
 
 [セキュリティ](SECURITY.md) · [第三者コンポーネント](docs/THIRD-PARTY.md) · [更新履歴](CHANGELOG.md) · [テーマと表紙の比較](docs/BUILD.md#gallery) · [Rust コンポーネントの表記](Native/NOTICE.md)
+
+独自コードには [Apache-2.0](LICENSE) が適用されます。同梱の依存関係や素材については[第三者の利用条件](docs/THIRD-PARTY.md)をご確認ください。

@@ -253,3 +253,13 @@ pub unsafe extern "C" fn nh_crc32(previous: u32, data: *const u8, len: usize) ->
     crc.update(std::slice::from_raw_parts(data, len));
     crc.finalize()
 }
+
+#[test]
+fn archive_samples() {
+    let sample = |name: &str| {
+        let path = format!("samples/{name}.cbz");
+        open(File::open(&path).unwrap(), &path)
+    };
+    assert!(sample("pages").is_some());
+    assert!(sample("truncated").is_none());
+}

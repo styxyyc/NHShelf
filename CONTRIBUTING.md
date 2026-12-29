@@ -26,8 +26,16 @@
 
 ## 更新发布信息
 
-各平台独立发版。三语首页的「最新发布」指向全仓库最新发布，平台示例指向固定发布页。新版本无需替换示例。若最低系统、标签前缀、附件命名或签名方式改变，请同步核对[中文](README.md)、[英文](README.en.md)、[日文](README.ja.md)和[平台对比](COMPATIBILITY.md)。保留历史兼容包入口，确认应用内更新仍能找到目标文件。
+各平台独立发版。三语首页的「最新发布」指向全仓库最新发布，各平台链接指向已核验的正式发布页。每次正式发布后更新对应平台链接和版本，勿将源码预告当作下载版本。若最低系统、标签前缀、附件命名或签名方式改变，请同步核对[中文](README.md)、[英文](README.en.md)、[日文](README.ja.md)和[平台对比](COMPATIBILITY.md)。保留历史兼容包入口，确认应用内更新仍能找到目标文件。
 
 在装有 Pillow 的环境运行 `python3 docs/check_gallery.py`，并逐项检查三语首页的发布页、附件和对应校验清单。
 
 共享业务与原生客户端职责见 [Rust Core](docs/CORE.md)。优先使用合成样本，只验证受影响的平台和行为，界面调整与公共算法分开提交。
+
+## 分支与检查
+
+main 是日常整合分支，维护者可直接推送。跨设备工作分支合入前先核对各自独有提交。外部贡献请按改动范围提交 PR，无需安装全部客户端。
+
+- 在 Core 目录运行 `cargo fmt --check`、`cargo clippy --locked --all-targets` 和 `cargo test --locked`。交换样本见[协议说明](docs/specifications/exchange.md)。
+- 在 HarmonyOS 目录使用 Node 24 运行 `node --import ./tests/loader.mjs tests/backup.mjs`。将文件名替换为 core.mjs 和 activity.mjs 可运行另外两组检查。主机测试以 Node zlib 和空书架快照适配器隔离原生依赖，不能替代设备验收。
+- 发布时从对应标签构建，检查附件、签名状态、系统要求和摘要。安装包上传至 Releases，保留源码仓库内构建所需的依赖及测试样本。

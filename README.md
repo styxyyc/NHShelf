@@ -22,7 +22,7 @@
 | 系统 | 标签与版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
 | **Windows x64** | `v` [5.7.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.7.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
-| **iOS / iPadOS 27+** | `ios-v` [1.5.0 (6)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.5.0-6-r2) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
+| **iOS / iPadOS 27+** | `ios-v` [1.6.0 (7)](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.6.0-7) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
 | **Android 14+** | `android-v` [1.4.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.4.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | `harmonyos-v` [1.5.0 (11)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.5.0-11) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
@@ -82,3 +82,5 @@ iPhone 和 iPad 上的访客和各账号书库分别保存。请勿公开备份�
 [贡献指南](CONTRIBUTING.md) · [Windows](docs/BUILD.md) · [iOS / iPadOS](iOS/README.md) · [Android](Android/README.md) · [HarmonyOS](HarmonyOS/README.md)
 
 [安全反馈](SECURITY.md) · [第三方组件](docs/THIRD-PARTY.md) · [CHANGELOG](CHANGELOG.md) · [主题与封面对照](docs/BUILD.md#gallery) · [Rust 组件声明](Native/NOTICE.md)
+
+项目原创代码采用 [Apache-2.0](LICENSE)。随附依赖和素材请参阅[第三方声明](docs/THIRD-PARTY.md)。

@@ -60,5 +60,5 @@
 !/tests/reference/QA/Pages-100.cbz
 !/tests/reference/QA/Tide-demo.cbz
 !/tests/reference/QA/ios-1.4-ranking.json
-!/SOURCE_SHA256SUMS.txt
+/SOURCE_SHA256SUMS.txt
 /entry/libs/arm64-v8a/libnhcbz_ohos.so

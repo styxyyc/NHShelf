@@ -13,8 +13,8 @@ Windows 命令行以新文件为目标。先合并再应用，保留上次完整
     NHShelf.exe --delta-shelf full.json merged.json delta.json
     NHShelf.exe --apply-shelf account-77 snapshot.json merged.json copy.json
 
-导出、合并或增量的目标后缀 .nhbackup 启用 NHSF1。进程变量 NHSHELF_RECOVERY_CODE 提供随机 32 字节密钥的标准 Base64，用后清除。详情见 [交换格式](CORE_HANDOFF.md)。同步仅在可信局域网主动配对，范围以各端实际选项为准。
+导出、合并或增量的目标后缀 .nhbackup 启用 NHSF1。进程变量 NHSHELF_RECOVERY_CODE 提供随机 32 字节密钥的标准 Base64，用后清除。详情见 [交换格式](specifications/exchange.md)。同步仅在可信局域网主动配对，范围以各端实际选项为准。
 
 ## 扩展
 
-公共行为先核对现有调用语义，在 Core 增加批量计算与匿名样本，明确头文件的内存释放和兼容规则，再逐端接桥。平台独有操作留在原生模块。参阅 [构建](BUILD.md) 和 [Apple 接入](CORE_APPLE.md)。
+公共行为先核对现有调用语义，在 Core 增加批量计算与匿名样本，明确头文件的内存释放和兼容规则，再逐端接桥。平台独有操作留在原生模块。参阅 [构建](BUILD.md) 和 [Apple 接入](../iOS/Docs/BUILD.zh-CN.md)。
