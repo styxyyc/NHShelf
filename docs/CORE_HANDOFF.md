@@ -91,3 +91,15 @@ Windows Visit 保存 Furthest，历史清除随 Visit 生效。配对 Web 阅读
 Windows 正式 ArchiveReader 继续使用已有目录排序和按文件戳缓存的索引。nh_read_member 核对指定成员的长度和 CRC，每 64 KiB 查询取消，返回 1 时用原生 ZIP 路径处理兼容性。nh_comic_info 返回可用 UTF-8 ComicInfo 标量字段，使用 nh_text_free 释放。Windows 保留旧编码 XML、站点编号和语言策略。仓库根目录按需执行 dotnet run --project Checks -- --rust-reader 或 --rust-import。前者 8 项通过，后者 2 项通过。Native/Build.ps1 已构建两份 Windows DLL，许可说明随构建清单更新，未打发布包。
 
 Android CorePage 与鸿蒙 libnhcbz_ohos.so 新增 listing 和 exchange。响应字节与两份 UTF-8 交换文档直接传递。两端主机桥接通过脱敏列表去重与增量对照，ARM64 链接及鸿蒙 ArkTS 编译通过。正式榜单、收藏校验、排名和页容量因端而异，保持原生。Mac 接入新增函数时用同一提交的头文件和库。
+
+## Android 14 模拟器实测
+
+在 Windows 上使用 API 34 x86_64 默认镜像、NDK r27d、JDK 21、Gradle 8.10.2 自带 Kotlin 编译器、android-35 和 Build Tools 34.0.0。独立测试包 io.github.styxyyc.nhcoreprobe 无网络和存储权限。以下命令从仓库根执行，GradleLib 指向 Gradle 发行版的 lib 目录。仅使用单独的本地调试签名。
+
+    rustup target add x86_64-linux-android
+    ./Core/BuildMobile.ps1 -AndroidNdk $env:ANDROID_NDK_HOME -AndroidAbi x86_64
+    ./Core/android/probe/Build.ps1 -Sdk $env:ANDROID_HOME -GradleLib $GradleLib
+    adb install -r Core/target/android-probe/probe.apk
+    adb shell am start -n io.github.styxyyc.nhcoreprobe/io.github.styxyyc.nhshelf.CoreProbeActivity
+
+已按脚本内步骤构建一次并运行。启动检查黑名单、去重、空增量、截断异常，随后显示 catalog.cbz，点击图片循环翻页。日志与屏幕中心像素依次为 1.png 红、2.png 绿、10.png 蓝、1.png 红。隔离模拟器已关闭。早期记录的 adb 无设备为首次验证时状态。ARM64 仍只有构建结果。
