@@ -37,6 +37,14 @@ internal static class RustCore
     [return: MarshalAs(UnmanagedType.I1)]
     internal static extern bool nh_range_matches(long offset, long total, long from, long to, long length, long body);
 
+    [DllImport(Dll)] static extern uint nh_progress(uint current, uint furthest, uint from, uint page, uint total);
+    internal static int Progress(int current, int furthest, int from, int page, int total)
+    {
+        if (Available) return (int)nh_progress((uint)current, (uint)furthest, (uint)from, (uint)page, (uint)total);
+        if (page <= 0 || page > total || (from != current && page != current)) return 0;
+        return Math.Max(page, Math.Min(total, Math.Max(current, furthest)));
+    }
+
     static string Take(nint text)
     {
         try { return Marshal.PtrToStringUTF8(text)!; }

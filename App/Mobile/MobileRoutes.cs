@@ -185,7 +185,12 @@ public partial class Shell
             case "progress":
                 if(catalog.Book(r.Id,r.Source=="local") is not {} book||r.Page>book.NumPages)
                     throw new UserError("阅读页已过期，请重新打开作品。");
-                Store.Visit(book.Summary,r.Page);ShelfChanged();return new {ok=true};
+                var previous=Desk.Books.Visits.FirstOrDefault(v=>v.Id==r.Id);
+                int current=previous?.Page??0;
+                int far=RustCore.Progress(current,previous?.Total==book.NumPages?previous.Furthest:0,
+                    r.BasePage??current,r.Page,book.NumPages);
+                if(far==0)return new {ok=false,conflict=true,page=current};
+                Store.Visit(book.Summary,r.Page);ShelfChanged();return new {ok=true,page=r.Page,furthest=far};
             case "later":
                 Store.Mark(MobileKnown(catalog,r.Id),r.On);ShelfChanged();return new {ok=true};
             case "favorite":

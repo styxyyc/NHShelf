@@ -245,7 +245,7 @@ export async function request(path,body,signal,options={}){
   }
   ui.reconcileHearts?.(data,stamp);
   if(body?.op==='setting'||options.file)clearPictures();
-  if(body?.op==='progress')ui.invalidateLists(body.id,{page:body.page});
+  if(body?.op==='progress'&&!data.conflict)ui.invalidateLists(body.id,{page:body.page});
   if(options.file||['selection','transfer','later','enqueue','follow','settings','sync','clear','group','setting','forget'].includes(body?.op))
     ui.invalidateLists();
   return data;

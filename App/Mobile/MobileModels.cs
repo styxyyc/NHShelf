@@ -18,6 +18,7 @@ internal sealed record MobileRequest
     public int Index {get;init;}
     public int Level {get;init;}
     public int Page {get;init;}=1;
+    public int? BasePage {get;init;}
     public bool On {get;init;}
     public bool Refresh {get;init;}
     public bool Confirm {get;init;}
@@ -31,7 +32,7 @@ internal sealed record MobileRequest
     {
         if(Op is not {Length:>0 and <=40}||View is not {Length:<=40}||Order is not {Length:<=40}
             ||Query is not {Length:<=512}||Name is not {Length:<=256}||Text is not {Length:<=16000}
-            ||Source is not {Length:<=32}||Page is <1 or >1_000_000||Id<0||Ref<0||Index is <0 or >1_000_000||Level is <0 or >1_000_000
+            ||BasePage is <0 or >20000||Source is not {Length:<=32}||Page is <1 or >1_000_000||Id<0||Ref<0||Index is <0 or >1_000_000||Level is <0 or >1_000_000
             ||Ids is not {Length:<=1000}||Ids.Any(i=>!LocalBooks.ValidSiteId(i)&&!LocalBooks.Independent(i)))
             throw new UserError("输入内容或数量超出范围。");
         if(Filter is not {Artist.Length:<=256,Include.Length:<=512,Exclude.Length:<=512,Group.Length:<=128,Query.Length:<=512,

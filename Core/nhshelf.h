@@ -27,6 +27,10 @@ char *nh_route(const char *kind, int32_t id, int32_t page, const char *sort, con
 char *nh_listing(const uint8_t *data, size_t len, bool hot);
 // For identity-encoded 206 with matching strong ETag. body=-1 if Content-Length is absent.
 bool nh_range_matches(int64_t offset, int64_t total, int64_t from, int64_t to, int64_t length, int64_t body);
+// Merge selected shelf fields or return only changes relative to local. Free via nh_text_free.
+char *nh_exchange(const uint8_t *local, size_t n, const uint8_t *incoming, size_t m, bool delta);
+// One-based pages. Returns updated furthest page, or zero for stale/invalid updates.
+uint32_t nh_progress(uint32_t current, uint32_t furthest, uint32_t base, uint32_t page, uint32_t total);
 void nh_close(NHBook *book);
 #ifdef __cplusplus
 }

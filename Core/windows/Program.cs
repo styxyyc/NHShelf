@@ -19,6 +19,7 @@ partial class Probe
         if (args is ["--check-local"]) return CheckLocal();
         if (args is ["--verify", var file, var count] && nuint.TryParse(count, out var expected))
             return Verify(file, expected);
+        if (args.Length > 0 && args[0].EndsWith("-shelf", StringComparison.Ordinal)) return Exchange(args);
         if (args.Length > 0) return Browse(args);
         const string path = "samples/pages.cbz";
         if (nh_open("samples/truncated.cbz", out _) != 2 || nh_open(path, out var book) != 0)

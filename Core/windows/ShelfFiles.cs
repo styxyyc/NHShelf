@@ -1,0 +1,139 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+partial class Probe
+{
+    [DllImport(Dll)] static extern nint nh_exchange(byte[] local, nuint n, byte[] incoming, nuint m,
+        [MarshalAs(UnmanagedType.I1)] bool delta);
+    [DllImport(Dll)] static extern void nh_text_free(nint text);
+
+    static JsonNode Merge(JsonNode local, JsonNode incoming, bool delta)
+    {
+        var a = JsonSerializer.SerializeToUtf8Bytes(local);
+        var b = JsonSerializer.SerializeToUtf8Bytes(incoming);
+        var text = nh_exchange(a, (nuint)a.Length, b, (nuint)b.Length, delta);
+        if (text == 0) throw new InvalidDataException("Invalid exchange record, version or profile");
+        try { return JsonNode.Parse(Marshal.PtrToStringUTF8(text)); }
+        finally { nh_text_free(text); }
+    }
+
+    static JsonObject Empty(string profile) => new() {
+        ["version"] = 1, ["profile"] = profile, ["records"] = new JsonArray()
+    };
+
+    // Read a full Windows snapshot, never the live database. Only project public identities
+    // and explicit shelf fields. Use the previous export from THIS device for removals.
+    static JsonNode Capture(JsonNode snapshot, string profile, string device, JsonNode prior)
+    {
+        var items = snapshot["Items"].AsObject();
+        var visits = snapshot["Visits"].AsArray().Where(v => (int)v["Page"] > 0)
+            .ToDictionary(v => (int)v["Id"]);
+        var favorites = snapshot["Favorites"].AsArray().Select(v => (int)v).ToHashSet();
+        var reader = snapshot["ReaderState"];
+        var result = Empty(profile);
+        var changes = result["records"].AsArray();
+        var old = Merge(Empty(profile), prior, false)["records"].AsArray()
+            .ToDictionary(r => ((string)r["work"], (string)r["edition"], (string)r["field"]));
+        foreach (var (key, item) in items) {
+            int id = (int)item["Id"];
+            if (Identity(item,reader,key) is not {} identity) continue;
+            var (work,edition)=identity;
+            int count = (int?)item["Pages"] ?? 0;
+            void Set(string field, string version, JsonNode value) {
+                old.TryGetValue((work,version,field), out var previous);
+                if (JsonNode.DeepEquals(previous?["value"], value)) return;
+                changes.Add(new JsonObject {
+                    ["work"]=work, ["edition"]=version, ["field"]=field, ["device"]=device,
+                    ["revision"]=((long?)previous?["revision"] ?? 0)+1, ["value"]=value,
+                    ["extensions"]=previous?["extensions"]?.DeepClone() ?? new JsonObject()
+                });
+            }
+            Set("favorite","work",favorites.Contains(id) ? JsonValue.Create(true) : null);
+            if (reader?["Later"] is JsonObject later) Set("later","work",later[key] != null ? JsonValue.Create(true) : null);
+            if (count <= 0) continue;
+            JsonNode position = null;
+            if (visits.TryGetValue(id, out var visit)) {
+                if ((int)visit["Total"] != count) continue;
+                var page = (int)visit["Page"];
+                position = new JsonObject { ["page"]=page, ["total"]=count,
+                    ["furthest"]=Math.Max(page,(int?)visit["Furthest"] ?? page) };
+            }
+            Set("reading",edition,position);
+        }
+        return Merge(prior,result,false);
+    }
+
+    static (string Work,string Edition)? Identity(JsonNode item, JsonNode reader, string key)
+    {
+        int id = (int)item["Id"];
+        if (id.ToString() != key || id <= 0) throw new InvalidDataException("Invalid item ID");
+        string signature = (string)reader?["Opened"]?[key]?["Signature"];
+        if (signature?.Length != 64 || !signature.All(char.IsAsciiHexDigit)) signature = null;
+        if (id > 999999999 && signature == null) return null;
+        var work = id <= 999999999 ? $"site-{id}" : $"copy-{signature}";
+        int count = (int?)item["Pages"] ?? 0;
+        string media = ((string)item["Cover"] ?? "").TrimStart('/').Split('/') is ["galleries",var code,_]
+            && code.Length is >0 and <=64 && code.All(char.IsAsciiDigit) ? "media-"+code+"-" : "";
+        return (work,signature ?? $"{media}pages-{count}");
+    }
+
+    // Apply only known identities to a new local snapshot. A portable file never
+    // creates a book, grants access to a path, or initiates an online favorite.
+    static JsonNode Apply(JsonNode snapshot, JsonNode packet, string profile)
+    {
+        var changes = Merge(Empty(profile),packet,false)["records"].AsArray()
+            .ToDictionary(r => ((string)r["work"],(string)r["edition"],(string)r["field"]));
+        var reader = snapshot["ReaderState"];
+        var visits = snapshot["Visits"].AsArray();
+        var favorites = snapshot["Favorites"].AsArray();
+        var byId = visits.ToDictionary(v => (int)v["Id"]);
+        var saved = favorites.ToDictionary(id => (int)id);
+        foreach (var (key,item) in snapshot["Items"].AsObject()) {
+            if (Identity(item,reader,key) is not {} identity) continue;
+            int id = (int)item["Id"];
+            if (changes.TryGetValue((identity.Work,"work","favorite"),out var fav)) {
+                if (fav["value"] == null) {
+                    if (saved.TryGetValue(id,out var node)) favorites.Remove(node);
+                } else if (!saved.ContainsKey(id)) favorites.Add(id);
+            }
+            if (reader?["Later"] is JsonObject later && changes.TryGetValue((identity.Work,"work","later"),out var mark)) {
+                if (mark["value"] == null) later.Remove(key);
+                else if (!later.ContainsKey(key)) later[key] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            }
+            if (!changes.TryGetValue((identity.Work,identity.Edition,"reading"),out var row)) continue;
+            byId.TryGetValue(id,out var visit);
+            if (row["value"] is not {} position) {
+                if (visit != null) visits.Remove(visit);
+                continue;
+            }
+            if ((int)position["total"] != (int)item["Pages"]) throw new InvalidDataException("Edition mismatch");
+            if (visit == null) {
+                visit = new JsonObject { ["Id"]=id, ["At"]=DateTime.Now };
+                visits.Add(visit);
+            }
+            visit["Page"]=(int)position["page"];
+            visit["Furthest"]=(int)position["furthest"];
+            visit["Total"]=(int)position["total"];
+        }
+        return snapshot;
+    }
+
+    static int Exchange(string[] args)
+    {
+        static JsonNode Read(string path) => JsonNode.Parse(File.ReadAllBytes(path));
+        JsonNode output = args switch {
+            ["--export-shelf",var profile,var device,var source,var previous,_] =>
+                Capture(Read(source),profile,device,previous=="-" ? Empty(profile) : Read(previous)),
+            ["--apply-shelf",var profile,var source,var packet,_] =>
+                Apply(Read(source),Read(packet),profile),
+            ["--merge-shelf" or "--delta-shelf",var local,var incoming,_] =>
+                Merge(Read(local),Read(incoming),args[0]=="--delta-shelf"),
+            _ => throw new ArgumentException("See docs/CORE_HANDOFF.md for shelf file commands")
+        };
+        using var stream = File.Open(args[^1],FileMode.CreateNew,FileAccess.Write);
+        JsonSerializer.Serialize(stream,output);
+        return 0;
+    }
+}

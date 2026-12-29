@@ -3,7 +3,15 @@ namespace NativeShelf.Bookshelf;
 
 using NativeShelf.UI;
 using System.Security.Cryptography;
-record Visit(int Id,int Page,int Total,DateTime At);
+record Visit(int Id,int Page,int Total,DateTime At){
+ public int Furthest {get;init;}=Page;
+ public static Visit Next(Visit old,int id,int page,int total,DateTime at){
+  int current=page==0?old?.Page??0:page;
+  int prior=old?.Total==total?Math.Max(old.Page,old.Furthest):0;
+  int far=current>0&&current<=total?RustCore.Progress(current,prior,current,current,total):current;
+  return new(id,current,total,at){Furthest=far};
+ }
+}
 partial class Library{
  public List<Visit> Visits{get;set;}=[];
  public Dictionary<string,HashSet<int>> Groups{get;set;}=new();

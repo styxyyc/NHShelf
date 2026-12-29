@@ -8,6 +8,7 @@ use std::{
 use zip::ZipArchive;
 mod catalog;
 mod metadata;
+mod shelf;
 
 pub struct Book {
     info: metadata::Metadata,

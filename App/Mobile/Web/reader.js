@@ -70,16 +70,24 @@ export async function reader(r,opts,signal){
   target.replaceChildren(scene,toolbar,foot,meter);
   const cache=new Map();
   let windowPages=new Set(),neighbors=[],warmTimer,expireTimer,lastFirst=0,backwards=false;
-  let commitTimer, resizeTimer, frame, pending=0;
+  let commitTimer, resizeTimer, frame, pending=0, confirmed=b.page||0, conflict=false;
   function write(){
     clearTimeout(commitTimer);
     const n=pending;
-    if(!n||n===lastWritten)return;
+    if(!n||n===lastWritten||conflict)return;
     pending=0;lastWritten=n;
     const push=async()=>{
       try{
         if(local)await updateReading(local.key,{page:n});
-        else await api('progress',{id:b.id,page:n,source},undefined,{keepalive:true});
+        else if(!conflict){
+          const saved=await api('progress',{id:b.id,page:n,source,basePage:confirmed},undefined,{keepalive:true});
+          if(saved.conflict){
+            conflict=true;
+            pending=0;
+            ui.invalidateLists(b.id,{page:saved.page});
+            if(!signal.aborted)toast('其他设备已更改进度，请重新打开作品后继续同步。');
+          }else confirmed=n;
+        }
       }
       catch(e){
         if(n===lastWritten)lastWritten=-1;
@@ -96,7 +104,7 @@ export async function reader(r,opts,signal){
     loaded=n;pending=n;b.page=n;
     // A cached listing can paint before the progress POST finishes. Keep
     // its continue-reading row and page bar on the last decoded visible page.
-    if(!local){
+    if(!local&&!conflict){
       ui.invalidateLists(b.id,{page:n});
       const resume=ui.state.resume||[];
       if(ui.state.showResume!==false){

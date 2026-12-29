@@ -5,6 +5,23 @@ namespace NativeChecks;
 
 internal static partial class Program
 {
+    static void RustShelfChecks()
+    {
+        Check(RustCore.Available, "bound shelf core");
+        var prior = JsonSerializer.Deserialize<NativeShelf.Bookshelf.Visit>("""{"Id":42,"Page":8,"Total":10,"At":"2025-01-01T00:00:00"}""")!;
+        var reread = NativeShelf.Bookshelf.Visit.Next(prior,42,2,10,DateTime.Now);
+        Check(reread.Page == 2 && reread.Furthest == 8, "legacy visit and reread");
+        Check(NativeShelf.Bookshelf.Visit.Next(reread,42,1,12,DateTime.Now).Furthest == 1, "different page count");
+        Check(RustCore.Progress(8,8,7,4,10)==0 && RustCore.Progress(8,8,7,8,10)==8 &&
+              RustCore.Progress(8,8,8,2,10)==8, "stale LAN write, retry and deliberate reread");
+        var root=Fresh();
+        var db=new NativeShelf.Bookshelf.Library();
+        db.Visits.Add(reread);
+        db.Save(root);
+        var restored=NativeShelf.Bookshelf.Library.Load(root);
+        Check(restored.Visits.Single() is { Page:2, Furthest:8 }, "isolated SQLite round trip");
+    }
+
     static async Task RustChecks()
     {
         Check(RustCore.Available, "bound Rust DLL");

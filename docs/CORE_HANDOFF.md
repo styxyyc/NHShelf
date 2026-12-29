@@ -70,3 +70,18 @@ AArch64 库已链接 libace_napi.z.so，资源与 ArkTS 编译生成 modules.abc
 Native/Build.ps1 同时构建核心 DLL，App/NativeShelf.csproj 绑定构建时 SHA-256。未绑定或禁用原生模块的独立 dotnet 构建沿用旧逻辑。Rust 生成六类列表路径，保持缓存键的参数顺序和转义规则。账号作用域、凭据、缓存读写与请求由 C# 保留。nh_listing 处理普通分页和热门数组，拒绝异常页数，去黑名单和重复 ID。nh_route、nh_listing 的字符串需调用 nh_text_free。下载仅在原生端确认 206、强 ETag、identity 后调用 nh_range_matches。
 
 已用 dotnet run --project Checks -- --rust-core 验证绑定、路径、脱敏响应和截断后唯一一次带 If-Range 的续传。未访问正式账号。初次 Go 代理超时，使用与源码输入一致的 5.6.2 Web 静态资源。未打包。
+
+## 书架交换与局域网进度
+
+在 Core 目录构建 DLL 和 windows 探针后运行以下文件命令。每个输出都必须是新文件。使用完整的 Windows 备份副本，首次 previous 用 -，以后用本机上次导出或已应用的合并基线。profile 和 device 是自选的非敏感标识，不用 API Key。
+
+    dotnet run --project windows -- --export-shelf profile1 pc snapshot.json - pc.json
+    dotnet run --project windows -- --delta-shelf pc.json peer.json delta.json
+    dotnet run --project windows -- --merge-shelf pc.json delta.json merged.json
+    dotnet run --project windows -- --apply-shelf profile1 snapshot.json merged.json restored-copy.json
+
+仅交换 version 1 的 records。work 用站点编号或独立副本签名，edition 优先文件签名，其次媒体编号与页数，缺少媒体编号时仅能按页数区分。收藏和稍后阅读按作品，进度按版本。字段 revision 递增，同版本号优先删除，其他并发写按 device 排序，重读保留最远页。extensions 可保留公开扩展字段。格式独立于 Apple 原有同步文档。导出投影不含目录、授权或账号凭据。原生快照及 restored-copy 仍有本机私有设置，只留本机，不上传。应用只更新副本中已知的作品，不自动改线上收藏或活动数据库。
+
+Windows Visit 保存 Furthest，历史清除随 Visit 生效。配对 Web 阅读器提交 basePage，服务器拒绝覆盖已变化的页码，重复确认同一页允许通过。冲突需重新打开阅读器。未配对端无新接口，不自动发送书架文件。
+
+--rust-shelf 验证旧记录、重读、版本页数变化、过期提交、重试和临时 SQLite 往返。合成快照验证删除、两向合并、增量重放、扩展字段、应用到副本和再次导出。修改后的 Web 资源使用锁定版本的本机 Go 模块源码重新构建，未连接真机。

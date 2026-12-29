@@ -34,7 +34,7 @@ internal partial class Shelf{
   if(m.Cover==""&&Uri.TryCreate(image,UriKind.Absolute,out var u))m.Cover=ImagePath(u);
   if(total>0)m.Pages=total;
   if(old!=null&&old==db.Visits.FirstOrDefault()&&(p==0||old.Page==p)&&old.Total==m.Pages)return;
-  db.Visits.RemoveAll(x=>x.Id==id);db.Visits.Insert(0,new(id,p==0?old?.Page??0:p,m.Pages,DateTime.Now));
+  db.Visits.RemoveAll(x=>x.Id==id);db.Visits.Insert(0,NativeShelf.Bookshelf.Visit.Next(old,id,p,m.Pages,DateTime.Now));
   visitTimer.Stop();visitTimer.Start();
  }
  readonly System.Windows.Threading.DispatcherTimer visitTimer=new(){Interval=TimeSpan.FromMilliseconds(900)};
