@@ -187,7 +187,7 @@ internal partial class Shelf{
  }
  readonly Queue<string> log=new();
  void CollapseNav(){Settings.Compact=db.Compact=!db.Compact;ApplyTheme();Save();Nav();}
- void Backups(){
+ internal void Backups(){
   Pane("备份与恢复");var dir=Directory.CreateDirectory(Path.Combine(home,"backups")).FullName;
   Txt(drawer,"备份包括收藏、分组、进度、队列和设置。密钥、网站登录和漫画文件另行保留。",13,muted,false,new Thickness(0,0,0,12));
   Btn(drawerActions,"立即备份",()=>{db.Snapshot(home,"manual");Backups();},true);

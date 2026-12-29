@@ -207,7 +207,9 @@ public partial class Shell
                 if (Approve("清除本机密钥", "将清除本机保存的密钥和账号接口缓存，官网密钥仍然有效。", "清除")) SetAccount(null);
             }, outline: true).Gap(8), 2);
         }
-        Setting(account,"手机访问","局域网地址、端口、配对和已连接设备。").Put(
+        Setting(account,"备份与恢复","备份或恢复收藏、分组、进度、队列和设置。").Put(
+            ActionButton("备份与恢复",()=>{LibraryPage(6);Desk.Backups();},"books",outline:true),1);
+        Setting(account,"设备间同步","手机访问、局域网配对和已连接设备。").Put(
             ActionButton(Mobile?.Running==true?"管理连接":"手机访问",()=>Go(new(Area.Mobile)),"mobile",outline:true),1);
         var browse = Section("浏览与阅读", "book");
         Switch(browse, "启动时恢复上次的标签页", "保留各标签页的搜索条件、目录位置和阅读页码。", () => Pref.RestoreTabs, v =>
