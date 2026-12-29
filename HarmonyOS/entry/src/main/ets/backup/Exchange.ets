@@ -25,6 +25,7 @@ class Change {
   field:string
   revision:number
   device:string = 'harmony'
+  extensions?:Record<string,Object>
   value:Position|boolean|null
   constructor(b:Book,field:string,value:Position|boolean|null,revision:number) {
     this.work = keyFor(b.id)
@@ -65,6 +66,7 @@ export function capture(s:Shelf,profile:string):string {
           return
         }
         row.revision = Math.max(row.revision,old.revision+1)
+        row.extensions = old.extensions
       } else if (value === null) return
       packet.records.push(row)
     }

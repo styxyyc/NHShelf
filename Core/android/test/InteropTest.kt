@@ -42,6 +42,145 @@ class InteropTest {
         check(runCatching { Backup.openExchange(corrupt.inputStream().buffered(),key) {} }.exceptionOrNull() is ReadingError)
     }
 
+    @Test fun desktopSync() {
+        val args=InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.containsKey("port"))
+        val scope="peer-"+System.nanoTime()
+        val dbName="$scope.db"
+        fun device()=LanDevice(app,scope,"guest")
+        val peer=device()
+        val id="site-820003"
+        try {
+            kotlinx.coroutines.runBlocking {
+                ShelfDatabase(app,dbName).use { db ->
+                    db.add(Book(id,"Demo",22,cover="galleries/820003/thumb.png"))
+                    fun current()=db.books().single()
+                    suspend fun sync()=device().sync(db.books()) { db.saveAll(it) }
+                    peer.pair("127.0.0.1:"+args.getString("port"),args.getString("code")!!,false)
+                    check(sync()==0 && current().page==4) { "initial pull" }
+                    val book=current().visit(8,101)
+                    db.mark(book.copy(notes=book.notes.copy(favorite=true,later=true)))
+                    check(sync()==0)
+                    db.mark(current().visit(6,102))
+                    kotlinx.coroutines.delay(600)
+                    check(sync()==1 && current().page==10) { "stale write" }
+                    val reread=current().visit(2,103)
+                    db.mark(reread.copy(notes=reread.notes.copy(favorite=false,later=false)))
+                    check(sync()==0 && current().notes.furthest==10)
+                    check(sync()==0 && current().page==2)
+                    check(peer.unpair())
+                    check(device().address==null && runCatching { sync() }.isFailure)
+                }
+            }
+        } finally {
+            if (peer.address!=null) peer.forget()
+            app.deleteDatabase(dbName)
+        }
+    }
+
+    @Test fun appleExchange() {
+        val json=runner.context.assets.open("AppleShelf-v1.json").bufferedReader().use { it.readText() }
+        val books=listOf(Book("site-42","A",10,cover="galleries/314/thumb.png",notes=Notes(favorite=true)),
+            Book("site-43","B",12))
+        val service=ShelfExchange("fixture","android")
+        check(runCatching { ShelfExchange("account-77","android").receive(books,null,json) }.isFailure)
+        val (changed,base)=service.receive(books,null,json)
+        val a=changed.single { it.id=="site-42" }
+        check(a.page==2 && a.notes.furthest==8 && !a.notes.favorite && a.notes.later)
+        val wrong=books.first().copy(cover="galleries/315/thumb.png")
+        val isolated=service.receive(listOf(wrong),null,json).first.single()
+        check(isolated.page==0 && isolated.notes.later && !isolated.notes.favorite)
+        val out=service.capture(changed,base)
+        val rows=JSONObject(out).getJSONArray("records")
+        check((0 until rows.length()).map { rows.getJSONObject(it) }.single {
+            it.getString("work")=="site-43" && it.getString("field")=="reading"
+        }.getJSONObject("extensions").getBoolean("appleFinished"))
+        check(service.receive(changed,out,json).first.isEmpty())
+    }
+
+    @Test fun reusedReader() = kotlinx.coroutines.runBlocking {
+        val dir=File(app.cacheDir,"read-"+System.nanoTime()).apply { mkdirs() }
+        val library=Library(app,dir,dir)
+        val images=Images(library,Catalog(dir),OfflineStore(File(dir,"offline")))
+        val data=runner.context.assets.open("pages.cbz").use { it.readBytes() }
+        val book=Book("local-"+sha256(data),"Test",3)
+        val file=library.archive(book.id)
+        file.parentFile!!.mkdirs()
+        file.writeBytes(data)
+        val session=images.beginReading(book.id)
+        try {
+            val colors=listOf(android.graphics.Color.RED,android.graphics.Color.rgb(0,128,0),android.graphics.Color.BLUE)
+            for (index in 0..2) {
+                val bitmap=images.get(Volume(book),index,Artwork.Reader)
+                check(bitmap.getPixel(0,0)==colors[index])
+            }
+        } finally {
+            images.endReading(session)
+            images.discardPages(session)
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun automaticSync() {
+        val args=InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.containsKey("port"))
+        val scope="auto-"+System.nanoTime()
+        val root=File(app.cacheDir,scope).apply { mkdirs() }
+        val dbName="$scope.db"
+        val isolated=object:android.app.Application() {
+            init { attachBaseContext(app) }
+            override fun getFilesDir()=root
+            override fun getCacheDir()=root
+            override fun getDatabasePath(name:String)=app.getDatabasePath(dbName)
+            override fun getSharedPreferences(name:String,mode:Int)=app.getSharedPreferences("$scope-$name",mode)
+        }
+        isolated.getSharedPreferences("accounts",0).edit().putBoolean("demo",false).commit()
+        ShelfDatabase(app,dbName).use { it.add(Book("site-820003","Demo",22,cover="galleries/820003/thumb.png")) }
+        val models=androidx.lifecycle.ViewModelStore()
+        try {
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                val owner=object:androidx.lifecycle.ViewModelStoreOwner { override val viewModelStore=models }
+                val model=androidx.lifecycle.ViewModelProvider(owner,
+                    androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory(isolated))[ShelfModel::class.java]
+                val lan=model.lan
+                suspend fun waitFor(label:String,ready:()->Boolean) {
+                    repeat(100) {
+                        if (ready()) return
+                        kotlinx.coroutines.delay(100)
+                    }
+                    error("$label ${lan.status}")
+                }
+                waitFor("isolated shelf") { model.books?.singleOrNull()?.id=="site-820003" }
+                fun book()=model.books!!.single()
+                lan.pair("127.0.0.1:"+args.getString("port"),args.getString("code")!!,false)
+                waitFor("pair") { lan.address!=null }
+                check(!lan.enabled && book().page==0)
+                lan.active(true)
+                lan.auto(true)
+                waitFor("foreground pull") { !lan.busy && book().page==4 }
+                lan.reader(true)
+                model.record(book(),7)
+                lan.reader(false)
+                kotlinx.coroutines.delay(1600)
+                lan.active(false)
+                lan.active(true)
+                waitFor("reader exit") { !lan.busy && book().page==9 }
+                lan.auto(false)
+                lan.active(false)
+                lan.active(true)
+                kotlinx.coroutines.delay(1200)
+                check(!lan.enabled && book().page==9)
+                lan.unpair()
+                waitFor("logout") { lan.address==null }
+                model.database.close()
+            }
+        } finally {
+            runner.runOnMainSync { models.clear() }
+            app.deleteDatabase(dbName)
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

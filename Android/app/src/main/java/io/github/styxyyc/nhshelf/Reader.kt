@@ -69,11 +69,13 @@ internal fun Reader(
     val book = volume.book
     val upcoming=remember(book.id) { mutableMapOf<Int,kotlinx.coroutines.Job>() }
     DisposableEffect(model.images,book.id) {
+        model.lan.reader(true)
         val session=model.images.beginReading(book.id)
         onDispose {
             upcoming.values.forEach { it.cancel() }
             model.images.endReading(session)
-            model.viewModelScope.launch { model.images.discardPages(session) }
+            model.lan.reader(false)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { model.images.discardPages(session) }
         }
     }
     var visit by rememberSaveable(book.id, stateSaver = VisitSaver) {

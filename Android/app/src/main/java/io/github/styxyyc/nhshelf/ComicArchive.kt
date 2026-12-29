@@ -53,7 +53,7 @@ internal object ComicArchive {
     private const val corrupt = "压缩包已损坏，请检查文件后重新导入"
     private const val limited = "压缩包超出限制，最多 4096 页、单图 32 MB、图片合计 1 GB"
 
-    data class Index(val names: List<String>, val info: String?, val fingerprint:String)
+    data class Index(val names: List<String>, val info: String?, val fingerprint:String, val ordinals:IntArray)
 
     // Bound the directory before ZipFile allocates its index. Support single-disk ZIP32 only.
     private fun preflight(file: File): Int = RandomAccessFile(file, "r").use { f ->
@@ -85,7 +85,7 @@ internal object ComicArchive {
         val count = preflight(file)
         ZipFile(file).use { zip ->
             if (zip.size() != count) problem(corrupt)
-            val names = HashSet<String>()
+            val names = HashMap<String,Int>()
             val entries = ArrayList<ZipEntry>()
             var metadata: ZipEntry? = null
             var expanded = 0L
@@ -93,7 +93,7 @@ internal object ComicArchive {
                 check()
                 val name = item.name
                 if (name.isEmpty() || name.length > 2048 || name.startsWith('/') ||
-                    '\\' in name || ':' in name || '\u0000' in name || !names.add(name))
+                    '\\' in name || ':' in name || '\u0000' in name || names.put(name,names.size)!=null)
                     problem("压缩包包含重复或不安全的路径")
                 val parts = name.split('/')
                 if (".." in parts) problem("压缩包包含不安全的路径")
@@ -151,7 +151,8 @@ internal object ComicArchive {
             } else null
             // A content hint for duplicate review. Never use CRCs to authorize replacing or deleting a book.
             val fingerprint=sha256(entries.joinToString("|") { "${it.size}:${it.crc}" }.toByteArray())
-            return Index(entries.map { it.name }, info, fingerprint)
+            return Index(entries.map { it.name }, info, fingerprint,
+                IntArray(entries.size) { names.getValue(entries[it].name) })
         }
     }
 

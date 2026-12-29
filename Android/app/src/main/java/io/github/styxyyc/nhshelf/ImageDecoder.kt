@@ -71,6 +71,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
     }
 
     suspend fun discardPages(session:ReaderSession)=withContext(Dispatchers.IO) {
+        session.closeArchive()
         catalog.media.release(session)
     }
     private val locks = List(257) { Mutex() }
@@ -180,9 +181,15 @@ internal class Images(private val library: Library, private val catalog: Catalog
                     else (if(kind==Artwork.Reader) readerPages else previews).withPermit { loadRemote() }
                 } else {
                     decoders.withPermit {
-                        val size = library.page(book.id, index, ImageDecoder::bounds)
-                        currentCoroutineContext().ensureActive()
-                        library.page(book.id, index) { ImageDecoder.decode(it, size, kind.edge) }
+                        val job=currentCoroutineContext()
+                        library.page(book.id,index,session) { input ->
+                            val size=ImageDecoder.bounds(input)
+                            job.ensureActive()
+                            if (input is java.io.ByteArrayInputStream) {
+                                input.reset()
+                                ImageDecoder.decode(input,size,kind.edge)
+                            } else library.page(book.id,index) { ImageDecoder.decode(it,size,kind.edge) }
+                        }
                     }
                 }
             } catch (_: OutOfMemoryError) {

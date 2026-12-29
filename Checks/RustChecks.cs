@@ -25,10 +25,39 @@ internal static partial class Program
             var host=shell.Mobile ?? throw new Exception("loopback host failed");
             if (peer) {
                 var handshake=Environment.GetEnvironmentVariable("NHSHELF_PEER_FILE")!;
+                const int sample=820003;
+                bool automatic=Environment.GetEnvironmentVariable("NHSHELF_SYNC_PEER")=="auto";
+                bool sync=automatic||Environment.GetEnvironmentVariable("NHSHELF_SYNC_PEER")=="1";
+                if(sync) {
+                    desk.Visit(ReviewSource.Sample(sample),4);
+                    desk.Books.Favorites.Remove(sample);
+                    desk.Books.ReaderState.Later.Remove(sample);
+                }
                 await File.WriteAllTextAsync(handshake,JsonSerializer.Serialize(new { port=host.Port, code=host.Pairing.Current.Scan }));
                 try {
+                    if(automatic) {
+                        for(int i=0;i<220 && desk.Find(sample)?.Page!=7;i++) await Task.Delay(100);
+                        Check(desk.Find(sample)?.Page==7,"reader exit automatically uploaded");
+                        desk.Visit(ReviewSource.Sample(sample),9);
+                        for(int i=0;i<180 && host.Pairing.Devices.Length!=0;i++) await Task.Delay(100);
+                        Check(host.Pairing.Devices.Length==0,"automatic client logged out");
+                        return;
+                    }
+                    if(sync) {
+                        for(int i=0;i<600 && desk.Find(sample)?.Page!=8;i++) await Task.Delay(100);
+                        Check(desk.Find(sample)?.Page==8 && desk.Books.Favorites.Contains(sample)
+                            && desk.Books.ReaderState.Later.ContainsKey(sample),"Android continued and saved");
+                        desk.Visit(ReviewSource.Sample(sample),10);
+                    }
                     for(int i=0;i<600 && desk.Find(820003)?.Page!=2;i++) await Task.Delay(200);
                     Check(desk.Find(820003)?.Page==2,"Android paired reread");
+                    if(sync) {
+                        Check(desk.Books.Visits.Single(v=>v.Id==sample).Furthest==10 &&
+                            !desk.Books.Favorites.Contains(sample) && !desk.Books.ReaderState.Later.ContainsKey(sample),
+                            "watermark and removals");
+                        for(int i=0;i<50 && host.Pairing.Devices.Length!=0;i++) await Task.Delay(100);
+                        Check(host.Pairing.Devices.Length==0,"Android logout revoked grant");
+                    }
                 } finally { File.Delete(handshake); }
                 return;
             }

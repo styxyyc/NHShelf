@@ -80,6 +80,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
 
     val importing = MutableStateFlow<ImportStatus?>(null)
     val files = BookFiles(this)
+    val lan = LanSync(this)
     val guest get() = !demo
     val online = Online(this)
     private var lastNetwork=connectivity.activeNetwork
@@ -92,6 +93,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                 if(current==lastNetwork) return@launch
                 lastNetwork=current
                 resetNetwork()
+                if (current!=null) lan.schedule()
                 if(current!=null && !demo && guest && !privacy.options.privateMode &&
                     (online.error!=null || online.listing?.cached==true || online.loading) &&
                     online.feed==Feed.Latest) online.retry()
@@ -127,6 +129,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                     } else existing
                     rows.also(library::cleanup)
                 }
+                lan.schedule()
             } catch (_: Exception) {
                 loadError = "书库暂时无法打开，请检查手机存储空间"
             }
@@ -206,10 +209,8 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
             notify("请先退出隐私模式再保存在线作品")
             return
         }
-        val byId = values.associateBy { it.id }
-        val old = books.orEmpty()
-        val ids = old.mapTo(mutableSetOf()) { it.id }
-        books = values.filterNot { it.id in ids } + old.map { byId[it.id] ?: it }
+        if (values.any { it.online }) lan.schedule(15000)
+        showSaved(values)
         viewModelScope.launch(writer) {
             try { database.saveAll(values) }
             catch (_: Exception) {
@@ -217,6 +218,20 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.Main) { reload() }
             }
         }
+    }
+
+    private fun showSaved(values:List<Book>) {
+        val byId=values.associateBy { it.id }
+        val old=books.orEmpty()
+        val ids=old.mapTo(mutableSetOf()) { it.id }
+        books=values.filterNot { it.id in ids } + old.map { byId[it.id] ?: it }
+    }
+
+    // Acknowledge the remote baseline only after the same serialized SQLite write as local edits.
+    suspend fun saveSynced(values:List<Book>) {
+        showSaved(values)
+        try { withContext(writer) { database.saveAll(values) } }
+        catch (e:Exception) { reload(); throw e }
     }
 
     fun remove(book: Book, done: () -> Unit) {
