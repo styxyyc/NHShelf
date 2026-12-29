@@ -80,6 +80,31 @@ enum AppleCore {
         return nh_search(field, query, false)
     }
 
+    #if NHSHELF_DISCOVERY
+    static func discovery<Request: Encodable, Reply: Decodable>(_ request: Request, as: Reply.Type) -> Reply? {
+        guard abiVersion == 1, let payload = try? JSONEncoder().encode(request),
+              let bytes = payload.withUnsafeBytes({ buffer in
+                  copyText(nh_discovery(buffer.bindMemory(to: UInt8.self).baseAddress, buffer.count))
+              }) else { return nil }
+        return try? JSONDecoder().decode(Reply.self, from: bytes)
+    }
+
+    static func chart(_ entries: [(Int, Bool)], offset: Int) -> [[Int]]? {
+        struct Row: Encodable { let id: String; let hidden: Bool }
+        struct Page: Encodable {
+            let op = "page"
+            let distinct = true
+            let offset: Int
+            let rows: [Row]
+        }
+        let page = Page(offset: offset, rows: entries.map { Row(id: String($0.0), hidden: $0.1) })
+        guard let slots = discovery(page, as: [[Int]].self),
+              slots.allSatisfy({ $0.count == 2 && entries.indices.contains($0[0]) && $0[1] == offset + $0[0] + 1 })
+        else { return nil }
+        return slots
+    }
+    #endif
+
     static func listing(_ data: Data, hot: Bool) -> Data? {
         data.withUnsafeBytes { bytes in
             copyText(nh_listing(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count, hot))
