@@ -20,6 +20,12 @@ static jbyteArray output(JNIEnv *env, char *text) {
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_discovery(JNIEnv *env, jclass, jbyteArray request) {
+    auto data = input(env, request);
+    return output(env, nh_discovery(reinterpret_cast<const uint8_t*>(data.data()), data.size()));
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
 Java_io_github_styxyyc_nhshelf_CorePage_listing(JNIEnv *env, jclass, jbyteArray response, jboolean hot) {
     auto body = input(env, response);
     return output(env, nh_listing(reinterpret_cast<const uint8_t*>(body.data()), body.size(), hot));

@@ -2,11 +2,35 @@ import { Book, Tag, mergeBook, normalize } from '../core/Models'
 import { Catalog, Feed } from '../net/Catalog'
 import { SiteError } from '../net/Policy'
 import { languages } from '../net/Codec'
+import { calculate } from '../core/DiscoveryCore'
 
 export function errorLabel(e: Error): string {
   if (e instanceof SiteError) return e.message
   return e?.message && e.message.length < 90 && /^[一-龥，。a-zA-Z0-9 、]+$/.test(e.message) &&
     /[一-龥]/.test(e.message) ? e.message : '暂时无法取得数据，请稍后再试'
+}
+
+class PageRow {
+  id:string
+  title:string
+  languages:string[]
+  constructor(b:Book) {
+    this.id=b.id
+    this.title=normalize(b.title+' '+b.original)
+    this.languages=languages(b)
+  }
+}
+
+class FilterRequest {
+  op:string='page'
+  rows:PageRow[]
+  ignored:string[]
+  language:string
+  constructor(items:Book[],language:string,ignored:string[]) {
+    this.rows=items.map((b:Book)=>new PageRow(b))
+    this.ignored=ignored
+    this.language=language
+  }
 }
 
 @ObservedV2
@@ -48,11 +72,12 @@ export class FeedState {
   applyFilter(value: string): void {
     this.filter = value
     const exclusions = this.ignored.map((s:string) => normalize(s)).filter((s:string) => s.length > 0)
-    this.items = this.base.filter((b:Book) => {
-      if (value && !languages(b).includes(value)) return false
-      const t = normalize(b.title + ' ' + b.original)
-      return !exclusions.some((s:string) => t.includes(s))
-    })
+    if (!value && !exclusions.length) {
+      this.items=this.base.slice()
+      return
+    }
+    const matches=JSON.parse(calculate(new FilterRequest(this.base,value,exclusions))) as number[][]
+    this.items=matches.map((pair:number[])=>this.base[pair[0]])
   }
 
   async fetch(refresh: boolean = false): Promise<void> {

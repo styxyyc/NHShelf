@@ -1,3 +1,4 @@
+import { ahead } from '../core/DiscoveryCore'
 import { languages } from '../net/Codec'
 import { Book, details, clamp } from '../core/Models'
 import { LibraryModel } from '../state/LibraryModel'
@@ -210,6 +211,9 @@ export struct BookGrid {
   @Param marker: string = ''
   @BuilderParam header: () => void = this.none
   @BuilderParam footer: () => void = this.none
+  @Param browse:boolean = false
+  @Local cacheRows:number = 2
+  private previous:number = 0
   @Event more: () => void = () => {}
   @Local span: number = 3
   private rows: Rows = new Rows()
@@ -263,11 +267,22 @@ export struct BookGrid {
       }, (n: number) => this.rows.generation + '-' + n)
       ListItem() { this.footer() }
       ListItem() { Row().height(this.vm.wide ? 24 : 88) }
-    }.width('100%').height('100%').cachedCount(2).scrollBar(BarState.Off)
+    }.width('100%').height('100%').cachedCount(this.cacheRows).scrollBar(BarState.Off)
     .padding({left: this.vm.wide ? 26 : 18, right: this.vm.wide ? 26 : 18})
     .onAreaChange((_, area) => {
       const w = Number(area.width)
       if (w > 0 && Math.abs(w - this.measured) > 1) this.layout(w)
+    })
+    .onScrollIndex((start:number,end:number) => {
+      if (!this.browse || this.vm.incognito || this.vm.shelf.settings.autoPage === false || !this.items.length) return
+      const first=Math.max(0,start-1)*this.span
+      const last=Math.min(end*this.span,this.items.length)-1
+      if (first>last) return
+      const reverse=first<this.previous
+      this.previous=first
+      const plan=ahead(first,last,this.items.length,reverse)
+      this.cacheRows=Math.max(2,Math.ceil(plan.indices.length/this.span))
+      if (!reverse && first>0 && plan.more) this.more()
     })
     .onReachEnd(() => this.more())
   }

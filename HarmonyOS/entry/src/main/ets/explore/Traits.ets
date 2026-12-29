@@ -178,7 +178,7 @@ function cleanTitle(raw:string): string {
   return normalize(raw.normalize('NFKC').replace(/\s*[\[(【](?:english|chinese|japanese|translated|digital|中文|汉化|漢化|日文|英文|翻譯|翻译)[\])】]\s*/gi,' '))
 }
 
-class Edition {
+export class Edition {
   names:Set<string> = new Set<string>()
   authors:Set<string> = new Set<string>()
   groups:Set<string> = new Set<string>()

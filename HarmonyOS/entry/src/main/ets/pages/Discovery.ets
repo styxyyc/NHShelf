@@ -343,7 +343,7 @@ export struct Discovery {
         BookGrid({vm:this.vm,items:this.stream.items,list:this.vm.shelf.settings.list,
           marker:String(this.stream.version) + this.stream.filter,density:this.vm.shelf.settings.density,
           ranking:this.stream.feed.kind === 'chart',header:this.intro,footer:this.tail,
-          more: () => {
+          browse:true, more: () => {
             if (this.vm.shelf.settings.autoPage !== false && this.stream.page && !this.stream.failed && this.stream.items.length) this.stream.fetch()
           }})
       }.layoutWeight(1).width('100%').onRefreshing(() => {

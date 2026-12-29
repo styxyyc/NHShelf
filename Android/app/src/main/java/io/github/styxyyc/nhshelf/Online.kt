@@ -109,7 +109,7 @@ internal class Online(private val model: ShelfModel) {
                 var items=request(rule.feed,rule.keyword,1,refresh)
                 if(!model.demo && (rule.filter.needsTags || blocked.isNotEmpty())) items=api.enriched(items)
                 val saved=model.visibleBooks.associateBy { it.id }
-                items.books.filter { rule.filter.accepts(it,saved[it.id],blocked) }.forEach {rows.putIfAbsent(it.id,it)}
+                DiscoveryCore.filter(items.books,saved,rule.filter,blocked).forEach {rows.putIfAbsent(it.id,it)}
             } catch (e:CancellationException) {throw e}
             catch (_:Exception) {errors++}
         }

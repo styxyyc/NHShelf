@@ -17,10 +17,17 @@ internal fun Explore(model:ShelfModel,detail:(String)->Unit,read:(String,Int)->U
     val pool=(if(model.demo) DemoCatalog.all.reversed() else model.online.listing?.books.orEmpty())+saved.values
     var seed by remember{mutableStateOf<Book?>(null)}
     var choosing by remember{mutableStateOf(false)}
-    val rows=pool.distinctBy{it.id}.filter{it.id!=seed?.id}.sortedByDescending {b->
-        b.info.tags.intersect(seed?.info?.tags.orEmpty().toSet()).size
-    }
+    val rows=remember(pool,seed){DiscoveryCore.explore(pool,seed)}
     val state=rememberPagerState{rows.size}
+    LaunchedEffect(rows,state.settledPage) {
+        kotlinx.coroutines.delay(120)
+        val i=state.settledPage
+        if(!model.canWarmBrowse() || i !in rows.indices) return@LaunchedEffect
+        val plan=DiscoveryCore.window(i,i,rows.size,explore=true)
+        model.images.warmCovers(plan.first.map {saved[rows[it].id]?:rows[it]},hero=true) {
+            state.settledPage==i && model.canWarmBrowse()
+        }
+    }
     val scope=rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
         Header(seed?.title?:"今日推荐",start={TextButton({choosing=true}){Text("选书")}}){
