@@ -4,6 +4,57 @@ import SwiftUI
 @testable import NHShelf
 
 final class WindowsPeerTests: XCTestCase {
+    @MainActor func testShelfDelta() async throws {
+        struct Ticket: Decodable { let port: Int; let code: String }
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../.build/r4host/ticket").standardizedFileURL
+        guard FileManager.default.fileExists(atPath: file.path) else { throw XCTSkip("Isolated MobileHost required") }
+        let ticket = try JSONDecoder().decode(Ticket.self, from: Data(contentsOf: file))
+        let profile = Profile.account(-Int.random(in: 1000...9999999))
+        let key = SecureItem(service: "windows-progress", name: profile.key)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? key.removeWindowsPeer(); try? FileManager.default.removeItem(at: root) }
+        let paths = Paths(profile: profile, sandbox: root)
+        try paths.prepare()
+        var library = Library()
+        let card = Card(id: .site(42), title: "Synthetic", cover: .bundled(0), pageCount: 10)
+        library.record(card, page: 4)
+        library.markFavorite(card, true)
+        let store = ShelfStore(profile: profile, service: DemoCatalog(), disk: DiskShelf(paths: paths), library: library)
+        let sync = store.windows
+        try await sync.pair("127.0.0.1:\(ticket.port)", code: ticket.code, remember: false)
+        let entry = try XCTUnwrap(store.library[card.id])
+        try await sync.compare(entry, store: store)
+        try await sync.synchronize(entry, store: store, upload: false, automatic: true, includeShelf: true)
+        let peer = try JSONDecoder().decode(Link.self, from: XCTUnwrap(key.read())).peer
+        let initial = try XCTUnwrap(sync.remote)
+        let unchanged = try await peer.exchange(initial, value: nil)
+        XCTAssertNil(unchanged)
+        store.later(card, add: true)
+        store.record(card, page: 7)
+        for _ in 0..<80 where sync.automatic?.point?.later != true {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let updated = try await peer.read(card, profile: profile.key)
+        XCTAssertTrue(updated.value.later)
+        XCTAssertEqual(updated.page, 7)
+        var pc = updated.value
+        pc.favorite = false
+        pc.page = 2
+        _ = try await peer.exchange(updated, value: pc)
+        sync.schedule(store)
+        for _ in 0..<80 where sync.automatic?.page != 2 {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(store.library[card.id]?.page, 2)
+        XCTAssertEqual(store.library[card.id]?.favorite, false)
+        XCTAssertEqual(sync.automatic?.point?.furthest, 7)
+        try await sync.disconnect()
+        await store.deactivate()
+    }
+
+    private struct Link: Decodable { let peer: WindowsPeer }
+
     @MainActor func testAutomaticScope() async throws {
         struct Ticket: Decodable { let port: Int; let code: String }
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

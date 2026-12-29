@@ -73,6 +73,8 @@ actor MountedBooks {
                 key = MountedSource(folder: source.folder, path: source.path, kind: .archive, revision: revision)
             } else if revision != source.revision { throw ShelfError.folderChanged }
         }
+        // Sequential reads normally reuse the most recent verified manifest.
+        if let last = recent.last, last.0 == key { return last.1 }
         if let i = recent.firstIndex(where: { $0.0 == key }) {
             let entry = recent.remove(at: i)
             recent.append(entry)

@@ -54,6 +54,37 @@ final class ExchangeFileTests: XCTestCase {
         await store.deactivate()
     }
 
+    func testCompetingPositionsAndSharedBaseline() throws {
+        XCTAssertEqual(AppleCore.abiVersion, 1)
+        let apple = try Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("AppleShelf-account-77-v1.json"))
+        let pc = try Data(contentsOf: fixtures.appendingPathComponent("windows-v1.json"))
+        let android = try Data(contentsOf: fixtures.appendingPathComponent("android-v1.json"))
+        let empty = try Data(contentsOf: fixtures.appendingPathComponent("empty-delta-v1.json"))
+        func merged(_ a: Data, _ b: Data, delta: Bool = false) throws -> Data {
+            try XCTUnwrap(AppleCore.exchange(a, b, delta: delta))
+        }
+        let full = try merged(apple, pc)
+        XCTAssertEqual(full, try merged(pc, apple))
+        let code = ExchangeFile.newCode()
+        let opened = try ExchangeFile.decode(ExchangeFile.seal(full, code: code), code: code)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: opened) as? [String: Any])
+        let rows = try XCTUnwrap(object["records"] as? [[String: Any]])
+        let row = try XCTUnwrap(rows.first { $0["field"] as? String == "reading" })
+        XCTAssertEqual(row["device"] as? String, "desktop")
+        XCTAssertEqual(row["value"] as? [String: Int], ["page":9, "furthest":9, "total":10])
+        let ext = try XCTUnwrap(row["extensions"] as? [String: Any])
+        XCTAssertEqual(ext["appleDevice"] as? String, "apple")
+        XCTAssertEqual(ext["appleRevision"] as? Int, 2)
+        XCTAssertEqual(ext["appleFinished"] as? Bool, false)
+        XCTAssertEqual(try merged(full, apple, delta: true), empty)
+        let latest = try merged(full, android)
+        let changes = try merged(full, android, delta: true)
+        XCTAssertEqual(try merged(full, changes), latest)
+        XCTAssertNotEqual(try merged(apple, changes), latest)
+        XCTAssertEqual(try merged(apple, latest), latest)
+    }
+
     func testCompatibleSample() throws {
         let service = PublicShelf(owner: .account(77), alias: "account-77", device: "apple")
         var copy = PortableShelf(profile: "account-77", library: Library(), options: AppOptions(), credential: nil)

@@ -8,6 +8,8 @@ import Observation
         let media: String?
         let title: String
         var page: Int
+        var point: WindowsPeer.Point?
+        var includeShelf: Bool?
 
         func matches(_ entry: Entry) -> Bool {
             entry.card.id.remote == id && entry.card.pageCount == total && PublicShelf.edition(entry.card) == media
@@ -87,11 +89,14 @@ import Observation
         message = "电脑已核对账号和作品版本。"
     }
 
-    func synchronize(_ entry: Entry, store: ShelfStore, upload: Bool, automatic: Bool) async throws {
+    func synchronize(_ entry: Entry, store: ShelfStore, upload: Bool, automatic: Bool, includeShelf: Bool = false) async throws {
         guard usable(store), var current = link, let base = remote,
               base.id == entry.card.id.remote, base.pages == entry.card.pageCount,
               base.edition == PublicShelf.edition(entry.card), base.profile == store.profile.key,
               store.library[entry.card.id] == entry else { throw ShelfError.syncMismatch }
+        if automatic && includeShelf && (base.value.favorite != entry.favorite || base.value.later != (entry.laterAt != nil)) {
+            throw ExchangeIssue("请先通过完整文件对齐这本作品的收藏和待读，再开启书架同步。")
+        }
         var page = base.page
         if upload && entry.page != page {
             let (latest, conflict) = try await current.peer.submit(base, page: entry.page)
@@ -109,7 +114,8 @@ import Observation
             }
         }
         if automatic {
-            current.target = Target(id: base.id, total: base.pages, media: base.edition, title: base.title, page: page)
+            current.target = Target(id: base.id, total: base.pages, media: base.edition, title: base.title, page: page,
+                                    point: remote?.value, includeShelf: includeShelf)
         } else if current.target?.id == base.id { current.target = nil }
         try save(current)
         message = "已同步到第 \(page) 页。"
@@ -135,15 +141,53 @@ import Observation
             guard let self, let store, !busy, automatic == target, usable(store),
                   let entry = store.library[.site(target.id)], target.matches(entry), entry.page > 0 else { return }
             await perform {
-                try await compare(entry, store: store)
+                guard var current = link, let edition = target.media, !store.syncing,
+                      !store.favoritePending(entry.card.id) else { return }
+                // Upgrade previously confirmed progress-only selections with a fresh read.
+                guard let prior = target.point else {
+                    try await compare(entry, store: store)
+                    guard let remote, remote.page == target.page else { message = "进度已变化，请重新核对。"; return }
+                    current.target?.point = remote.value
+                    try save(current)
+                    schedule(store)
+                    return
+                }
+                let base = WindowsPeer.Position(id: target.id, pages: target.total, title: target.title,
+                                                profile: store.profile.key, edition: edition, value: prior)
+                var next = prior
+                next.page = entry.page
+                next.furthest = max(entry.page, prior.furthest)
+                if target.includeShelf == true {
+                    next.favorite = entry.favorite
+                    next.later = entry.laterAt != nil
+                }
+                let changed = next != prior
+                let reply = try await current.peer.exchange(base, value: changed ? next : nil)
                 try Task.checkCancellation()
-                guard let remote, remote.title == target.title, store.library[entry.card.id] == entry else { return }
-                if remote.page == target.page && entry.page == target.page { message = "进度一致。"; return }
-                if remote.page == target.page {
-                    try await synchronize(entry, store: store, upload: true, automatic: true)
-                } else if (entry.page == target.page || entry.page == remote.page), remote.page > 0, store.reader == nil {
-                    try await synchronize(entry, store: store, upload: false, automatic: true)
-                } else { message = "两端进度不同，请手动核对。" }
+                guard usable(store), automatic == target, store.library[entry.card.id] == entry,
+                      !store.syncing, !store.favoritePending(entry.card.id) else { return }
+                guard let (latest, conflict) = reply else { message = "没有可应用的变化。"; return }
+                remote = latest
+                let point = latest.value
+                guard !conflict, point.page > 0 else { message = "两端进度不同，请手动核对。"; return }
+                if point.page != entry.page && store.reader != nil { message = "退出阅读器后再同步。"; return }
+                if point.page != entry.page { store.library.record(entry.card, page: point.page) }
+                if target.includeShelf == true {
+                    if point.favorite != entry.favorite { store.library.markFavorite(entry.card, point.favorite) }
+                    if point.later != (entry.laterAt != nil) {
+                        store.library[entry.card.id]?.laterAt = point.later ? Date() : nil
+                    }
+                }
+                if store.library[entry.card.id] != entry {
+                    store.tastesChanged()
+                    try await store.flush(localOnly: true)
+                    guard usable(store), automatic == target else { return }
+                }
+                current.target?.point = point
+                current.target?.page = point.page
+                try save(current)
+                if store.library[entry.card.id] != entry { store.persist() }
+                message = "已同步到第 \(point.page) 页。"
             }
         }
     }
