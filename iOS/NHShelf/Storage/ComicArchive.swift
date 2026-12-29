@@ -129,7 +129,12 @@ struct ComicArchive: Sendable {
             guard item.compressed == item.uncompressed else { throw ShelfError.corruptArchive }
             output = bytes
         } else {
-            // nh_unpack does not report consumed input. Reject trailing bytes as before.
+            #if canImport(NHShelfRust)
+            // ABI 1 checks StreamEnd, both byte counts and CRC. Layout needs a prefix only.
+            if !headerOnly, AppleCore.abiVersion == 1 {
+                return try AppleCore.inflate(bytes, size: item.uncompressed, crc: item.checksum)
+            }
+            #endif
             var result = Data(count: headerOnly ? min(item.uncompressed, 16384) : item.uncompressed)
             let used = result.withUnsafeMutableBytes { (destination: UnsafeMutableRawBufferPointer) -> Int in
                 bytes.withUnsafeBytes { (source: UnsafeRawBufferPointer) -> Int in

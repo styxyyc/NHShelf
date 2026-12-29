@@ -47,6 +47,22 @@ enum AppleCore {
         return fields
     }
 
+    static let abiVersion = nh_abi_version()
+
+    // Swift has already validated the local header, bounds and declared size.
+    static func inflate(_ data: Data, size: Int, crc: UInt32) throws -> Data {
+        guard (1...Limits.imageBytes).contains(size) else { throw ShelfError.oversized }
+        var result = Data(count: size)
+        let valid = result.withUnsafeMutableBytes { output in
+            data.withUnsafeBytes { input in
+                nh_unpack(input.bindMemory(to: UInt8.self).baseAddress, input.count, true,
+                          output.bindMemory(to: UInt8.self).baseAddress, output.count, crc)
+            }
+        }
+        guard valid else { throw ShelfError.corruptArchive }
+        return result
+    }
+
     static func crc32(_ data: Data, previous: UInt32 = 0) -> UInt32 {
         data.withUnsafeBytes { nh_crc32(previous, $0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
     }

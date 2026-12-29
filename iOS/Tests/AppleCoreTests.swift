@@ -1,10 +1,46 @@
 #if os(iOS) && targetEnvironment(simulator)
 import XCTest
 import UIKit
+#if canImport(NHShelfRust)
+import NHShelfRust
+#endif
 @testable import NHShelf
 
 final class AppleCoreTests: XCTestCase {
     #if canImport(NHShelfRust)
+    func testStrictDeflateAndRawOrder() throws {
+        XCTAssertEqual(AppleCore.abiVersion, 1)
+        let compressed = Data([51,52,50,54,49,53,51,183,176,4,0])
+        let crc: UInt32 = 0xcbf43926
+        XCTAssertEqual(try AppleCore.inflate(compressed, size: 9, crc: crc), Data("123456789".utf8))
+        XCTAssertThrowsError(try AppleCore.inflate(compressed + Data([1,2,3,4]), size: 9, crc: crc))
+        XCTAssertThrowsError(try AppleCore.inflate(compressed.dropLast(), size: 9, crc: crc))
+        XCTAssertThrowsError(try AppleCore.inflate(compressed, size: 8, crc: crc))
+        XCTAssertThrowsError(try AppleCore.inflate(compressed, size: 9, crc: 0))
+
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Core/samples/catalog.cbz").standardizedFileURL
+        var raw: OpaquePointer?
+        var count = 0
+        XCTAssertEqual(nh_raw_open(url.path, &raw, &count), 0)
+        let book = try XCTUnwrap(raw)
+        defer { nh_close(book) }
+        XCTAssertEqual(count, 5)
+        let archive = try ComicArchive(url: url)
+        for (index, name) in ["漫画/10.png", "漫画/2.png", "漫画/1.png", "notes.txt", "漫画/ComicInfo.xml"].enumerated() {
+            var info = NHEntry()
+            XCTAssertTrue(nh_raw_info(book, index, &info))
+            let actual = String(decoding: UnsafeBufferPointer(start: info.name, count: info.name_len), as: UTF8.self)
+            XCTAssertEqual(actual, name)
+            guard let page = archive.entries.firstIndex(where: { $0.name == name }) else { continue }
+            var data = Data(count: Int(info.size))
+            XCTAssertTrue(data.withUnsafeMutableBytes {
+                nh_raw_read(book, index, info.crc, $0.bindMemory(to: UInt8.self).baseAddress, $0.count)
+            })
+            XCTAssertEqual(data, try archive.contents(at: page))
+        }
+    }
+
     func testArchivePipeline() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

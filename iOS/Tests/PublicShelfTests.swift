@@ -47,6 +47,36 @@ final class PublicShelfTests: XCTestCase {
         XCTAssertEqual(try service.export(target, previous: result.baseline), sample)
     }
 
+    #if targetEnvironment(simulator)
+    func testClientFiles() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Core/samples/exchange").standardizedFileURL
+        func read(_ name: String) throws -> Data {
+            try Data(contentsOf: folder.appendingPathComponent(name + "-v1.json"))
+        }
+        let exchange = PublicShelf(owner: .account(77), alias: "account-77", device: "apple")
+        let windows = try read("windows"), android = try read("android")
+        let expected = try read("merged"), empty = try read("empty-delta")
+        for (first, second) in [(windows, android), (android, windows)] {
+            var copy = PortableShelf(profile: "account-77", library: Library(), options: AppOptions(), credential: nil)
+            for id in [42,43] {
+                copy.library[.site(id)] = Entry(card: Card(id: .site(id), title: "Fixture", cover: .bundled(0), pageCount: 10))
+            }
+            let initial = try exchange.receive(first, into: copy)
+            copy.library = initial.library
+            XCTAssertEqual(copy.library[.site(42)]?.page, first == android ? 2 : 9)
+            let result = try exchange.receive(second, into: copy, previous: initial.baseline)
+            copy.library = result.library
+            XCTAssertEqual(result.baseline, expected)
+            XCTAssertEqual(copy.library[.site(42)]?.page, 9)
+            XCTAssertEqual(copy.library[.site(42)]?.favorite, false)
+            XCTAssertEqual(copy.library[.site(43)]?.favorite, true)
+            XCTAssertEqual(try exchange.export(copy, previous: result.baseline, delta: true), empty)
+            XCTAssertEqual(AppleCore.exchange(result.baseline, android, delta: true), empty)
+        }
+    }
+    #endif
+
     func testOfflineAndIsolation() throws {
         var copy = snapshot()
         copy.library.markFavorite(card, true)
