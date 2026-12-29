@@ -147,7 +147,7 @@ sealed class DiscoverySources{
  }
  static bool Listed(JsonElement row)=>row.ValueKind==JsonValueKind.Object&&row.TryGetProperty("id",out var id)&&id.TryGetInt32(out var num)&&num>0&&
    (!row.TryGetProperty("blacklisted",out var black)||black.ValueKind!=JsonValueKind.True);
- async Task<DiscoveryPage> Fetch(Source src,CancellationToken ct){
+ async Task<DiscoveryPage> Fetch(Source src,CancellationToken ct,bool warming=false){
   var raw=await engine.PublicCatalog(src.Route,ct);ct.ThrowIfCancellationRequested();
   if(!raw.TryGetProperty("result",out var result)||result.ValueKind!=JsonValueKind.Array)throw new InvalidDataException("推荐列表格式已变化");
   var books=new List<Manga>();
@@ -155,6 +155,7 @@ sealed class DiscoverySources{
    if(!Listed(row)){books.Add(null);continue;}
    var m=Manga.Read(row);
    if(row.TryGetProperty("is_favorited",out var saved)&&saved.ValueKind==JsonValueKind.True){
+    if(warming)return null;
     prefs.Collected.Add(m.Id);blocked.Add(m.Id);pool.Remove(m.Id);
     if(!db.Items.TryGetValue(m.Id,out var prior)){db.Items[m.Id]=m;db.MapTags([m.Id]);}
     else if(prior.Title==""&&prior.JP=="")Manga.Read(row,prior);
@@ -170,6 +171,17 @@ sealed class DiscoverySources{
   else warnings.Add("部分来源暂不可用");
  }
  string CacheKey(Source src)=>src.Chart!=""&&src.Page==1?"trend/"+scope+"/"+src.Chart:src.Route;
+ // Cache only the public first source. Eligibility and exposure belong to Build.
+ internal async Task WarmChart(CancellationToken ct){
+  if(offline)return;
+  var src=Chart("popular-today","今日热门",1+round%10);
+  string key=CacheKey(src);
+  var old=cache.Get(key);
+  if(old!=null&&old.Saved<=now&&(now-old.Saved).TotalHours<4&&DateOnly.FromDateTime(old.Saved.LocalDateTime)==date)return;
+  var page=await Fetch(src,ct,warming:true);
+  ct.ThrowIfCancellationRequested();
+  if(page!=null)cache.Put(key,page);
+ }
  async Task Gather(Source src,CancellationToken ct,bool cachedOnly=false){
   ct.ThrowIfCancellationRequested();
   if(lookedUp.Contains(src.Route))return;
