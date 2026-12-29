@@ -88,12 +88,23 @@ impl Change {
             }
             here.furthest = here.furthest.max(there.furthest);
         }
-        if order(self) == order(&other) && self != &other {
+        let same_event = order(self) == order(&other);
+        // Preserve platform metadata even when another device wins the position.
+        for (key, value) in other.extensions {
+            if let Some(saved) = self.extensions.get(&key) {
+                if same_event && saved != &value {
+                    return None;
+                }
+            } else {
+                self.extensions.insert(key, value);
+            }
+        }
+        if same_event {
             // The same event may already have merged a higher reading watermark.
             if let (Data::Position(here), Data::Position(there)) = (&self.value, &mut other.value) {
                 there.furthest = here.furthest;
             }
-            if self != &other {
+            if self.value != other.value {
                 return None;
             }
         }
