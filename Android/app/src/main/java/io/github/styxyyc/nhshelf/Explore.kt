@@ -19,11 +19,14 @@ internal fun Explore(model:ShelfModel,detail:(String)->Unit,read:(String,Int)->U
     var choosing by remember{mutableStateOf(false)}
     val online=model.online
     val listing=online.listing
-    val base=remember(pool,seed){DiscoveryCore.explore(pool,seed)}
+    val favorites=if(online.isPrivate) emptyList() else saved.values.filter {it.notes.favorite}
+        .sortedBy {if(it.notes.siteOrder<0) Int.MAX_VALUE else it.notes.siteOrder}
+    val base=remember(listing,seed,online.isPrivate,model.books==null){DiscoveryCore.explore(pool,seed,favorites)}
     val blocked=online.blocked
     val filter=online.filter
     var extra by remember(listing,seed,filter,blocked,online.isPrivate){mutableStateOf<List<Book>>(emptyList())}
     var page by remember(listing,seed,filter,blocked,online.isPrivate){mutableIntStateOf(listing?.page?:0)}
+    var topicUsed by remember(listing,seed,filter,blocked,online.isPrivate){mutableStateOf(false)}
     val rows=remember(base,extra){(base+extra).distinctBy {it.id}}
     val state=rememberPagerState{rows.size}
     LaunchedEffect(rows,state.settledPage) {
@@ -38,20 +41,24 @@ internal fun Explore(model:ShelfModel,detail:(String)->Unit,read:(String,Int)->U
     // Append only the new source page. Never rerank the card under the user's finger.
     LaunchedEffect(listing,seed,filter,blocked,online.isPrivate,state.settledPage) {
         val i=state.settledPage
-        if(model.demo || listing==null || listing.cached || page>=listing.pageCount ||
+        if(model.demo || listing==null || listing.cached || (page>=listing.pageCount && topicUsed) ||
             online.feed==Feed.Follow || online.feed==Feed.Favorites || online.loading ||
             !model.canWarmBrowse() || !DiscoveryCore.window(i,i,rows.size,explore=true).second) return@LaunchedEffect
         kotlinx.coroutines.delay(220)
         try {
             if(!model.canWarmBrowse() || online.listing!==listing) return@LaunchedEffect
-            var next=model.catalog.listing(online.feed,online.term,page+1)
-            if(next.tagIds.isNotEmpty() && (seed!=null || blocked.isNotEmpty() || filter.needsTags))
+            val id=if(!topicUsed && !filter.active && online.feed==Feed.Latest && (seed!=null || favorites.isNotEmpty()))
+                DiscoveryCore.topics(seed,favorites,model.catalog.knownTags(),blocked).firstOrNull() else null
+            val topic=id!=null
+            if(!topic && page>=listing.pageCount) return@LaunchedEffect
+            var next=if(topic) model.catalog.listing(Feed.Tag,id.toString(),1)
+                else model.catalog.listing(online.feed,online.term,page+1)
+            if(next.tagIds.isNotEmpty() && (seed!=null || favorites.isNotEmpty() || blocked.isNotEmpty() || filter.needsTags))
                 next=model.catalog.enriched(next)
-            if(!model.canWarmBrowse() || online.listing!==listing || next.page!=page+1) return@LaunchedEffect
-            val existing=rows.mapTo(hashSetOf()){it.id}
-            val candidates=DiscoveryCore.filter(next.books,saved,filter,blocked).filterNot {it.id in existing}
-            extra=extra+DiscoveryCore.explore(candidates,seed)
-            page=next.page
+            if(!model.canWarmBrowse() || online.listing!==listing || (!topic && next.page!=page+1)) return@LaunchedEffect
+            val candidates=DiscoveryCore.filter(next.books,saved,filter,blocked)
+            extra=extra+DiscoveryCore.explore(candidates,seed,favorites,rows)
+            if(topic) topicUsed=true else page=next.page
         } catch(e:kotlinx.coroutines.CancellationException){throw e}
           catch(_:Exception){ /* Keep the current deck usable offline. */ }
     }

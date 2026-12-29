@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class,ExperimentalLayoutApi::class)
 @Composable
-internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit) {
+internal fun Discovery(model: ShelfModel, privacy: () -> Unit, detail: (String) -> Unit, read: (String, Int) -> Unit,
+                       grid:LazyGridState=rememberLazyGridState()) {
     val online=model.online
     var text by rememberSaveable {mutableStateOf(if(online.feed==Feed.Search)online.term else "")}
     var sheet by rememberSaveable {mutableStateOf("")}
     val focus=LocalFocusManager.current
-    val grid=rememberLazyGridState()
     val listing=online.listing
     val all=model.visibleBooks
     val saved=remember(all){all.associateBy { it.id }}

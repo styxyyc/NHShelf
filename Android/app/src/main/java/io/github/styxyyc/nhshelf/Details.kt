@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, detail: (String) -> Unit,
                      aligned:(String,Int)->Unit, select:(Int)->Unit, read: (Int, Opening) -> Unit) {
     val book = volume.book
+    val related=remember(volume){DiscoveryCore.related(book,volume.related)}
     val offline=model.downloads.coverage[book.id]
     val context = LocalContext.current
     var showTags by rememberSaveable { mutableStateOf(false) }
@@ -207,7 +208,7 @@ internal fun Details(model: ShelfModel, volume: Volume, back: () -> Unit, detail
             }
             if(volume.related.isNotEmpty()) {
                 item(span={GridItemSpan(maxLineSpan)}) { Section("相关作品") }
-                val rows = volume.related.chunked(columns)
+                val rows = related.chunked(columns)
                 items(rows, key = { it.first().id }, span = { GridItemSpan(maxLineSpan) }) { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { item ->

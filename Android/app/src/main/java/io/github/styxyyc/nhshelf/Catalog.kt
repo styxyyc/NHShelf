@@ -69,7 +69,7 @@ internal object SiteData {
         return Listing(rows, page, total.coerceIn(1,100000),ranks,ids)
     }
 
-    fun detail(data: JSONObject, id: Int): Volume {
+    fun detail(data: JSONObject, id: Int,known:Map<Int,SiteTag> = emptyMap()): Volume {
         val count = data.number("num_pages")
         val raw = data.getJSONArray("pages")
         if (data.number("id") != id || count !in 1..20000 || raw.length() != count) problem(INVALID)
@@ -93,7 +93,12 @@ internal object SiteData {
             if(type in tagGroups && name.isNotEmpty()) "$type:$name" else null
         }
         val related=data.optJSONArray("related")?.let { rows ->
-            runCatching { list(JSONObject().put("result",rows),1).books.filterNot {it.id=="site-$id"} }.getOrDefault(emptyList())
+            runCatching {
+                val related=list(JSONObject().put("result",rows),1)
+                related.books.filterNot {it.id=="site-$id"}.map { b ->
+                    b.withTags(related.tagIds[b.id].orEmpty().mapNotNull { known[it]?.value })
+                }
+            }.getOrDefault(emptyList())
         }.orEmpty()
         val book=Book("site-$id",title,count,artist,path(cover.getString("path")),
             info=Info(favorites=data.optInt("num_favorites").coerceAtLeast(0))).withTags(resolved)
@@ -117,6 +122,7 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
     fun clearLatest() { latestFile.delete() }
     private val tags = java.util.concurrent.ConcurrentHashMap<Int,SiteTag>()
     private val listings = android.util.LruCache<String,Pair<Long,Listing>>(24)
+    fun knownTags()=tags.values.toList()
     fun forget() { listings.evictAll(); tags.clear() }
     private val throttle = Mutex()
     private val mediaThrottle = Mutex()
@@ -285,7 +291,12 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         require(id > 0)
         val key=accessKey()
         val include=if(key!=null) "related,favorite" else "related"
-        SiteData.detail(JSONObject(body("galleries/$id?include=$include",key=key)),id)
+        val data=JSONObject(body("galleries/$id?include=$include",key=key))
+        data.optJSONArray("tags")?.let { rows ->
+            for(i in 0 until minOf(rows.length(),500))
+                rows.optJSONObject(i)?.let(SiteTag::parse)?.also { tags[it.id]=it }
+        }
+        SiteData.detail(data,id,tags)
     }
 
     suspend fun profile(key:String?=null):Profile=withContext(Dispatchers.IO) {
