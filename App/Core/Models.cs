@@ -23,7 +23,7 @@ internal record Route(Area Area = Area.Latest, string Query = "", int Id = 0, in
         Area.Archive => "本地书架",
         Area.Management => "书库设置",
         Area.VisitLog => "浏览历史",
-        Area.Explore => "探索队列",
+        Area.Explore => "探索",
         Area.Following => "关注作者",
         Area.Completion => "系列补全",
         Area.Series => "同系列作品",

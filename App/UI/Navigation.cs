@@ -147,13 +147,13 @@ public partial class Shell
         }
         Section("发现");
         Link(Area.Latest, "最新上架", "home");
-        Link(Area.Explore, "探索队列", "compass");
+        Link(Area.Explore, "探索", "compass");
         Link(Area.Hot, "今日热门", "fire");
         Link(Area.Index, "分类浏览", "grid");
         Link(Area.Random, "随机一本", "shuffle");
+        Link(Area.Following, "关注作者", "user", true);
         Section("我的书架");
         Link(Area.Collection, "我的收藏", "heart", true);
-        Link(Area.Following, "关注作者", "user", true);
         Link(Area.Completion, "系列补全", "layers", true);
         Link(Area.Saved, "稍后阅读", "save", true);
         Link(Area.History, "阅读历史", "time");
