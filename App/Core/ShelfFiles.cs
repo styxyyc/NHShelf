@@ -1,5 +1,6 @@
 #nullable disable
 using System.IO;
+using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -124,6 +125,57 @@ internal static class ShelfFiles
         return snapshot;
     }
 
+    // Use the same combined nonce/ciphertext/tag layout as HarmonyOS Envelope.ets.
+    static byte[] RecoveryKey(bool android)
+    {
+        var code = Environment.GetEnvironmentVariable("NHSHELF_RECOVERY_CODE")?.Trim()
+            ?? throw new InvalidDataException("Missing NHSHELF_RECOVERY_CODE");
+        if (android) code = code.Replace('-', '+').Replace('_', '/');
+        var key = Convert.FromBase64String(code);
+        if (key.Length != 32) throw new InvalidDataException("Expected a 256-bit recovery code");
+        return key;
+    }
+
+    static byte[] Seal(JsonNode packet)
+    {
+        var clear = JsonSerializer.SerializeToUtf8Bytes(packet);
+        if (clear.Length > 32 * 1024 * 1024 - 65) throw new InvalidDataException("Exchange too large");
+        var key = RecoveryKey(false);
+        try {
+            var bytes = new byte[65 + clear.Length];
+            "NHSF1"u8.CopyTo(bytes);
+            SHA256.HashData(key, bytes.AsSpan(5,32));
+            var nonce = bytes.AsSpan(37,12);
+            RandomNumberGenerator.Fill(nonce);
+            using var aes = new AesGcm(key,16);
+            aes.Encrypt(nonce,clear,bytes.AsSpan(49,clear.Length),bytes.AsSpan(bytes.Length-16));
+            return bytes;
+        } finally { CryptographicOperations.ZeroMemory(key); }
+    }
+
+    static JsonNode OpenPacket(Stream input, bool android)
+    {
+        using var data = new MemoryStream();
+        input.CopyTo(data);
+        var bytes = data.GetBuffer().AsSpan(0,(int)data.Length);
+        var key = RecoveryKey(android);
+        try {
+            if (!android) {
+                if (bytes.Length < 65 || !bytes.StartsWith("NHSF1"u8) ||
+                    !CryptographicOperations.FixedTimeEquals(bytes.Slice(5,32),SHA256.HashData(key)))
+                    throw new InvalidDataException("Invalid backup or recovery code");
+                bytes = bytes[37..];
+            }
+            using var aes = new AesGcm(key,16);
+            var clear = new byte[bytes.Length-28];
+            aes.Decrypt(bytes[..12],bytes[12..^16],bytes[^16..],clear);
+            var doc = JsonNode.Parse(clear);
+            if (android || doc["library"] != null)
+                return JsonNode.Parse(doc["exchange"]?.ToString() ?? throw new InvalidDataException("Missing exchange"));
+            return doc;
+        } finally { CryptographicOperations.ZeroMemory(key); }
+    }
+
     internal static int Exchange(string[] args)
     {
         static JsonNode Read(string path)
@@ -134,10 +186,16 @@ internal static class ShelfFiles
                 var entry = zip.GetEntry("shelf.dat") ?? throw new InvalidDataException();
                 if (entry.Length > 12 * 1024 * 1024) throw new InvalidDataException("Android manifest too large");
                 using var manifest = entry.Open();
-                if (manifest.ReadByte() != 0) throw new InvalidDataException("Encrypted Android backup");
+                int format = manifest.ReadByte();
+                if (format == 1) return OpenPacket(manifest,true);
+                if (format != 0) throw new InvalidDataException("Unknown Android manifest");
                 return JsonNode.Parse(manifest)["exchange"] ?? throw new InvalidDataException("Missing exchange");
             }
             input.Position = 0;
+            if (path.EndsWith(".nhbackup",StringComparison.OrdinalIgnoreCase)) {
+                if (input.Length > 32 * 1024 * 1024) throw new InvalidDataException("Backup too large");
+                return OpenPacket(input,false);
+            }
             return JsonNode.Parse(input);
         }
         JsonNode output = args switch {
@@ -149,6 +207,13 @@ internal static class ShelfFiles
                 Merge(Read(local),Read(incoming),args[0]=="--delta-shelf"),
             _ => throw new ArgumentException("See docs/CORE_HANDOFF.md for shelf file commands")
         };
+        if (args[^1].EndsWith(".nhbackup",StringComparison.OrdinalIgnoreCase)) {
+            if (args[0]=="--apply-shelf") throw new ArgumentException("Use a JSON snapshot destination");
+            var encrypted = Seal(output);
+            using var file = File.Open(args[^1],FileMode.CreateNew,FileAccess.Write);
+            file.Write(encrypted);
+            return 0;
+        }
         using var stream = File.Open(args[^1],FileMode.CreateNew,FileAccess.Write);
         JsonSerializer.Serialize(stream,output);
         return 0;

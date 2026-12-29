@@ -111,6 +111,8 @@ export class Preset {
 }
 
 export class ReadingRecord {
+  furthestPage?: number
+  exchangeBase?: Record<string,string>
   id: string = ''
   page: number = 0
   fraction: number = 0

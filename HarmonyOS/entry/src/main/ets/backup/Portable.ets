@@ -56,6 +56,7 @@ export class Portable {
 }
 
 export class Incoming {
+  packetOnly:boolean = false
   exchange?:string
   shelf:Shelf = new Shelf()
   digests:Record<string,string> = {}
@@ -71,6 +72,12 @@ export function parseBackup(text:string,owner:string):Incoming {
     throw new Error('索引中的数据格式不正确')
   }
   const lib = backup?.library
+  if (!lib && backup?.profile === profile(owner)) {
+    const packet = new Incoming()
+    packet.packetOnly = true
+    packet.exchange = text
+    return packet
+  }
   if (!lib || lib.version !== 1 || !lib.entries || typeof lib.entries !== 'object' ||
     Array.isArray(lib.entries) || !lib.settings || !lib.explore || !backup.options) throw new Error('不支持此书库版本')
   if (backup.profile !== profile(owner)) throw new Error('当前书库与备份不属于同一账号，请切到原账号或访客')
@@ -114,6 +121,7 @@ function mergeRecord(a:ReadingRecord|undefined,b:ReadingRecord,count:number):Rea
   const out = a.lastRead >= b.lastRead ? a : b
   out.marks = Array.from(new Set<number>(a.marks.concat(b.marks))).filter((n:number) => n <= count)
     .sort((x:number,y:number) => x-y)
+  out.furthestPage = Math.min(count,Math.max(a.furthestPage ?? a.page,b.furthestPage ?? b.page))
   out.page = Math.min(count,out.page)
   out.favorite = a.favorite || b.favorite
   out.savedAt = Math.max(a.savedAt,b.savedAt)
