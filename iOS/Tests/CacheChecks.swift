@@ -572,6 +572,9 @@ final class BrowseWindowTests: XCTestCase {
         XCTAssertFalse(store.library.explore.hasDisplayed(future.card.id, day: Exploration.localDay(.now)))
         XCTAssertTrue(store.library.items(.history).isEmpty)
         XCTAssertTrue(store.library.explore.feedback.isEmpty)
+        #if DEBUG && NHSHELF_DISCOVERY
+        XCTAssertTrue(store.exploration.prefetch.usedCore)
+        #endif
         print("EXPLORE prepared", store.exploration.ready?.choices.count ?? 0, "current", store.library.explore.deck.index)
         await store.deactivate()
     }
@@ -638,6 +641,9 @@ final class BrowseWindowTests: XCTestCase {
         list.setContentOffset(CGPoint(x: 0, y: 390), animated: true)
         try await waitUntil { result.page >= 2 && (result.window?.upperBound ?? 0) > window.upperBound }
         let nextWindow = try XCTUnwrap(result.window)
+        #if DEBUG && NHSHELF_DISCOVERY
+        XCTAssertTrue(result.prefetch.usedCore)
+        #endif
         print("BROWSE advance", nextWindow, await http.pages)
         XCTAssertLessThan(nextWindow.upperBound, 23)
         let hits = await http.requests.filter { $0 == ahead }.count

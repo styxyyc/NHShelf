@@ -3,6 +3,7 @@ import Observation
 
 @MainActor @Observable
 final class ExploreSession {
+    let prefetch = BrowsePlan()
     var loading = false
     var message: String?
     var shortcut = 0
@@ -190,7 +191,8 @@ extension ShelfStore {
     func prepareNextIfNeeded(after id: BookID) {
         let deck = library.explore.deck
         guard active, options.preloadExplore, !inBackground, library.lastTab == HomeTab.explore.rawValue,
-              reader == nil, deck.current?.id == id, deck.cards.count - deck.index <= min(5, max(3, deck.cards.count / 2)),
+              reader == nil, deck.current?.id == id,
+              exploration.prefetch.plan(deck.index...deck.index, total: deck.cards.count, explore: true).more,
               !library.explore.reviewing, exploration.message == nil else { return }
         requestBatch(preload: true)
     }
