@@ -1,5 +1,11 @@
 # 更新记录 · Release notes
 
+## Rust Core Edition · ABI 1 · 18+
+
+Windows 5.7.0、Android 1.4.0 与 HarmonyOS 1.5.0 (11) 共用归档校验、漫画信息和书架交换能力。Windows 增加配对后的进度冲突处理，Android 增加可选前台同步与归档复用，鸿蒙保留交换扩展。Apple 1.6.0 (7) 源码支持选定作品进度及可选收藏和待读同步，需在 Mac 单独归档。首次交换或增量不全请使用完整包。
+
+Native readers retain platform-specific controls. Use trusted LANs only. Unsigned HAP and IPA files need signing.
+
 **18+**　仅限年满 18 周岁的成年人使用和观看。Only adults aged 18 or older may use this software or view its content.
 
 [按系统下载](README.md) · [Downloads](README.en.md) · [全部发行记录 / All releases](https://github.com/styxyyc/NHShelf/releases)

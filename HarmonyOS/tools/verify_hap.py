@@ -13,7 +13,7 @@ def require(value, why):
 
 def check_engines(z):
     pkgs = json.loads(z.read('pkgContextInfo.json'))
-    engines = ['libnhocr.so','libnhshelf.so']
+    engines = ['libnhcbz_ohos.so','libnhocr.so','libnhshelf.so']
     expected = ['libs/arm64-v8a/'+lib for lib in engines]
     require(sorted(s for s in z.namelist() if s.endswith('.so')) == expected, 'Unexpected library or ABI')
     report = {}
@@ -47,8 +47,8 @@ def audit(path):
         manifest = json.loads(z.read('module.json'))
         app, module = manifest['app'], manifest['module']
         require(app['buildMode'] == 'release' and app['debug'] is False, 'debug build')
-        require(app['bundleName'] == 'com.nhshelf.reader' and app['versionCode'] == 10 and
-                app['versionName'] == '1.4.0' and app['compileSdkType'] == 'HarmonyOS', 'identity')
+        require(app['bundleName'] == 'com.nhshelf.reader' and app['versionCode'] == 11 and
+                app['versionName'] == '1.5.0' and app['compileSdkType'] == 'HarmonyOS', 'identity')
         require(app['minAPIVersion'] == app['targetAPIVersion'] == 260000026, 'unexpected SDK')
         require(module['type'] == 'entry' and module['mainElement'] == 'EntryAbility', 'entry')
         require(set(module['deviceTypes']) == {'phone','tablet'}, 'deviceTypes')

@@ -110,9 +110,9 @@ try {
             & (Join-Path $PSScriptRoot 'InstallerChecks.ps1') -Report $dir *>> $log
         }
         {$_ -in @('Smoke','Personal')} {
-            $app=Join-Path $dir 'NHShelf-5.6.2-LAN/NHShelf.exe'
+            $app=Join-Path $dir 'NHShelf-5.7.0-LAN/NHShelf.exe'
             if($Task -eq 'Personal'){$app=Join-Path $PWD 'verification/个人版/NHShelf.exe'}
-            if(!(Test-Path -LiteralPath $app -PathType Leaf) -or [Diagnostics.FileVersionInfo]::GetVersionInfo($app).FileVersion -notlike '5.6.2.*'){throw 'Expected the 5.6.2 verification copy'}
+            if(!(Test-Path -LiteralPath $app -PathType Leaf) -or [Diagnostics.FileVersionInfo]::GetVersionInfo($app).FileVersion -notlike '5.7.0.*'){throw 'Expected the 5.7.0 verification copy'}
             $p=Start-Process -FilePath $app -ArgumentList '--self-check' -WindowStyle Hidden -PassThru
             if(!$p.WaitForExit(95000) -or $p.ExitCode -ne 0){throw "Packaged EXE failed ($($p.ExitCode))"}
             'PASS isolated package self-check'|Add-Content -LiteralPath $log

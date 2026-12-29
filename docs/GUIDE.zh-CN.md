@@ -1,4 +1,4 @@
-# NHShelf 5.6.2 LAN 使用说明
+# NHShelf 5.7.0 LAN 使用说明
 
 > **18+｜仅限年满 18 周岁的成年人使用和观看。** 未满 18 周岁者禁止下载、安装、使用本软件或查看预览和相关内容。若本地最低年龄更高，请遵守当地要求。
 >
@@ -10,13 +10,13 @@
 
 选择一个 Windows x64 包，并保留同一版本的 `SHA256SUMS.txt`。安装版和免安装版都包含 .NET 桌面运行时，共用当前 Windows 用户的正式书库。
 
-- **安装包**　运行 `NHShelf-5.6.2-LAN-Windows-x64-Setup.exe`。默认安装到 `%LOCALAPPDATA%\Programs\NHShelf`，在开始菜单中提供正式程序和离线演示，桌面快捷方式可选。可通过 Windows「已安装的应用」卸载，书库和下载内容保留。
-- **免安装 ZIP**　将 `NHShelf-5.6.2-LAN-Windows-x64.zip` 完整解压到新的可写文件夹。应用仍将个人资料保存到下表的目录。请保留主程序旁的 7 个 DLL 及子目录，不要只复制 EXE。
+- **安装包**　运行 `NHShelf-5.7.0-LAN-Windows-x64-Setup.exe`。默认安装到 `%LOCALAPPDATA%\Programs\NHShelf`，在开始菜单中提供正式程序和离线演示，桌面快捷方式可选。可通过 Windows「已安装的应用」卸载，书库和下载内容保留。
+- **免安装 ZIP**　将 `NHShelf-5.7.0-LAN-Windows-x64.zip` 完整解压到新的可写文件夹。应用仍将个人资料保存到下表的目录。请保留主程序旁的 7 个 DLL 及子目录，不要只复制 EXE。
 
 在下载目录打开 PowerShell，比较下载文件的哈希值与校验文件中同名的一行。结果不一致时请勿运行。哈希可以检查文件是否与发布版本一致，程序和安装包均未签名。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.6.2-LAN-Windows-x64*
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.7.0-LAN-Windows-x64*
 Get-Content .\SHA256SUMS.txt
 ```
 

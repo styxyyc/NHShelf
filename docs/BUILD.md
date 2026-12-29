@@ -28,9 +28,9 @@ cargo --version
 pwsh -File .\Build.ps1
 ```
 
-输出在 `dist\NHShelf-5.6.2-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
+输出在 `dist\NHShelf-5.7.0-LAN\`。先运行其中的 `Demo.cmd` 使用独立演示书库。正常启动 `NHShelf.exe` 会打开本机正式资料。
 
-The output is in `dist\NHShelf-5.6.2-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
+The output is in `dist\NHShelf-5.7.0-LAN\`. Run `Demo.cmd` there to try the separate demo profile. Launching `NHShelf.exe` normally opens your main profile.
 
 `Build.ps1` 依照 `Native/Cargo.lock` 构建 x64 DLL，并将散列写入应用元数据。直接运行 `dotnet build Checks -c Release` 也可以调试托管回退路径。只有先生成 `.build/native/nhshelf_pixels.dll`，再构建应用，才会启用匹配的模块。请始终分发完整目录。
 
@@ -111,3 +111,13 @@ The installer test requires an account without an existing Setup registration fo
 | `App/Mobile` | 局域网服务与手机界面 / LAN host and mobile web client |
 | `WebBuild` | 前端打包 / Asset bundling |
 | `Checks` | 模拟数据验证 / Fixture-based checks |
+
+## Shared Rust Core
+
+Windows Build.ps1 调用 Native/Build.ps1 生成两个 DLL。移动端从仓库根运行以下适用命令，先为 Rust 安装对应目标，并设置 NDK 或 OpenHarmony native SDK 路径。Apple 在 Mac 的 iOS 目录先执行 bash Scripts/apple-core.sh，再按 [Xcode 指南](../iOS/Docs/BUILD.zh-CN.md) 构建。
+
+    ./Core/BuildMobile.ps1 -AndroidNdk $env:ANDROID_NDK_HOME
+    ./Core/BuildMobile.ps1 -AndroidNdk $env:ANDROID_NDK_HOME -AndroidAbi x86_64
+    ./Core/BuildMobile.ps1 -OhosNative $env:OHOS_NATIVE
+
+Android 目标为 aarch64-linux-android、x86_64-linux-android，鸿蒙为 aarch64-unknown-linux-ohos。详见 [Android](../Android/README.md)、[HarmonyOS](../HarmonyOS/BUILD.md) 和 [公共接口](CORE.md)。

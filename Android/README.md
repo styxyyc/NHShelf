@@ -83,3 +83,5 @@ Android 11–13 请选 [1.1.0 测试版及校验文件](https://github.com/styxy
 [All platforms](../README.en.md) · [Android 11–13 test build (1.1.0)](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.1.0)
 
 [Download Android 1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13). Android 14+, Simplified Chinese, adults only. Fresh installs open the guest library. Existing 1.2.0 libraries are retained on upgrade. Switch libraries from the top card in the last tab. Import files from the fourth section of the bookshelf tab. Back up your originals before uninstalling. Use JDK 17 or 21 and SDK 35 to run `./gradlew assembleRelease testReleaseUnitTest lintRelease`.
+
+构建当前版本前请按 [共享库构建说明](../docs/BUILD.md) 生成 ARM64 和 x86_64 两种 JNI 库。「我的 → 备份与恢复」可配对 Windows。前台自动同步需主动开启，阅读中不会每翻一页就联网。

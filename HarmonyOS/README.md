@@ -70,3 +70,5 @@ pwsh -NoProfile -File ./tools/TestPages.ps1
 NHshelf 1.4.0 (10) is a native ArkUI reader targeting HarmonyOS 7 on phones and tablets. Physical testing is pending. Sign the ARM64 package before installing. Back up your library and keep the original signing identity and bundle ID (`com.nhshelf.reader`) for updates.
 
 Import a CBZ or image ZIP with the plus button under 书架 → 本机. Tap a card to see details or the book icon to resume. Page previews preserve your place until you choose 从此页开始阅读. Completed downloads and imports work offline. Cross-language translation needs a separate local model. The release contains no demo books or GGUF weights.
+
+Rust N-API 库与原生解码及 OCR 库一同打包。参见 [共享库构建](../docs/BUILD.md)。公共书架文件交换支持同账号进度及收藏，首次请先使用完整文件。

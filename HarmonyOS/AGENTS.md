@@ -4,7 +4,7 @@
 
 ## 当前约定
 
-- 使用简体中文沟通。版本为 1.4.0 Build 10，包名 `com.nhshelf.reader`。以 HarmonyOS 7 的手机和 平板 为验收对象。使用 ArkTS、ArkUI、Stage 模型和项目内可用的官方 SDK。
+- 使用简体中文沟通。版本以 AppScope/app.json5 为准，包名 `com.nhshelf.reader`。以 HarmonyOS 7 的手机和 平板 为验收对象。使用 ArkTS、ArkUI、Stage 模型和项目内可用的官方 SDK。
 - 这是直接接入 nhentai.net 的原生漫画阅读器。访客使用真实目录，本机导入和下载完成的漫画可离线读取。保持独立运行，不增加电脑常驻服务、中转依赖或网页套壳。
 - Build 5 有一例手机启动白屏退出的报告。Build 10 为未签名 Release，已做主机测试和界面预览，尚无真机的运行通过记录。请先看[启动故障记录](docs/STARTUP.md)及[翻译说明](docs/TRANSLATION.md)。保持端侧处理，按需加载，不上传漫画或原文。
 - 页面和交互以同仓库的 [iOS 工程](../iOS/)为对照，构建、验收和发布范围以当前委托及本工程为准。

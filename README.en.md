@@ -26,6 +26,8 @@ Platforms ship independently. Look for the newest stable release with the tag pr
 | **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | APK without `compat` | [Guide](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
+**[Rust Core Edition](docs/CORE.md)** · Four native clients share Rust archive checks, metadata and shelf exchange. Start with a full exchange. Pair with Windows on trusted LANs only. Android foreground sync is opt-in. Check the published IPA for available Apple features.
+
 Choose the Windows installer or extract the entire portable ZIP. Re-sign the IPA or sign the HAP before installation. HarmonyOS phone and tablet testing is pending.
 Windows packages are unsigned. Before installing or re-signing, verify the original file against the matching entry in the file ending in `SHA256SUMS.txt` on the same release page. Skip the Source code archives.
 Windows packages are not code-signed. Check SHA-256 before installation.

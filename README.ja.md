@@ -26,6 +26,8 @@
 | **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
+**[Rust Core Edition](docs/CORE.md)** · 各 OS の操作性を保ちながら、Rust で書庫の検証、メタデータ処理、本棚の交換を共有します。初回は完全なデータを交換してください。Windows とのペアリングは信頼できる LAN 内に限ります。Android の同期は任意です。
+
 Windows は通常 EXE を選び、ポータブル版は ZIP をすべて展開します。IPA は再署名、HAP は署名が必要です。HarmonyOS のスマートフォンとタブレットは実機での再検証が必要です。
 Windows 版は未署名です。インストールや再署名の前に、同じリリースの `SHA256SUMS.txt` で終わるファイルで元の配布物を照合してください。Source code はインストール用ではありません。
 Windows 配布版はコード署名されていません。インストール前に SHA-256 を確認してください。

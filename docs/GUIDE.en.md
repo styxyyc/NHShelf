@@ -1,4 +1,4 @@
-# NHShelf 5.6.2 LAN user guide
+# NHShelf 5.7.0 LAN user guide
 
 > **18+ · Only adults aged 18 or older may use this software or view its content.** If you are under 18, do not download, install or use the application or view the previews or related content. A higher local minimum age takes precedence.
 >
@@ -10,15 +10,15 @@
 
 Choose one Windows x64 package and keep its matching `SHA256SUMS.txt`. Both formats include the .NET desktop runtime and use the same main library for your Windows account.
 
-- **Installer**  Run `NHShelf-5.6.2-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
-- **Portable ZIP**  Extract `NHShelf-5.6.2-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
+- **Installer**  Run `NHShelf-5.7.0-LAN-Windows-x64-Setup.exe`. The default folder is `%LOCALAPPDATA%\Programs\NHShelf`. The Start menu includes the app and the demo. A desktop shortcut is optional. Uninstall through Windows Installed apps to remove the program and retain your library and downloads.
+- **Portable ZIP**  Extract `NHShelf-5.7.0-LAN-Windows-x64.zip` into a new writable folder. Personal data still lives in the folders below. Keep all seven DLLs and the subfolders next to the executable.
 
 **The interface is in Simplified Chinese.** The labels below match the ones in the app.
 
 In the download folder, run these commands in PowerShell. Compare the hash with the matching entry in the checksum file. Stop if they differ. This checks for a matching file. The executable and installer are unsigned.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\NHShelf-5.6.2-LAN-Windows-x64*
+Get-FileHash -Algorithm SHA256 .\NHShelf-5.7.0-LAN-Windows-x64*
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -104,7 +104,7 @@ Under 下载队列 you can pause, retry and drag to reorder. Open 下载诊断 t
 Access is off by default. **Use a trusted home network only.** Paired devices can interact with the library. The connection uses unencrypted HTTP. Avoid public networks and never forward the port to the internet.
 
 1. Open 手机访问 on the PC. Select the home network adapter and port, then click 开启访问.
-2. Connect the phone to the same network. Scan the QR code or open the displayed address and enter the six-digit code. Keep the address, QR code, pairing code and device credentials private.
+2. Connect the phone to the same network. Scan the QR code or open the displayed address and enter the six-digit code. Keep the address, QR code, pairing code and device credentials private. To reconnect across restarts, allow trusted devices before pairing. Revoke access from 手机访问. In Android, open 备份与恢复 and choose Windows 局域网同步. Foreground sync is optional.
 3. Keep the PC awake and the application running. It can stay in the tray. Connected devices share the library and online progress. 下载到电脑 queues a PC download. 下载到此设备 saves a browser-local copy.
 4. Export important copies as CBZ before changing browsers, changing the address or clearing site data. The PC library is unavailable when the PC sleeps or the app exits. Stop access or revoke trusted devices on the PC when done.
 

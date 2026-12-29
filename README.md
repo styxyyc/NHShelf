@@ -26,6 +26,8 @@
 | **Android 14+** | `android-v` [1.3.13](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.3.13) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | `harmonyos-v` [1.4.0 (10)](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.4.0-10) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
+**[Rust Core Edition](docs/CORE.md)** · 四端保留独立原生界面，逐步共享 Rust 归档校验、元数据和书架交换。首次或缺少增量请使用完整交换。Windows 配对仅限可信局域网，Android 前台自动同步可选。Apple 新功能以对应 IPA 发布说明为准。
+
 Windows 常规安装选 EXE，免安装选 ZIP 并完整解压。IPA 需要自行重签，HAP 需要签名后安装。鸿蒙手机和平板仍待真机复测。
 Windows 包未签名。安装或重签前，请在同一发布页下载文件名以 `SHA256SUMS.txt` 结尾的清单，核对原包。不要把 Source code 当作安装包。[安装与升级自查](COMPATIBILITY.md#安装与升级自查)
 Windows 发布包未做代码签名，安装前请核对 SHA-256。

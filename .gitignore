@@ -74,3 +74,17 @@ downloads/
 !docs/images/themes.png
 !docs/images/theme-settings.png
 !docs/images/cover-sizes.png
+
+*.jks
+*.keystore
+*.mobileprovision
+*.ipa
+*.hap
+*.apk
+*.aab
+DerivedData/
+.gradle/
+local.properties
+*.cookie
+*.nhbackup
+*.nhrecords

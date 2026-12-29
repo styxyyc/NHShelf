@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param([string] $Compiler)
 $ErrorActionPreference = 'Stop'
-$folder = 'NHShelf-5.6.2-LAN'
+$folder = 'NHShelf-5.7.0-LAN'
 $dist = Join-Path $PSScriptRoot 'dist'
 $app = Join-Path $dist $folder
 $archive = Join-Path $dist "$folder-Windows-x64.zip"
@@ -32,8 +32,8 @@ foreach ($item in @($dist,$app,(Join-Path $app 'icons'),(Join-Path $app 'license
     if (!$d.PSIsContainer -or $d.LinkType) { throw "Expected a regular directory: $item" }
 }
 $exe = Join-Path $app 'NHShelf.exe'
-if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.6.2.*') {
-    throw 'Run Build.ps1 for NHShelf 5.6.2 first.'
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileVersion -notlike '5.7.0.*') {
+    throw 'Run Build.ps1 for NHShelf 5.7.0 first.'
 }
 foreach ($name in $files) {
     $item = Get-Item -LiteralPath (Join-Path $app $name)
