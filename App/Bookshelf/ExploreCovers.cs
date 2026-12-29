@@ -57,10 +57,10 @@ internal partial class Shelf{
    catch(IOException){/* An unavailable optional comparison must never block reading. */}
  }
  async Task WarmOffers(Trail trail,CancellationToken ct){
-  // A provisional tail may still change. Warm just the next three then
-  // fill the remainder of the settled queue, one public cover at a time.
-  int end=Filling?Math.Min(trail.List.Count,trail.Position+4):trail.List.Count;
-  for(int i=trail.Position+1;i<end&&i<trail.List.Count;i++){
+  if(trail.Position<0||trail.Position>=trail.List.Count)return;
+  var indices=RustCore.Available?RustCore.Ahead(trail.Position,trail.Position,trail.List.Count,explore:true).indices:
+    Enumerable.Range(trail.Position+1,Math.Min(4,trail.List.Count-trail.Position-1)).ToArray();
+  foreach(int i in indices){
    if(ct.IsCancellationRequested||shutting||ReceivingPackage||!db.AutoCache||!db.Covers||Settings.Offline||view!=ExploreView||
       db.Until>DateTimeOffset.UtcNow||trail!=Journey||shade.Visibility==Visibility.Visible||away)return;
    if(SkipOffer(trail,i))continue;

@@ -5,6 +5,31 @@ sealed partial class DiscoveryRanker
 {
     readonly Dictionary<int, Scored> readyScores = [];
 
+    sealed record Evidence(double score, double[] direct, double[] points, double[] charts,
+        double all, double positive, double negative);
+
+    Evidence[] Evaluate(Proposal[] pool)
+    {
+        var rows = pool.Select(p => {
+            var b = p.Book;
+            var terms = Vector(b);
+            var r = p.Rank;
+            return new {
+                terms, personal=terms.Select((labels,i)=>PersonalScore(labels,i)).ToArray(),
+                ranks=new[]{r.Today,r.Week,r.Total}, related=r.Related,
+                likes=b.HasVoteCount || b.Likes>0 ? (int?)Math.Max(0,b.Likes) : null,
+                penalty=recentDaily.Contains(b.Id)?dayPenalty:0,
+                language=language!="" && b.Tags.GetValueOrDefault("language",[]).Contains(language)
+                    ? (mode==Feed.Similar?1.7:mode==Feed.Daily?languageBoost*.45:languageBoost) : 0
+            };
+        }).ToArray();
+        return RustCore.Discovery<Evidence[]>(new {
+            op="score", mode=(int)mode, rows, seed=basis, rarity, weights,
+            similarity=Weights[2][..5], neutral=neutralPopularity,
+            feedback=votes.Select(v=>new {terms=v.vector,points=v.strength*100})
+        });
+    }
+
     static Library Capture(Library source, Feed mode, int seed, Trail prefix)
     {
         var p = source.Explore;
@@ -56,10 +81,12 @@ sealed partial class DiscoveryRanker
             var ranked = await Task.Run(() =>
             {
                 var model = new DiscoveryRanker(view,mode,seed,pool.Select(p=>p.Book),now,round);
+                var scores = RustCore.Available ? model.Evaluate(pool) : null;
+                int index = 0;
                 foreach (var p in pool)
                 {
                     ct.ThrowIfCancellationRequested();
-                    model.readyScores[p.Book.Id] = model.Score(p);
+                    model.readyScores[p.Book.Id] = model.Score(p,scores?[index++]);
                 }
                 return model;
             },ct);

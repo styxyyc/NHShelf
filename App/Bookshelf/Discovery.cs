@@ -316,15 +316,15 @@ sealed partial class DiscoveryRanker{
  }
  record Scored(Offer Offer,string[][] Features,double Value,double Jitter,double Familiarity,(string Label, double Weight)[] Interests);
  bool DualProfile=>adaptive&&mode==Feed.Favorites&&known>=12;
- Scored Score(Proposal item){
+ Scored Score(Proposal item,Evidence shared=null){
   var b=item.Book;var features=Vector(b);var r=item.Rank;
   var reasons=new List<(double points,string why)>();
-  double score=recentDaily.Contains(b.Id)?-dayPenalty:0,memory=0;
+  double score=shared?.score??(recentDaily.Contains(b.Id)?-dayPenalty:0),memory=0;
   for(int i=0;i<5;i++){
-   var labels=features[i];double learned=adaptive?PersonalScore(labels,i):ProfileScore(labels,i);
-   double direct=basis==null?0:Match(labels,basis[i],i);
+   var labels=features[i];double learned=shared!=null?0:adaptive?PersonalScore(labels,i):ProfileScore(labels,i);
+   double direct=shared?.direct[i]??(basis==null?0:Match(labels,basis[i],i));
    double value=mode==Feed.Similar?(adaptive?.98*direct+.02*learned:.90*direct+.10*learned):learned;
-   var pts=weights[i]*value;score+=pts;
+   var pts=shared?.points[i]??(weights[i]*value);if(shared==null)score+=pts;
    if(DualProfile){
     double familiar=ProfileScore(labels,i);
     // A less frequent author can be a deliberate favorite as well.
@@ -337,23 +337,23 @@ sealed partial class DiscoveryRanker{
    string why=direct>0?"相同"+Names[i]:known>0?"偏好"+Names[i]:"匹配"+Names[i];
    reasons.Add((pts,why+" · "+string.Join("、",common)));
   }
-  var total=Math.Min(1,Math.Log(1+Math.Max(0,b.Likes))/Math.Log(50001));
+  var total=shared!=null?0:Math.Min(1,Math.Log(1+Math.Max(0,b.Likes))/Math.Log(50001));
   // A missing legacy popularity statistic has no evidentiary value.
   // Impute the median of measured values, never infer a dislike.
   if(adaptive&&!b.HasVoteCount&&b.Likes<=0&&r.Total==0)total=neutralPopularity;
-  var all=Math.Max(Chart(r.Total),.8*total);
-  double day=weights[6]*Chart(r.Today),week=weights[7]*Chart(r.Week);
+  var all=shared?.all??Math.Max(Chart(r.Total),.8*total);
+  double day=shared?.charts[0]??weights[6]*Chart(r.Today),week=shared?.charts[1]??weights[7]*Chart(r.Week);
   // Reaching two overlapping charts isn't two independent endorsements.
   double overlap=adaptive&&mode==Feed.Daily?.65*Math.Min(day,week):0;
-  score+=weights[5]*all+day+week-overlap;
+  if(shared==null)score+=weights[5]*all+day+week-overlap;
   string scope=Discovery.LangText(r.Scope);
   if(r.Total>0)reasons.Add((weights[5]*Chart(r.Total),scope+"总热门 #"+r.Total));
   else if(b.Likes>0)reasons.Add((weights[5]*all/2,$"{b.Likes:N0} 人收藏"));
   if(r.Today>0)reasons.Add((weights[6]*Chart(r.Today),scope+"今日热门 #"+r.Today));
   if(r.Week>0)reasons.Add((weights[7]*Chart(r.Week),scope+"本周热门 #"+r.Week));
-  if(r.Related&&mode==Feed.Similar){score+=7;reasons.Add((7,"站点相关作品"));}
+  if(r.Related&&mode==Feed.Similar){if(shared==null)score+=7;reasons.Add((7,"站点相关作品"));}
   bool sameLanguage=language!=""&&b.Tags.GetValueOrDefault("language",[]).Contains(language);
-  if(sameLanguage)score+=adaptive?(mode==Feed.Similar?1.7:mode==Feed.Daily?languageBoost*.45:languageBoost):4;
+  if(shared==null&&sameLanguage)score+=adaptive?(mode==Feed.Similar?1.7:mode==Feed.Daily?languageBoost*.45:languageBoost):4;
   if(DualProfile)memory+=ReferenceWeights[1][5]*all+ReferenceWeights[1][6]*Chart(r.Today)+ReferenceWeights[1][7]*Chart(r.Week)+(sameLanguage?4:0);
   if(adaptive&&mode==Feed.Favorites){
    // Reward fresh combinations of familiar subjects and an unfamiliar
@@ -379,8 +379,8 @@ sealed partial class DiscoveryRanker{
    score+=format;
    if(format>2.6)reasons.Add((format,"符合常看的篇幅"));
   }
-  double up=0,down=0;
-  foreach(var (vector,strength) in votes){
+  double up=(shared?.positive??0)/100,down=(shared?.negative??0)/100;
+  if(shared==null)foreach(var (vector,strength) in votes){
    double affinity=Similarity(features,vector);
    // A vote on a compact, partially resolved card may only carry an
    // author. Missing topic fields must not erase this exact match. Keep
@@ -391,7 +391,7 @@ sealed partial class DiscoveryRanker{
    up=Math.Max(up,impact);down=Math.Min(down,impact);
   }
   double factor=mode==Feed.Similar?.6:1;
-  score+=(up+down)*100*factor;
+  if(shared==null)score+=(up+down)*100*factor;
   if(up>0.045)reasons.Add((up*100*factor,settings.UseReading?"符合近期阅读或喜欢的作品":"与你喜欢的作品相似"));
   var whyList=reasons.OrderByDescending(x=>x.points).Take(3).Select(x=>x.why).ToArray();
   if(whyList.Length==0)whyList=["换个口味，探索新作品"];
@@ -417,7 +417,7 @@ sealed partial class DiscoveryRanker{
   return bonus;
  }
  internal int[] BeforeDiversification(IEnumerable<Proposal> pool) =>
-  pool.Where(c=>c.Book.Id!=seed).DistinctBy(p=>p.Book.Id).Select(Score)
+  pool.Where(c=>c.Book.Id!=seed).DistinctBy(p=>p.Book.Id).Select(p=>Score(p))
       .OrderByDescending(x=>x.Value).ThenBy(x=>x.Offer.Id).Select(x=>x.Offer.Id).ToArray();
  internal readonly HashSet<int> Collapsed=[];
  public List<Offer> Rank(IEnumerable<Proposal> pool,int count,IEnumerable<int> previous=null,EditionIndex editions=null){

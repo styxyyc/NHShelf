@@ -321,6 +321,42 @@ public partial class Shell
             catch (Exception ex) { if (!ct.IsCancellationRequested) { Note(UserError.Explain(ex)); range.Text = "加载失败 · 滚动重试"; } }
             finally { loading = false; if (!ct.IsCancellationRequested) Busy(false); }
         }
+        if (RustCore.Available && (route.CanAppend || route.Area is Area.Hot or Area.Related))
+        {
+            CancellationTokenSource? pending = null;
+            int prior = -1, tail = -1;
+            tiles.ViewportChanged += async ids =>
+            {
+                int start = ids.Length == 0 ? -1 : ids.Min();
+                int end = ids.Length == 0 ? -1 : ids.Max();
+                if (start == prior && end == tail && ids.Length > 0) return;
+                pending?.Cancel();
+                bool reverse = prior > start;
+                bool scrolling = prior >= 0 && prior != start;
+                prior = start; tail = end;
+                if (start < 0 || end >= cards.Length || ct.IsCancellationRequested || Pref.Offline) return;
+                using var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                pending = source;
+                var token = source.Token;
+                try
+                {
+                    await Task.Delay(140,token);
+                    if (end >= cards.Length) return;
+                    var plan = RustCore.Ahead(start,end,cards.Length,reverse);
+                    var paths = plan.indices.Where(i=>!tiles.Realized.ContainsKey(i))
+                        .Select(i=>cards[i].Thumbnail).Where(MediaAddress.ValidPath).Distinct().ToArray();
+                    if (plan.more && scrolling && !loading) _ = Append(!reverse);
+                    foreach (var path in paths)
+                    {
+                        if (token.IsCancellationRequested || !Desk.Books.AutoCache || !Desk.ShowCover ||
+                            Desk.Disabled(Feature.Pictures) || Desk.Disabled(Feature.Cache)) break;
+                        await session.Pictures.Prefetch(path,320,token,thumb:true);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                finally { if (pending == source) pending = null; }
+            };
+        }
         viewer.PreviewMouseWheel += (_, e) =>
         {
             if (e.Delta < 0 && viewer.VerticalOffset >= viewer.ScrollableHeight - 2) _ = Append(true);
