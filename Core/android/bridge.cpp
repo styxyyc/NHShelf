@@ -59,3 +59,38 @@ Java_io_github_styxyyc_nhshelf_CorePage_readNative(JNIEnv *env, jobject, jbyteAr
     auto ctor = env->GetMethodID(cls, "<init>", "(I[B[B[B)V");
     return ctor ? env->NewObject(cls, ctor, static_cast<jint>(nh_count(book)), name, image, title) : nullptr;
 }
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_member(JNIEnv *env, jclass, jbyteArray path, jbyteArray name, jint crc, jint size) {
+    auto file = input(env, path), key = input(env, name);
+    if (size < 16 || size > 50331648) return nullptr;
+    auto result = env->NewByteArray(size);
+    if (!result) return nullptr;
+    auto bytes = env->GetByteArrayElements(result, nullptr);
+    if (!bytes) return nullptr;
+    int status = nh_read_member(file.c_str(), key.c_str(), crc, reinterpret_cast<uint8_t*>(bytes), size, [](){ return 0; });
+    env->ReleaseByteArrayElements(result, bytes, status ? JNI_ABORT : 0);
+    if (status == 2) env->ThrowNew(env->FindClass("java/io/IOException"), "Invalid CBZ page");
+    return status ? nullptr : result;
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_metadata(JNIEnv *env, jclass, jbyteArray xml) {
+    auto data = input(env, xml);
+    return output(env, nh_comic_info(reinterpret_cast<const uint8_t*>(data.data()), data.size()));
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_search(JNIEnv *env, jclass, jbyteArray fields, jbyteArray query, jboolean language) {
+    return nh_search(input(env, fields).c_str(), input(env, query).c_str(), language);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_cover(JNIEnv *, jclass, jint count, jint page) {
+    return nh_cover_index(count, page);
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_progress(JNIEnv *, jclass, jint current, jint furthest, jint page, jint count) {
+    return nh_progress(current, furthest, current, page, count);
+}

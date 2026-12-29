@@ -68,7 +68,8 @@ internal data class Narrow(
         val m=book.info
         val languageNames=mapOf("中文" to "chinese","日文" to "japanese","英文" to "english")
         val lang=languageNames[language] ?: language
-        if (lang.isNotEmpty() && !m.language.contains(lang,true) && !m.language.contains(language,true)) return false
+        if (lang.isNotEmpty() && !m.language.contains(lang,true) && !m.language.contains(language,true) &&
+            !CorePage.matches(m.language,lang,true)) return false
         if (author.isNotBlank() && !m.author.contains(author.trim(),true)) return false
         if (book.count<min || (max>0 && book.count>max) || m.favorites<favorites) return false
         val tags=m.tags.map { it.lowercase() }

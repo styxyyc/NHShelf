@@ -17,9 +17,9 @@ data class Notes(
     val pinned: Boolean = false, val hidden: Boolean = false, val coverPage: Int = 0,
     val lists: Set<String> = emptySet(), val days: List<ReadingDay> = emptyList(),
     val offset: Float = 0f, val style: String = "", val group: String = "", val alignment: Int = 0,
-    val siteOrder: Int = -1,
+    val siteOrder: Int = -1, val furthest: Int = 0,
 ) {
-    fun cleanHistory() = copy(days = emptyList(), offset = 0f)
+    fun cleanHistory() = copy(furthest = 0, days = emptyList(), offset = 0f)
     fun forPrivateMode() = cleanHistory().copy(hidden = false, pinned = false)
 }
 
@@ -30,7 +30,9 @@ internal fun Book.visit(n: Int, now: Long, day: String = LocalDate.now().toStrin
     val changed = old.copy(page = next, seconds = old.seconds + seconds.coerceAtLeast(0),
         finishes = old.finishes + if (next == count && page != count) 1 else 0)
     val days = (listOf(changed) + notes.days.filterNot { it.date == day }).take(1500)
-    return copy(page = next, opened = now, notes = notes.copy(days = days, offset = offset.coerceIn(0f, 1f)))
+    val high = if (CorePage.available) CorePage.progress(page, notes.furthest, next, count)
+        else maxOf(page, notes.furthest, next).coerceAtMost(count)
+    return copy(page = next, opened = now, notes = notes.copy(furthest = high, days = days, offset = offset.coerceIn(0f, 1f)))
 }
 
 internal fun JSONArray?.strings(max: Int = 500): List<String> =
@@ -51,7 +53,7 @@ internal object Records {
         }
         with(book.notes) {
             put("marks", JSONArray(bookmarks.sorted())).put("favorite", favorite).put("later", later)
-            put("pin", pinned).put("hide", hidden).put("coverPage", coverPage)
+            put("furthest", furthest).put("pin", pinned).put("hide", hidden).put("coverPage", coverPage)
             put("lists", JSONArray(lists.toList())).put("offset", offset.toDouble()).put("style", style)
             put("group", group).put("alignment", alignment)
             if (!portable) put("siteOrder", siteOrder)
@@ -76,7 +78,7 @@ internal object Records {
             bookmarks = (0 until minOf(marks?.length() ?: 0, count))
                 .map { marks!!.optInt(it) }.filter { it in 1..count }.toSet(),
             favorite = optBoolean("favorite"), later = optBoolean("later"), pinned = optBoolean("pin"),
-            hidden = optBoolean("hide"), coverPage = optInt("coverPage").coerceIn(0, count),
+            furthest = optInt("furthest").coerceIn(0,count), hidden = optBoolean("hide"), coverPage = optInt("coverPage").coerceIn(0, count),
             lists = optJSONArray("lists").strings(300).toSet(), days = days,
             offset = optDouble("offset",0.0).toFloat().takeIf { it in 0f..1f } ?: 0f,
             style = word("style", 4096), group = word("group",100), alignment = optInt("alignment").coerceIn(-20000,20000),

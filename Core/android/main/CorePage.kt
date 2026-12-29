@@ -8,7 +8,14 @@ internal class CorePage(val count: Int, utf8: ByteArray, val bytes: ByteArray, t
     val name = utf8.decodeToString()
 
     companion object {
-        init { System.loadLibrary("nhcbz_jni") }
+        val available = try { System.loadLibrary("nhcbz_jni"); true } catch (_: UnsatisfiedLinkError) { false }
+        @JvmStatic external fun member(path: ByteArray, name: ByteArray, crc: Int, size: Int): ByteArray?
+        @JvmStatic external fun metadata(xml: ByteArray): ByteArray?
+        @JvmStatic external fun cover(count: Int, page: Int): Int
+        @JvmStatic external fun progress(current: Int, furthest: Int, page: Int, count: Int): Int
+        @JvmStatic private external fun search(fields: ByteArray, query: ByteArray, language: Boolean): Boolean
+        fun matches(fields: String, query: String, language: Boolean = false) =
+            available && search(fields.encodeToByteArray(), query.encodeToByteArray(), language)
         @JvmStatic private external fun readNative(path: ByteArray, index: Int): CorePage?
 
         @JvmStatic external fun listing(response: ByteArray, hot: Boolean): ByteArray?

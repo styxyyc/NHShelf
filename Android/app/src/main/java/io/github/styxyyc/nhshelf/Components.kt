@@ -222,7 +222,8 @@ internal fun Poster(
     val cover = volume.book.notes.coverPage
     val custom = cover in 1..volume.book.count && kind in setOf(Artwork.Cover, Artwork.Hero) &&
         (!volume.book.online || volume.pages.isNotEmpty())
-    val photo = if (custom) picture(images,volume,cover-1,if(kind == Artwork.Hero) Artwork.Reader else Artwork.Preview)
+    val photo = if (custom) picture(images,volume,
+            if (CorePage.available) CorePage.cover(volume.book.count,cover) else cover-1,if(kind == Artwork.Hero) Artwork.Reader else Artwork.Preview)
         else picture(images, volume, index, kind)
     Box(modifier.clip(shape).background(tones.surfaceVariant)
         .border(.7.dp, tones.onSurface.copy(alpha = .075f), shape),

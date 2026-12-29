@@ -158,7 +158,9 @@ internal object ComicArchive {
         ZipFile(file).use { zip ->
             val entry = zip.getEntry(name) ?: problem(corrupt)
             if (entry.size !in 1..IMAGE) problem(limited)
-            zip.getInputStream(entry).use(decode)
+            val bytes = if (CorePage.available) CorePage.member(file.absolutePath.encodeToByteArray(),
+                name.encodeToByteArray(), entry.crc.toInt(), entry.size.toInt()) else null
+            (bytes?.inputStream() ?: zip.getInputStream(entry)).use(decode)
         }
 }
 

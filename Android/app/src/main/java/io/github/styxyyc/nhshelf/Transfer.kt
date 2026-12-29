@@ -87,6 +87,7 @@ internal suspend fun Transfer.perform(api:DownloadSource,store:OfflineStore,netw
     } else {
         check()
         store.prepare(volume)
+        if (store.coverage(id).bytes > 0) store.check(id,::check)
         val missing=(from..count).filter {store.page(id,it)==null}
         for((i,n) in missing.withIndex()) {
             check()

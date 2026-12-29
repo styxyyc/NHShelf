@@ -46,6 +46,11 @@ internal fun comicMetadata(xml:String?):Map<String,String> {
     if(xml==null || '\u0000' in xml || "<!DOCTYPE" in xml || "<!ENTITY" in xml) return emptyMap()
     return runCatching {
         val keys=setOf("Title","Series","Writer","Penciller","LanguageISO","Tags","Genre","Number")
+        if (CorePage.available) {
+            val bytes = CorePage.metadata(xml.encodeToByteArray()) ?: return emptyMap()
+            val data = org.json.JSONObject(bytes.decodeToString())
+            return keys.filter(data::has).associateWith { data.word(it, if (it=="Tags") 3500 else 300) }
+        }
         val values=mutableMapOf<String,String>()
         val parser=Xml.newPullParser().apply { setInput(StringReader(xml)) }
         if(parser.nextTag()!=XmlPullParser.START_TAG || parser.name!="ComicInfo") return emptyMap()

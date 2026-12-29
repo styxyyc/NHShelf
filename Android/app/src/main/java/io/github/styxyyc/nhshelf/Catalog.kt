@@ -226,7 +226,11 @@ internal class Catalog(private val cacheDir: File, private val connected:()->Boo
         val result:Listing
         try {
             raw=body(route)
-            json=if(feed==Feed.Hot) JSONObject().put("result",JSONArray(raw)) else JSONObject(raw)
+            // Ranked lists and account reconciliation need original row positions and counts.
+            val parsed = if (CorePage.available && feed!=Feed.Favorites && (!feed.ranked || feed==Feed.Hot))
+                CorePage.listing(raw.encodeToByteArray(),feed==Feed.Hot) else null
+            json=if(parsed!=null) JSONObject(parsed.decodeToString())
+                else if(feed==Feed.Hot) JSONObject().put("result",JSONArray(raw)) else JSONObject(raw)
             result=SiteData.list(json,page)
         } catch(e:Exception) {
             currentCoroutineContext().ensureActive()

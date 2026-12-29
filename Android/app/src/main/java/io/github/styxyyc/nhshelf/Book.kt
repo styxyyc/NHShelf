@@ -31,8 +31,11 @@ data class Book(
     val number get() = if (online) id.removePrefix("site-") else info.number
     fun matches(query: String): Boolean {
         val q = query.trim().removePrefix("#")
-        return q.isEmpty() || (listOf(title, subtitle, number, info.author, info.series, info.language) +
-            info.tags + notes.lists).any { it.contains(q, ignoreCase = true) }
+        if (q.isEmpty()) return true
+        val fields = listOf(title, subtitle, number, info.author, info.series, info.language) +
+            info.tags + notes.lists
+        return fields.any { it.contains(q, ignoreCase = true) } ||
+            (fileBook && CorePage.matches(fields.joinToString("\n"), q))
     }
 }
 
