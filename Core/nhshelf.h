@@ -43,6 +43,8 @@ bool nh_verify_page(NHBook *book, size_t index);
 void nh_text_free(char *text);
 char *nh_comic_info(const uint8_t *xml, size_t len);
 char *nh_route(const char *kind, int32_t id, int32_t page, const char *sort, const uint8_t *query, size_t len);
+// One UTF-8 JSON batch (score or page). Free the returned UTF-8 JSON via nh_text_free.
+char *nh_discovery(const uint8_t *data, size_t len);
 char *nh_listing(const uint8_t *data, size_t len, bool hot);
 // For identity-encoded 206 with matching strong ETag. body=-1 if Content-Length is absent.
 bool nh_range_matches(int64_t offset, int64_t total, int64_t from, int64_t to, int64_t length, int64_t body);

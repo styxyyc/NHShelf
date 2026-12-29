@@ -1,0 +1,10 @@
+# 发现与探索
+
+基线 99a43e7。App/Bookshelf/DiscoverySources.cs、ScoringWorker.cs 负责来源、缓存、桌面双画像和多样性。Apple RecommendationRanker.swift 与鸿蒙 explore/Ranker.ets 有组合匹配、近期及长期锚点和显式降权。Android Explore.kt 以当前目录和可见书库选书，未选时按浏览顺序。各端保留网络、可见性、偏好采集、版本识别、恢复和本地化。
+
+## Mac 桥接
+
+Core/nhshelf.h 的 nh_discovery(data,len) 接收 UTF-8 JSON，返回可空 C 字符串，复制后 nh_text_free。按候选批调用，无持久化。输入示例 Core/samples/discovery.json。
+- op=score，mode 0 每日、1 收藏、2 相似。terms 顺序标签、角色、原作、作者、社团，各项为已归一化字符串数组。seed、anchors（近到远）、history（长期）均使用这套五维特征。certainty 为画像置信度。feedback 传带符号 points 的特征。rarity 可传完整候选池稀有度表。默认使用 Apple 与鸿蒙组合匹配，桌面传 similarity 五维权重按有效维度归一。
+- rows 每项提供 terms、personal 五维亲和度、ranks [日,周,总]（缺失 0）、likes、related、language 加分、penalty 重复惩罚、reduced 负分。返回与输入等长同序的 score、direct、points、charts、all、positive、negative、connection、overlap。根据分项本地化理由。仅传获准使用的本地信号。
+- op=page，rows 含 id、hidden、title、tags、languages。可传 offset、distinct、seen、language、include、exclude、ignored。返回 [原数组下标,原始一基排名] 列表。词项先按原平台规范化。账号收藏完整性检查前不要去重。
