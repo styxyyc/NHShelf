@@ -90,6 +90,7 @@ try {
     Copy-Item -LiteralPath 'App/NativeDark.ico' -Destination (Join-Path $icons 'NHShelf-Dark.ico')
     $licenseDir=Join-Path $outPath 'licenses'
     New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+    Copy-Item -LiteralPath 'Core/NOTICE.md' -Destination (Join-Path $licenseDir 'NHShelf-Core.txt')
     Copy-Item -LiteralPath 'Native/NOTICE.md' -Destination (Join-Path $licenseDir 'NHShelf-Pixels.txt')
     $assets=Get-Content 'App/obj/project.assets.json' -Raw | ConvertFrom-Json -AsHashtable
     $roots=$assets.packageFolders.Keys

@@ -2,9 +2,22 @@ use super::*;
 use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
 
+const FIELDS: [&str; 10] = [
+    "Title",
+    "Series",
+    "Number",
+    "Writer",
+    "Penciller",
+    "LanguageISO",
+    "Tags",
+    "Genre",
+    "PageCount",
+    "Web",
+];
+
 #[derive(Default)]
 pub(super) struct Metadata {
-    pub fields: [String; 9],
+    pub fields: [String; FIELDS.len()],
     file: String,
 }
 
@@ -31,26 +44,16 @@ impl Metadata {
         info
     }
 
-    fn parse(&mut self, xml: &str) {
+    fn parse(&mut self, xml: &str) -> bool {
         // roxmltree rejects DTDs by default. Only direct scalar children are metadata.
         let Ok(doc) = roxmltree::Document::parse(xml) else {
-            return;
+            return false;
         };
         let root = doc.root_element();
         if root.tag_name().name() != "ComicInfo" {
-            return;
+            return false;
         }
-        for (slot, key) in self.fields.iter_mut().zip([
-            "Title",
-            "Series",
-            "Number",
-            "Writer",
-            "Penciller",
-            "LanguageISO",
-            "Tags",
-            "Genre",
-            "PageCount",
-        ]) {
+        for (slot, key) in self.fields.iter_mut().zip(FIELDS) {
             let Some(node) = root
                 .children()
                 .find(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case(key))
@@ -69,6 +72,7 @@ impl Metadata {
                 *slot = text.split_whitespace().collect::<Vec<_>>().join(" ");
             }
         }
+        true
     }
 
     fn matches(&self, query: &str, language: &str) -> bool {
@@ -97,6 +101,25 @@ fn normalized(value: &str) -> String {
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nh_comic_info(data: *const u8, len: usize) -> *mut c_char {
+    if !(1..=262144).contains(&len) {
+        return ptr::null_mut();
+    }
+    let Ok(xml) = std::str::from_utf8(std::slice::from_raw_parts(data, len)) else {
+        return ptr::null_mut();
+    };
+    let mut info = Metadata::default();
+    if !info.parse(xml) {
+        return ptr::null_mut();
+    }
+    let map = FIELDS
+        .into_iter()
+        .zip(info.fields)
+        .collect::<std::collections::BTreeMap<_, _>>();
+    crate::catalog::owned(serde_json::to_string(&map).ok())
 }
 
 #[no_mangle]

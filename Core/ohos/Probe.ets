@@ -1,6 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { image } from '@kit.ImageKit'
-import { readPage } from 'libnhcbz_ohos.so'
+import { util } from '@kit.ArkTS'
+import { readPage, listing, exchange } from 'libnhcbz_ohos.so'
 
 @Entry
 @Component
@@ -13,6 +14,12 @@ struct Probe {
 
   aboutToAppear(): void {
     try {
+      const encode = new util.TextEncoder()
+      const body = encode.encodeInto('[{"id":42},{"id":42},{"id":3,"blacklisted":true}]')
+      const shelf = '{"version":1,"profile":"test","records":[]}'
+      const doc = encode.encodeInto(shelf)
+      if (listing(body.buffer, true) !== '{"result":[{"id":42}]}' ||
+        exchange(doc.buffer, doc.buffer, true) !== shelf) throw new Error('Catalog or shelf mismatch')
       const context = this.getUIContext().getHostContext()!
       this.path = context.cacheDir + '/pages.cbz'
       const sample = context.resourceManager.getRawFileContentSync('catalog.cbz')

@@ -164,3 +164,43 @@ pub extern "C" fn nh_verify_page(book: &mut Book, index: usize) -> bool {
     };
     copy_page(&mut book.zip, *id, std::io::sink())
 }
+
+// The desktop reader caches a validated directory, never an open file. Read
+// the named member into the caller's pinned buffer in cancellable chunks.
+#[no_mangle]
+pub unsafe extern "C" fn nh_read_member(
+    path: *const c_char,
+    name: *const c_char,
+    crc: u32,
+    dest: *mut u8,
+    len: usize,
+    cancelled: extern "C" fn() -> i32,
+) -> i32 {
+    if !(16..=50331648).contains(&len) {
+        return 2;
+    }
+    let (Ok(path), Ok(name)) = (CStr::from_ptr(path).to_str(), CStr::from_ptr(name).to_str())
+    else {
+        return 2;
+    };
+    let Ok(file) = File::open(path) else { return 2 };
+    let Ok(mut archive) = ZipArchive::new(file) else {
+        return 1;
+    };
+    let Ok(mut page) = archive.by_name(name) else {
+        return 1;
+    };
+    if page.crc32() != crc || page.size() != len as u64 {
+        return 2;
+    }
+    for chunk in std::slice::from_raw_parts_mut(dest, len).chunks_mut(65536) {
+        if cancelled() != 0 || page.read_exact(chunk).is_err() {
+            return 2;
+        }
+    }
+    if matches!(page.read(&mut [0]), Ok(0)) {
+        0
+    } else {
+        2
+    }
+}

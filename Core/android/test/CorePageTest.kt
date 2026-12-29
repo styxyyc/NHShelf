@@ -9,6 +9,13 @@ import java.io.File
 import java.io.IOException
 
 class CorePageTest {
+    @Test fun catalogAndShelf() {
+        val body = """[{"id":42},{"id":42},{"id":3,"blacklisted":true}]"""
+        assertEquals("""{"result":[{"id":42}]}""", CorePage.listing(body.encodeToByteArray(), true)?.decodeToString())
+        val shelf = """{"version":1,"profile":"test","records":[]}""".encodeToByteArray()
+        assertArrayEquals(shelf, CorePage.exchange(shelf, shelf, true))
+    }
+
     @Test fun pages() {
         val context = InstrumentationRegistry.getInstrumentation().context
         val file = File.createTempFile("漫画", ".cbz", context.cacheDir)

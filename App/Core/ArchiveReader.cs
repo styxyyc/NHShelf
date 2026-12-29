@@ -33,7 +33,7 @@ internal static partial class Packages
         readonly record struct Member(string Name, long Length, uint Crc);
         readonly Dictionary<ArchiveStamp, (Member[] Pages, long Used)> indices = [];
         long tick;
-        Member[] Index(ArchiveStamp file, int expected, ZipArchive zip, CancellationToken token)
+        Member[] Index(ArchiveStamp file, int expected, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
             lock (indices)
@@ -46,6 +46,7 @@ internal static partial class Packages
                     return index.Pages;
                 }
             }
+            using var zip = ZipFile.OpenRead(file.File);
             var items = Entries(zip, expected).Select(e => new Member(e.FullName, e.Length, e.Crc32)).ToArray();
             token.ThrowIfCancellationRequested();
             lock (indices)
@@ -61,8 +62,7 @@ internal static partial class Packages
             token.ThrowIfCancellationRequested();
             try
             {
-                using var zip = ZipFile.OpenRead(file);
-                var members = Index(ArchiveStamp.Check(file), card.NumPages, zip, token);
+                var members = Index(ArchiveStamp.Check(file), card.NumPages, token);
                 var pages = new PageImage[members.Length];
                 for (int i = 0; i < members.Length; i++)
                 {
@@ -78,13 +78,23 @@ internal static partial class Packages
         public byte[] Read(PageSource location, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            using var zip = ZipFile.OpenRead(location.File.File);
             if (ArchiveStamp.Check(location.File.File) != location.File)
                 throw new UserError("文件已更改，请重新打开作品。", ErrorKind.Format);
-            var members = Index(location.File, location.Expected, zip, token);
+            var members = Index(location.File, location.Expected, token);
             if (location.Page < 1 || location.Page > members.Length)
                 throw new UserError("页码超出范围。", ErrorKind.Format);
             var item = members[location.Page-1];
+            if (RustCore.Available && !item.Name.Contains('\0'))
+            {
+                var bytes = new byte[(int)item.Length];
+                int result = RustCore.nh_read_member(location.File.File, item.Name, item.Crc, bytes,
+                    (nuint)bytes.Length, () => token.IsCancellationRequested ? 1 : 0);
+                token.ThrowIfCancellationRequested();
+                if (result == 0 && ArchiveStamp.Check(location.File.File) == location.File) return bytes;
+                // Non-UTF ZIP filenames can have different legacy decodings.
+                if (result != 1) throw new UserError("CBZ 页文件不完整或已更改。", ErrorKind.Format);
+            }
+            using var zip = ZipFile.OpenRead(location.File.File);
             var entry = zip.GetEntry(item.Name);
             if (entry == null || entry.Length != item.Length || entry.Crc32 != item.Crc)
                 throw new UserError("文件内容发生变化，请重新打开作品。", ErrorKind.Format);

@@ -28,16 +28,28 @@ internal static partial class Packages
     static Embedded ReadComicInfo(ZipArchiveEntry entry,CancellationToken token)
     {
         if(entry.IsEncrypted || entry.Length is <=0 or >262144)throw new InvalidDataException();
-        using var source=new MemoryStream(Bytes(entry,token),false);
-        using var reader=XmlReader.Create(source,new XmlReaderSettings{XmlResolver=null,DtdProcessing=DtdProcessing.Prohibit,
-            MaxCharactersInDocument=262144,MaxCharactersFromEntities=1024,IgnoreProcessingInstructions=true});
-        var root=XDocument.Load(reader).Root;
-        if(root==null || root.Name.LocalName!="ComicInfo")throw new InvalidDataException();
+        var bytes=Bytes(entry,token);
+        var fields=RustCore.ComicInfo(bytes);
+        var root=fields==null?ReadXml(bytes):null;
+        static XElement ReadXml(byte[] xml)
+        {
+            using var source=new MemoryStream(xml,false);
+            using var reader=XmlReader.Create(source,new XmlReaderSettings{XmlResolver=null,DtdProcessing=DtdProcessing.Prohibit,
+                MaxCharactersInDocument=262144,MaxCharactersFromEntities=1024,IgnoreProcessingInstructions=true});
+            var result=XDocument.Load(reader).Root;
+            if(result==null || result.Name.LocalName!="ComicInfo")throw new InvalidDataException();
+            return result;
+        }
         string Read(string key)
         {
-            var tag=root.Elements().FirstOrDefault(t=>t.Name.LocalName.Equals(key,StringComparison.OrdinalIgnoreCase));
-            if(tag==null||tag.HasElements||tag.Value.Length>512)return "";
-            return Regex.Replace(tag.Value,@"[\p{Cc}\p{Cf}\s]+"," ").Trim();
+            string value;
+            if(fields!=null)value=fields[key];
+            else {
+                var tag=root!.Elements().FirstOrDefault(t=>t.Name.LocalName.Equals(key,StringComparison.OrdinalIgnoreCase));
+                if(tag==null||tag.HasElements||tag.Value.Length>512)return "";
+                value=tag.Value;
+            }
+            return Regex.Replace(value,@"[\p{Cc}\p{Cf}\s]+"," ").Trim();
         }
         string author=Read("Penciller");
         if(author.Length==0)author=Read("Writer");

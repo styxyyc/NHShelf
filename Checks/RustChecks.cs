@@ -1,10 +1,51 @@
 using NativeShelf.Core;
+using System.IO;
 using System.Text.Json;
 
 namespace NativeChecks;
 
 internal static partial class Program
 {
+    static void RustImportChecks()
+    {
+        var fields=RustCore.ComicInfo("<ComicInfo><Penciller>A</Penciller><Web>https://nhentai.net/g/42/</Web></ComicInfo>"u8.ToArray());
+        Check(fields?["Penciller"]=="A" && fields["Web"].EndsWith("/42/"),"native XML fields");
+        var file=Path.GetFullPath("../../../../../Core/samples/catalog.cbz",AppContext.BaseDirectory);
+        var actual=Packages.Probe(file,default);
+        Check(actual is {Title:"海 & 风", Artist:"Lee", Language:"chinese", Pages:3, Conflicting:false},
+            "Windows native import policy");
+    }
+
+    static void RustReaderChecks()
+    {
+        Check(RustCore.Available,"native reader bound");
+        string file=Path.Combine(Fresh(),"漫画.cbz");
+        File.Copy(Path.GetFullPath("../../../../../Core/samples/pages.cbz",AppContext.BaseDirectory),file);
+        var reader=new Packages.ArchiveReader();
+        var book=reader.Describe(new Card(42),file,default);
+        var stamp=Packages.ArchiveStamp.Check(file);
+        Check(book.NumPages==3,"actual reader index");
+        using(var zip=System.IO.Compression.ZipFile.OpenRead(file)) {
+            int page=0;
+            foreach(int n in new[]{1,2,10}) {
+                var entry=zip.GetEntry($"漫画/{n}.png")!;
+                var actual=reader.Read(new(stamp,3,++page),default);
+                using var expected=new MemoryStream();
+                using var source=entry.Open();
+                source.CopyTo(expected);
+                Check(actual.SequenceEqual(expected.ToArray()),$"reader page {n}");
+                if(page==1) {
+                    Check(RustCore.nh_read_member(file,entry.FullName,entry.Crc32,actual,(nuint)actual.Length,()=>1)==2,
+                        "cancel native member");
+                    Check(RustCore.nh_read_member(file,entry.FullName,entry.Crc32^1,actual,(nuint)actual.Length,()=>0)==2,
+                        "reject stale CRC");
+                }
+            }
+        }
+        using var exclusive=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.None);
+        Check(exclusive.Length>0,"release after reads");
+    }
+
     static void RustShelfChecks()
     {
         Check(RustCore.Available, "bound shelf core");

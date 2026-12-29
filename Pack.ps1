@@ -18,7 +18,7 @@ $files = @(
     'vcruntime140_cor3.dll',
     'wpfgfx_cor3.dll',
     'nhshelf_pixels.dll','nhshelf_core.dll',
-    'licenses/NHShelf-Pixels.txt',
+    'licenses/NHShelf-Pixels.txt','licenses/NHShelf-Core.txt',
     'icons/NHShelf.ico','icons/NHShelf-Dark.ico',
     'licenses/microsoft.aspnetcore.app.runtime.win-x64-LICENSE.txt',
     'licenses/microsoft.aspnetcore.app.runtime.win-x64-THIRD-PARTY-NOTICES.txt',
@@ -39,7 +39,7 @@ foreach ($name in $files) {
     $item = Get-Item -LiteralPath (Join-Path $app $name)
     if ($item.PSIsContainer -or $item.LinkType -or !$item.Length) { throw "Invalid file: $name" }
 }
-foreach ($pair in @{'licenses/NHShelf-Pixels.txt'='Native/NOTICE.md';'nhshelf_pixels.dll'='.build/native/nhshelf_pixels.dll';'nhshelf_core.dll'='.build/native/nhshelf_core.dll'}.GetEnumerator()) {
+foreach ($pair in @{'licenses/NHShelf-Pixels.txt'='Native/NOTICE.md';'licenses/NHShelf-Core.txt'='Core/NOTICE.md';'nhshelf_pixels.dll'='.build/native/nhshelf_pixels.dll';'nhshelf_core.dll'='.build/native/nhshelf_core.dll'}.GetEnumerator()) {
     if ((Get-FileHash -LiteralPath (Join-Path $app $pair.Key)).Hash -ne
         (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $pair.Value)).Hash) {
         throw 'Rebuild the native module and third-party notices before packaging.'

@@ -46,9 +46,47 @@ static napi_value readPage(napi_env env, napi_callback_info info) {
     return result;
 }
 
+static napi_value textResult(napi_env env, char *text) {
+    if (!text) {
+        napi_throw_error(env, nullptr, "Invalid catalog or shelf document");
+        return nullptr;
+    }
+    napi_value result;
+    auto status = napi_create_string_utf8(env, text, NAPI_AUTO_LENGTH, &result);
+    nh_text_free(text);
+    return status == napi_ok ? result : nullptr;
+}
+
+static napi_value listing(napi_env env, napi_callback_info info) {
+    napi_value args[2];
+    size_t argc = 2, size;
+    void *data;
+    bool hot;
+    if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok || argc != 2 ||
+        napi_get_arraybuffer_info(env, args[0], &data, &size) != napi_ok ||
+        napi_get_value_bool(env, args[1], &hot) != napi_ok) return textResult(env, nullptr);
+    return textResult(env, nh_listing(static_cast<const uint8_t*>(data), size, hot));
+}
+
+static napi_value exchange(napi_env env, napi_callback_info info) {
+    napi_value args[3];
+    size_t argc = 3, n, m;
+    void *a, *b;
+    bool delta;
+    if (napi_get_cb_info(env, info, &argc, args, nullptr, nullptr) != napi_ok || argc != 3 ||
+        napi_get_arraybuffer_info(env, args[0], &a, &n) != napi_ok ||
+        napi_get_arraybuffer_info(env, args[1], &b, &m) != napi_ok ||
+        napi_get_value_bool(env, args[2], &delta) != napi_ok) return textResult(env, nullptr);
+    return textResult(env, nh_exchange(static_cast<const uint8_t*>(a), n, static_cast<const uint8_t*>(b), m, delta));
+}
+
 static napi_value init(napi_env env, napi_value exports) {
-    napi_property_descriptor prop = {"readPage", nullptr, readPage, nullptr, nullptr, nullptr, napi_default, nullptr};
-    return napi_define_properties(env, exports, 1, &prop) == napi_ok ? exports : nullptr;
+    napi_property_descriptor props[] = {
+        {"readPage", nullptr, readPage, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"listing", nullptr, listing, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"exchange", nullptr, exchange, nullptr, nullptr, nullptr, napi_default, nullptr}
+    };
+    return napi_define_properties(env, exports, 3, props) == napi_ok ? exports : nullptr;
 }
 
 static napi_module module = {1, 0, nullptr, init, "nhcbz_ohos", nullptr, {0}};

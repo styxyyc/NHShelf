@@ -4,4 +4,6 @@ export interface Page {
   name: string
   bytes: ArrayBuffer
 }
+export const listing: (response: ArrayBuffer, hot: boolean) => string
+export const exchange: (local: ArrayBuffer, incoming: ArrayBuffer, delta: boolean) => string
 export const readPage: (path: string, index: number) => Page

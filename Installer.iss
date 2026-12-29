@@ -66,6 +66,7 @@ Source: "{#Payload}\vcruntime140_cor3.dll"; DestDir: "{app}"; Flags: ignoreversi
 Source: "{#Payload}\wpfgfx_cor3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\nhshelf_core.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\nhshelf_pixels.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Payload}\licenses\NHShelf-Core.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#Payload}\licenses\NHShelf-Pixels.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#Payload}\Demo.cmd"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Payload}\GUIDE.zh-CN.md"; DestDir: "{app}"; Flags: ignoreversion

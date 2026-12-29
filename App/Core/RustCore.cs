@@ -45,6 +45,20 @@ internal static class RustCore
         return Math.Max(page, Math.Min(total, Math.Max(current, furthest)));
     }
 
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int Cancelled();
+    [DllImport(Dll)]
+    internal static extern int nh_read_member([MarshalAs(UnmanagedType.LPUTF8Str)] string path,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string name, uint crc, [Out] byte[] dest, nuint size, Cancelled cancelled);
+
+    [DllImport(Dll)] static extern nint nh_comic_info(byte[] xml, nuint len);
+    internal static Dictionary<string,string>? ComicInfo(byte[] xml)
+    {
+        if (!Available) return null;
+        var fields=nh_comic_info(xml,(nuint)xml.Length);
+        return fields==0 ? null : JsonSerializer.Deserialize<Dictionary<string,string>>(Take(fields));
+    }
+
     static string Take(nint text)
     {
         try { return Marshal.PtrToStringUTF8(text)!; }

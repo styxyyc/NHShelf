@@ -85,3 +85,9 @@ Native/Build.ps1 同时构建核心 DLL，App/NativeShelf.csproj 绑定构建时
 Windows Visit 保存 Furthest，历史清除随 Visit 生效。配对 Web 阅读器提交 basePage，服务器拒绝覆盖已变化的页码，重复确认同一页允许通过。冲突需重新打开阅读器。未配对端无新接口，不自动发送书架文件。
 
 --rust-shelf 验证旧记录、重读、版本页数变化、过期提交、重试和临时 SQLite 往返。合成快照验证删除、两向合并、增量重放、扩展字段、应用到副本和再次导出。修改后的 Web 资源使用锁定版本的本机 Go 模块源码重新构建，未连接真机。
+
+## 正式读页、导入和移动端增量接口
+
+Windows 正式 ArchiveReader 继续使用已有目录排序和按文件戳缓存的索引。nh_read_member 核对指定成员的长度和 CRC，每 64 KiB 查询取消，返回 1 时用原生 ZIP 路径处理兼容性。nh_comic_info 返回可用 UTF-8 ComicInfo 标量字段，使用 nh_text_free 释放。Windows 保留旧编码 XML、站点编号和语言策略。仓库根目录按需执行 dotnet run --project Checks -- --rust-reader 或 --rust-import。前者 8 项通过，后者 2 项通过。Native/Build.ps1 已构建两份 Windows DLL，许可说明随构建清单更新，未打发布包。
+
+Android CorePage 与鸿蒙 libnhcbz_ohos.so 新增 listing 和 exchange。响应字节与两份 UTF-8 交换文档直接传递。两端主机桥接通过脱敏列表去重与增量对照，ARM64 链接及鸿蒙 ArkTS 编译通过。正式榜单、收藏校验、排名和页容量因端而异，保持原生。Mac 接入新增函数时用同一提交的头文件和库。

@@ -13,7 +13,7 @@ size_t nh_count(const NHBook *book);
 // Zero-based index. NULL indicates invalid index or read failure.
 const uint8_t *nh_get(NHBook *book, size_t index, bool name_only, size_t *len);
 // Borrowed UTF-8, empty for absent or unusable optional metadata. Copy before the next call.
-enum NHField { NH_TITLE, NH_SERIES, NH_NUMBER, NH_WRITER, NH_PENCILLER, NH_LANGUAGE, NH_TAGS, NH_GENRE, NH_PAGE_COUNT };
+enum NHField { NH_TITLE, NH_SERIES, NH_NUMBER, NH_WRITER, NH_PENCILLER, NH_LANGUAGE, NH_TAGS, NH_GENRE, NH_PAGE_COUNT, NH_WEB };
 const uint8_t *nh_field(const NHBook *book, uint32_t field, size_t *len);
 // UTF-8 words (all required), primary LanguageISO code. Empty strings disable filters.
 bool nh_matches(const NHBook *book, const char *query, const char *language);
@@ -23,6 +23,7 @@ size_t nh_cover(const NHBook *book, size_t saved_page);
 bool nh_verify_page(NHBook *book, size_t index);
 // Returned strings are owned UTF-8. Release once via nh_text_free. NULL denotes invalid input.
 void nh_text_free(char *text);
+char *nh_comic_info(const uint8_t *xml, size_t len);
 char *nh_route(const char *kind, int32_t id, int32_t page, const char *sort, const uint8_t *query, size_t len);
 char *nh_listing(const uint8_t *data, size_t len, bool hot);
 // For identity-encoded 206 with matching strong ETag. body=-1 if Content-Length is absent.
@@ -31,6 +32,8 @@ bool nh_range_matches(int64_t offset, int64_t total, int64_t from, int64_t to, i
 char *nh_exchange(const uint8_t *local, size_t n, const uint8_t *incoming, size_t m, bool delta);
 // One-based pages. Returns updated furthest page, or zero for stale/invalid updates.
 uint32_t nh_progress(uint32_t current, uint32_t furthest, uint32_t base, uint32_t page, uint32_t total);
+// Cached member read. Caller owns dest[len]. 0 OK, 1 unsupported archive/name, 2 failed/cancelled.
+int32_t nh_read_member(const char *path, const char *name, uint32_t crc, uint8_t *dest, size_t len, int32_t (*cancelled)(void));
 void nh_close(NHBook *book);
 #ifdef __cplusplus
 }
