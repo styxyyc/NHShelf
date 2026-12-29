@@ -17,7 +17,14 @@ internal fun Explore(model:ShelfModel,detail:(String)->Unit,read:(String,Int)->U
     val pool=(if(model.demo) DemoCatalog.all.reversed() else model.online.listing?.books.orEmpty())+saved.values
     var seed by remember{mutableStateOf<Book?>(null)}
     var choosing by remember{mutableStateOf(false)}
-    val rows=remember(pool,seed){DiscoveryCore.explore(pool,seed)}
+    val online=model.online
+    val listing=online.listing
+    val base=remember(pool,seed){DiscoveryCore.explore(pool,seed)}
+    val blocked=online.blocked
+    val filter=online.filter
+    var extra by remember(listing,seed,filter,blocked,online.isPrivate){mutableStateOf<List<Book>>(emptyList())}
+    var page by remember(listing,seed,filter,blocked,online.isPrivate){mutableIntStateOf(listing?.page?:0)}
+    val rows=remember(base,extra){(base+extra).distinctBy {it.id}}
     val state=rememberPagerState{rows.size}
     LaunchedEffect(rows,state.settledPage) {
         kotlinx.coroutines.delay(120)
@@ -27,6 +34,26 @@ internal fun Explore(model:ShelfModel,detail:(String)->Unit,read:(String,Int)->U
         model.images.warmCovers(plan.first.map {saved[rows[it].id]?:rows[it]},hero=true) {
             state.settledPage==i && model.canWarmBrowse()
         }
+    }
+    // Append only the new source page. Never rerank the card under the user's finger.
+    LaunchedEffect(listing,seed,filter,blocked,online.isPrivate,state.settledPage) {
+        val i=state.settledPage
+        if(model.demo || listing==null || listing.cached || page>=listing.pageCount ||
+            online.feed==Feed.Follow || online.feed==Feed.Favorites || online.loading ||
+            !model.canWarmBrowse() || !DiscoveryCore.window(i,i,rows.size,explore=true).second) return@LaunchedEffect
+        kotlinx.coroutines.delay(220)
+        try {
+            if(!model.canWarmBrowse() || online.listing!==listing) return@LaunchedEffect
+            var next=model.catalog.listing(online.feed,online.term,page+1)
+            if(next.tagIds.isNotEmpty() && (seed!=null || blocked.isNotEmpty() || filter.needsTags))
+                next=model.catalog.enriched(next)
+            if(!model.canWarmBrowse() || online.listing!==listing || next.page!=page+1) return@LaunchedEffect
+            val existing=rows.mapTo(hashSetOf()){it.id}
+            val candidates=DiscoveryCore.filter(next.books,saved,filter,blocked).filterNot {it.id in existing}
+            extra=extra+DiscoveryCore.explore(candidates,seed)
+            page=next.page
+        } catch(e:kotlinx.coroutines.CancellationException){throw e}
+          catch(_:Exception){ /* Keep the current deck usable offline. */ }
     }
     val scope=rememberCoroutineScope()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){

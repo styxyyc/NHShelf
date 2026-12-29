@@ -53,7 +53,7 @@ internal class Images(private val library: Library, private val catalog: Catalog
     }
     private val covers=bitmapCache(budget/4)
     private val cache=bitmapCache(budget-budget/4)
-    private val speculative=Semaphore(2)
+    private val speculative=Semaphore(1)
     private val decoders = Semaphore(2)
     private val previews = Semaphore(3)
     private val readerPages = Semaphore(3)
