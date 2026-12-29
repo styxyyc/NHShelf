@@ -8,6 +8,56 @@ import NHShelfRust
 
 final class AppleCoreTests: XCTestCase {
     #if canImport(NHShelfRust)
+    #if DEBUG && NHSHELF_DISCOVERY
+    func testDiscoveryStaticParity() throws {
+        XCTAssertEqual(AppleCore.abiVersion, 1)
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("DiscoveryParity.json")
+        let expected = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: file))
+        let batches = expectation(description: "Rust returned every score batch")
+        batches.expectedFulfillmentCount = expected.count
+        let actual = RecommendationRanker.$observeBatch.withValue({ used in
+            XCTAssertTrue(used, "Unexpected Swift fallback")
+            batches.fulfill()
+        }) { DiscoveryParity.run() }
+        wait(for: [batches], timeout: 1)
+        XCTAssertEqual(actual, expected)
+    }
+
+    @MainActor func testDiscoveryPageAndExposure() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = Paths(profile: .guest, sandbox: root)
+        try paths.prepare()
+        func page(_ ids: [Int]) -> String {
+            let rows = ids.map { id in
+                #"{"id":\#(id),"english_title":"Test","thumbnail":"galleries/42/t.jpg","num_pages":10}"#
+            }
+            return #"{"result":[\#(rows.joined(separator: ","))],"num_pages":2,"per_page":3}"#
+        }
+        let api = SiteCatalog(http: ScriptedHTTP([page([1,2,3]), page([2,4,5])]))
+        let store = ShelfStore(profile: .guest, service: api, disk: DiskShelf(paths: paths), library: Library())
+        let results = Results()
+        let feed = Feed.chart(.week, language: nil)
+        let calls = expectation(description: "Two chart pages, one append, one candidate filter")
+        calls.expectedFulfillmentCount = 4
+        await AppleCore.$observePage.withValue({ calls.fulfill() }) {
+            await results.fetch(feed, in: store, reset: true)
+            await results.fetch(feed, in: store)
+            XCTAssertEqual(results.cards.compactMap(\.id.remote), [1,2,3,4,5])
+            XCTAssertEqual(results.ranks[.site(2)], 2)
+            XCTAssertEqual(results.ranks[.site(4)], 5)
+            var input = RecommendationInput(mode: .daily)
+            input.omittedKeys = [BookID.site(2).key]
+            input.omitted = [.site(4)]
+            let pool = results.cards.map { Suggestion(card: $0) }
+            let eligible = input.eligible(pool + pool, keeping: Array(results.cards.prefix(1)))
+            XCTAssertEqual(eligible.compactMap(\.card.id.remote), [3,5])
+        }
+        await fulfillment(of: [calls], timeout: 1)
+        await store.deactivate()
+    }
+    #endif
+
     func testStrictDeflateAndRawOrder() throws {
         XCTAssertEqual(AppleCore.abiVersion, 1)
         let compressed = Data([51,52,50,54,49,53,51,183,176,4,0])

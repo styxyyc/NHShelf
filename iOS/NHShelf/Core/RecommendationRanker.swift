@@ -245,7 +245,7 @@ struct RecommendationRanker {
 
     private struct Components: Decodable {
         let score, connection, positive: Double
-        let direct, points: [Double]
+        let direct, points, charts: [Double]
     }
 
     private func reduced(_ v: BookTraits) -> Double {
@@ -300,7 +300,7 @@ struct RecommendationRanker {
                               feedback: profile.feedback.map { Signal(terms: $0.0.terms, points: $0.1) },
                               certainty: profile.certainty, neutral: mode == 1 ? background.neutral : 0, rows: rows)
         guard let result = AppleCore.discovery(request, as: [Components].self), result.count == rows.count,
-              result.allSatisfy({ $0.direct.count == 5 && $0.points.count == 5 }) else { return nil }
+              result.allSatisfy({ $0.direct.count == 5 && $0.points.count == 5 && $0.charts.count == 3 }) else { return nil }
         return result
     }
     #endif
@@ -357,9 +357,11 @@ struct RecommendationRanker {
                 score += weights[6] * Self.chart(item.today) + weights[7] * Self.chart(item.week)
             }
         }
-        for (rank, title, weight) in [(item.today, "今日热门", weights[6]), (item.week, "本周热门", weights[7]),
-                                      (item.total, "总热门", weights[5])] where rank > 0 {
-            reasons.append((weight * Self.chart(rank), "\(title) · 第 \(rank) 名"))
+        let chartRanks = [(item.today, "今日热门", weights[6]), (item.week, "本周热门", weights[7]),
+                          (item.total, "总热门", weights[5])]
+        for (i, row) in chartRanks.enumerated() where row.0 > 0 {
+            let (rank, title, weight) = row
+            reasons.append((shared?.charts[i] ?? (weight * Self.chart(rank)), "\(title) · 第 \(rank) 名"))
         }
         if input.mode == .similar && item.related {
             if shared == nil { score += 7 }
@@ -420,6 +422,10 @@ struct RecommendationRanker {
                      reasons: labels.isEmpty ? [fallback] : Array(labels), noise: jitter(book.id))
     }
 
+    #if DEBUG && targetEnvironment(simulator) && NHSHELF_DISCOVERY
+    @TaskLocal static var observeBatch: (@Sendable (Bool) -> Void)?
+    #endif
+
     func rank(_ pool: [Suggestion], limit: Int, prefix: [Card] = [], collapseEditions: Bool = true) -> [RecommendationChoice] {
         guard limit > 0 else { return [] }
         var seen = Set<BookID>()
@@ -441,6 +447,9 @@ struct RecommendationRanker {
             let traits = items.map { BookTraits($0.card, known: input.known) }
             #if NHSHELF_DISCOVERY
             let shared = batch(items, traits: traits)
+            #if DEBUG && targetEnvironment(simulator)
+            Self.observeBatch?(shared != nil)
+            #endif
             #if DISCOVERY_PARITY
             precondition(shared != nil)
             #endif

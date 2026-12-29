@@ -83,9 +83,22 @@ final class Results {
             cards.count - index <= min(10, max(1, cards.count / 2))
     }
 
-    private func apply(_ result: ShelfPage, replacing: Bool) {
+    private func newItems(_ items: [Card], replacing: Bool) -> [Card] {
+        #if NHSHELF_DISCOVERY
+        // Only send overlaps, never serialize the entire accumulated list on each page.
+        if !replacing, identity != .favorites, !items.isEmpty, items.allSatisfy({ $0.id.remote != nil }) {
+            let keys = Set(items.map(\.id))
+            let overlap = cards.compactMap { keys.contains($0.id) ? $0.id.key : nil }
+            let rows = items.map { AppleCore.DiscoveryRow(id: $0.id.key, hidden: false) }
+            if let slots = AppleCore.page(rows, seen: overlap) { return slots.map { items[$0[0]] } }
+        }
+        #endif
         var seen = replacing ? Set<BookID>() : Set(cards.map(\.id))
-        let incoming = result.items.filter { seen.insert($0.id).inserted }
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    private func apply(_ result: ShelfPage, replacing: Bool) {
+        let incoming = newItems(result.items, replacing: replacing)
         if replacing {
             cards = incoming
             ranks = result.ranks ?? [:]

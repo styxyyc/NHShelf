@@ -1647,6 +1647,16 @@
 			path = "Config";
 			sourceTree = "<group>";
 		};
+		2AE2E4775910EE830BB7CF4E = {
+			isa = "PBXFileReference";
+			path = "Scripts/DiscoveryParity.swift";
+			lastKnownFileType = "sourcecode.swift";
+			sourceTree = "<group>";
+		};
+		F554F51EDCE4F1BD988F7C9A = {
+			isa = "PBXBuildFile";
+			fileRef = 2AE2E4775910EE830BB7CF4E;
+		};
 		FADAD84773515D1294D64C0F = {
 			isa = "PBXFileReference";
 			explicitFileType = "wrapper.application";
@@ -1685,6 +1695,7 @@
 				CAA49EC2A1B8C04A669EB8F7,
 				37C72D52AE34BCF22CBC7FE0,
 				C1CB4E61B0480A8CC4ADFF16,
+				2AE2E4775910EE830BB7CF4E,
 				AA1FF0248916A7939C36C37E,
 			);
 			sourceTree = "<group>";
@@ -1936,6 +1947,7 @@
 				B9996127E4E2A03A5AEB22CF,
 				BBEA7DE716AE172B4DA5E75A,
 				40D84EB85B67FD73A26A820D,
+				F554F51EDCE4F1BD988F7C9A,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

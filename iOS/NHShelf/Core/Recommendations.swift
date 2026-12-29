@@ -256,10 +256,27 @@ extension RecommendationInput {
             if let seed, let key = confirmedWorks[seed.id.key] { represented.insert(key) }
             for id in omittedKeys { if let key = confirmedWorks[id] { represented.insert(key) } }
         }
-        return pool.filter { item in
+        // Preserve first occurrence before checking language, localized tags or editions.
+        let candidates: [Suggestion]
+        #if NHSHELF_DISCOVERY
+        if !localOnly, !pool.isEmpty, pool.allSatisfy({ $0.card.id.remote != nil }),
+           let slots = AppleCore.page(pool.map { item in
+               let id = item.card.id
+               return AppleCore.DiscoveryRow(id: id.key, hidden: id == seed?.id || reserved.contains(id) ||
+                                             omittedKeys.contains(id.key))
+           }) {
+            candidates = slots.map { pool[$0[0]] }
+        } else {
+            candidates = pool.filter { keep($0.card.id) }
+        }
+        #else
+        candidates = pool.filter { keep($0.card.id) }
+        #endif
+        func keep(_ id: BookID) -> Bool {
+            id != seed?.id && seen.insert(id).inserted && !reserved.contains(id) && !omittedKeys.contains(id.key)
+        }
+        return candidates.filter { item in
             let card = item.card
-            guard card.id != seed?.id, seen.insert(card.id).inserted, !reserved.contains(card.id),
-                  !omittedKeys.contains(card.id.key) else { return false }
             if let required = options.language.target, !card.languages.contains(required) { return false }
             if !blocked.isEmpty {
                 guard card.tagsComplete, !card.tags.isEmpty else { return false }

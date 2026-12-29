@@ -89,18 +89,34 @@ enum AppleCore {
         return try? JSONDecoder().decode(Reply.self, from: bytes)
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    @TaskLocal static var observePage: (@Sendable () -> Void)?
+    #endif
+
+    struct DiscoveryRow: Encodable {
+        let id: String
+        let hidden: Bool
+    }
+
     static func chart(_ entries: [(Int, Bool)], offset: Int) -> [[Int]]? {
-        struct Row: Encodable { let id: String; let hidden: Bool }
+        page(entries.map { DiscoveryRow(id: String($0.0), hidden: $0.1) }, offset: offset)
+    }
+
+    static func page(_ entries: [DiscoveryRow], offset: Int = 0, seen: [String] = []) -> [[Int]]? {
         struct Page: Encodable {
             let op = "page"
             let distinct = true
             let offset: Int
-            let rows: [Row]
+            let rows: [DiscoveryRow]
+            let seen: [String]
         }
-        let page = Page(offset: offset, rows: entries.map { Row(id: String($0.0), hidden: $0.1) })
+        let page = Page(offset: offset, rows: entries, seen: seen)
         guard let slots = discovery(page, as: [[Int]].self),
               slots.allSatisfy({ $0.count == 2 && entries.indices.contains($0[0]) && $0[1] == offset + $0[0] + 1 })
         else { return nil }
+        #if DEBUG && targetEnvironment(simulator)
+        observePage?()
+        #endif
         return slots
     }
     #endif

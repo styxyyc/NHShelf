@@ -1,10 +1,23 @@
 import Foundation
+#if os(iOS)
+@testable import NHShelf
+#endif
 
 // Same offline shape as RecommendationStudy. Fixed inputs exercise the real ranker,
 // including its greedy pass. No accounts, IO other than stdout, or random labels.
+#if !os(iOS)
 @main
+#endif
 struct DiscoveryParity {
+    #if !os(iOS)
     static func main() throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        print(String(decoding: try encoder.encode(run()), as: UTF8.self))
+    }
+    #endif
+
+    static func run() -> [String: [String]] {
         func card(_ id: Int, _ topic: String, _ author: String, _ pages: Int = 24) -> Card {
             let topics = ["rain": 11, "sun": 12, "snow": 13]
             let tags = [Tag(id: topics[topic]!, type: "tag", name: topic),
@@ -77,8 +90,6 @@ struct DiscoveryParity {
         let slots = AppleCore.chart([(5,true),(7,false),(7,false),(5,false)], offset: 40)
         precondition(slots == [[1,42],[3,44]])
         #endif
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
-        print(String(decoding: try encoder.encode(results), as: UTF8.self))
+        return results
     }
 }
