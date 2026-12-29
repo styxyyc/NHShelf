@@ -57,7 +57,8 @@ struct DiscoveryParity {
         }
         precondition(profile().reading.count == 1)
         library.explore.options.learnReading = false
-        let session = profile()
+        var session = profile()
+        session.day = 123
         precondition(session.reading.isEmpty)
         record("privateReadingOff", session)
         var rich = seed
