@@ -66,9 +66,15 @@ android.sourceSets.main {
 }
 
 if (providers.gradleProperty('coreProbe').isPresent()) {
+    def stageApple = tasks.register('stageAppleFixture', Copy) {
+        from '../../iOS/Tests/AppleShelf-v1.json'
+        into layout.buildDirectory.dir('appleFixture')
+    }
+    tasks.configureEach { if (name == 'mergeDebugAndroidTestAssets') dependsOn stageApple }
     android.sourceSets.androidTest {
         java.srcDir '../../Core/android/test'
         assets.srcDir '../../Core/samples'
+        assets.srcDir layout.buildDirectory.dir('appleFixture')
 
     }
 }

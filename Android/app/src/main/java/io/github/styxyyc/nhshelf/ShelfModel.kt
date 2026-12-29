@@ -80,6 +80,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
 
     val importing = MutableStateFlow<ImportStatus?>(null)
     val files = BookFiles(this)
+    val lan = LanSync(this)
     val guest get() = !demo
     val online = Online(this)
     private var lastNetwork=connectivity.activeNetwork
@@ -92,6 +93,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                 if(current==lastNetwork) return@launch
                 lastNetwork=current
                 resetNetwork()
+                if (current!=null) lan.schedule()
                 if(current!=null && !demo && guest && !privacy.options.privateMode &&
                     (online.error!=null || online.listing?.cached==true || online.loading) &&
                     online.feed==Feed.Latest) online.retry()
@@ -127,6 +129,7 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
                     } else existing
                     rows.also(library::cleanup)
                 }
+                lan.schedule()
             } catch (_: Exception) {
                 loadError = "书库暂时无法打开，请检查手机存储空间"
             }
@@ -200,12 +203,13 @@ internal class ShelfModel(val app: Application) : AndroidViewModel(app) {
         saveBooks(listOf(transform(current)))
     }
 
-    fun saveBooks(values: List<Book>) {
+    fun saveBooks(values: List<Book>,fromLan:Boolean=false) {
         if (values.isEmpty()) return
         if (privacy.options.privateMode && values.any { it.online }) {
             notify("请先退出隐私模式再保存在线作品")
             return
         }
+        if (!fromLan && values.any { it.online }) lan.schedule(15000)
         val byId = values.associateBy { it.id }
         val old = books.orEmpty()
         val ids = old.mapTo(mutableSetOf()) { it.id }

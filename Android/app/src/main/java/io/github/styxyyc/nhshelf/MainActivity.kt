@@ -162,9 +162,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.downloads.active(true)
+        model.lan.active(true)
     }
 
     override fun onStop() {
+        model.lan.active(false)
         model.downloads.active(false)
         super.onStop()
         if (!isChangingConfigurations) model.vault.saveIncrement(automatic = true)

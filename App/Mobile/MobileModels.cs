@@ -4,6 +4,13 @@ namespace NativeShelf.Mobile;
 
 // Only public IDs and constrained values cross the LAN. Neither a filesystem
 // path nor a media URL is accepted as an operation argument.
+internal sealed record ShelfPoint(int Page,int Furthest,bool Favorite,bool Later);
+internal sealed record ShelfEdit(int Id,string Edition,int Total,ShelfPoint? Base,ShelfPoint Value)
+{
+    public bool Valid()=>LocalBooks.ValidSiteId(Id) && Edition is {Length:>0 and <=96} &&
+        Total is >0 and <=20000 && Value!=null && ValidPoint(Value) && (Base==null || ValidPoint(Base));
+    bool ValidPoint(ShelfPoint p)=>p.Page>=0 && p.Page<=p.Furthest && p.Furthest<=Total;
+}
 internal sealed record MobileRequest
 {
     public string Op {get;init;}="";
@@ -22,6 +29,9 @@ internal sealed record MobileRequest
     public bool On {get;init;}
     public bool Refresh {get;init;}
     public bool Confirm {get;init;}
+    public int Version {get;init;}
+    public string Profile {get;init;}="";
+    public ShelfEdit[] Items {get;init;}=[];
     public int[] Ids {get;init;}=[];
     public SelectionRule Filter {get;init;}=new();
     public NameEdit? Edit {get;init;}
@@ -30,6 +40,9 @@ internal sealed record MobileRequest
 
     internal void Validate()
     {
+        if(Op=="shelfSync" && (Version!=1 || Profile is not {Length:>0 and <=48} ||
+            Items is not {Length:<=64} || Items.Any(e=>e==null || !e.Valid()) ||
+            Items.Select(e=>e.Id).Distinct().Count()!=Items.Length)) throw new UserError("交换记录无效。");
         if(Op is not {Length:>0 and <=40}||View is not {Length:<=40}||Order is not {Length:<=40}
             ||Query is not {Length:<=512}||Name is not {Length:<=256}||Text is not {Length:<=16000}
             ||BasePage is <0 or >20000||Source is not {Length:<=32}||Page is <1 or >1_000_000||Id<0||Ref<0||Index is <0 or >1_000_000||Level is <0 or >1_000_000
@@ -61,6 +74,7 @@ internal sealed record MobileCard(int Id,string Title,string? Original,int Pages
 // browser is trusted to identify a file, URL, tag name or a replacement title.
 internal sealed partial class MobileCatalog
 {
+    internal string? SyncProfile, SyncScope;
     internal string? TrustedId {get;set;}
     internal DateTimeOffset? TrustedUntil {get;set;}
     internal bool Permanent {get;set;}

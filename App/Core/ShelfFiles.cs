@@ -79,9 +79,14 @@ internal static class ShelfFiles
         if (id > 999999999 && signature == null) return null;
         var work = id <= 999999999 ? $"site-{id}" : $"copy-{signature}";
         int count = (int?)item["Pages"] ?? 0;
-        string media = ((string)item["Cover"] ?? "").TrimStart('/').Split('/') is ["galleries",var code,_]
+        return (work,signature ?? SiteEdition((string)item["Cover"],count));
+    }
+
+    internal static string SiteEdition(string cover,int count)
+    {
+        string media = (cover ?? "").TrimStart('/').Split('/') is ["galleries",var code,_]
             && code.Length is >0 and <=64 && code.All(char.IsAsciiDigit) ? "media-"+code+"-" : "";
-        return (work,signature ?? $"{media}pages-{count}");
+        return $"{media}pages-{count}";
     }
 
     // Apply only known identities to a new local snapshot. A portable file never

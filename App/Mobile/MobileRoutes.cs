@@ -182,6 +182,17 @@ public partial class Shell
                 var comments=await Api.Comments(r.SiteId(),r.Page,ct);
                 return new {items=comments.Value.Result.Take(100).Select(c=>new {name=c.Poster?.Username??"访客",c.PostDate,c.Body}).ToArray(),
                     pages=comments.Value.NumPages,comments.Value.Total,comments.Notice};
+            case "shelfSync":
+                var scope = Api.Scope;
+                if (catalog.SyncProfile==null) {
+                    var owner = !Api.Authorized || IsPreview ? "guest" : $"account-{(await Api.TestKey(Api.Key!,ct)).Id}";
+                    catalog.SyncProfile=owner;
+                    catalog.SyncScope=scope;
+                }
+                ct.ThrowIfCancellationRequested();
+                if (catalog.SyncScope!=Api.Scope || catalog.SyncProfile!=r.Profile)
+                    throw new UserError("两端书库账号不一致，请切换账号后重新配对。");
+                return Desk.SyncShelf(r.Items);
             case "progress":
                 if(catalog.Book(r.Id,r.Source=="local") is not {} book||r.Page>book.NumPages)
                     throw new UserError("阅读页已过期，请重新打开作品。");

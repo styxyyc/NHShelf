@@ -77,11 +77,14 @@ internal class Accounts(private val context:Context,private val name:String="acc
     }
     fun avatar(profile:Profile)=File(ShelfSpace(context,profile.id).files,"avatar.png")
     fun remove(profile:Profile) {
+        forgetCredential(profile)
+        avatar(profile).delete()
+    }
+    fun forgetCredential(profile:Profile) {
         val id=profile.id
         val edit=prefs.edit().remove("name-$id").remove("iv-$id").remove("cipher-$id")
         if(prefs.getLong("active",0L)==id) edit.remove("active")
         if(!edit.commit()) problem("账号移除失败")
-        avatar(profile).delete()
         runCatching {vault().deleteEntry(alias(id))}
     }
 }

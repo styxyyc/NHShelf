@@ -42,6 +42,62 @@ class InteropTest {
         check(runCatching { Backup.openExchange(corrupt.inputStream().buffered(),key) {} }.exceptionOrNull() is ReadingError)
     }
 
+    @Test fun desktopSync() {
+        val args=InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.containsKey("port"))
+        val scope="peer-"+System.nanoTime()
+        val dbName="$scope.db"
+        fun device()=LanDevice(app,scope,"guest")
+        val peer=device()
+        val id="site-820003"
+        try {
+            kotlinx.coroutines.runBlocking {
+                ShelfDatabase(app,dbName).use { db ->
+                    db.add(Book(id,"Demo",22,cover="galleries/820003/thumb.png"))
+                    fun current()=db.books().single()
+                    suspend fun sync()=device().sync(db.books()) { db.saveAll(it) }
+                    peer.pair("127.0.0.1:"+args.getString("port"),args.getString("code")!!,false)
+                    check(sync()==0 && current().page==4) { "initial pull" }
+                    val book=current().visit(8,101)
+                    db.mark(book.copy(notes=book.notes.copy(favorite=true,later=true)))
+                    check(sync()==0)
+                    db.mark(current().visit(6,102))
+                    kotlinx.coroutines.delay(600)
+                    check(sync()==1 && current().page==10) { "stale write" }
+                    val reread=current().visit(2,103)
+                    db.mark(reread.copy(notes=reread.notes.copy(favorite=false,later=false)))
+                    check(sync()==0 && current().notes.furthest==10)
+                    check(sync()==0 && current().page==2)
+                    check(peer.unpair())
+                    check(device().address==null && runCatching { sync() }.isFailure)
+                }
+            }
+        } finally {
+            if (peer.address!=null) peer.forget()
+            app.deleteDatabase(dbName)
+        }
+    }
+
+    @Test fun appleExchange() {
+        val json=runner.context.assets.open("AppleShelf-v1.json").bufferedReader().use { it.readText() }
+        val books=listOf(Book("site-42","A",10,cover="galleries/314/thumb.png",notes=Notes(favorite=true)),
+            Book("site-43","B",12))
+        val service=ShelfExchange("fixture","android")
+        check(runCatching { ShelfExchange("account-77","android").receive(books,null,json) }.isFailure)
+        val (changed,base)=service.receive(books,null,json)
+        val a=changed.single { it.id=="site-42" }
+        check(a.page==2 && a.notes.furthest==8 && !a.notes.favorite && a.notes.later)
+        val wrong=books.first().copy(cover="galleries/315/thumb.png")
+        val isolated=service.receive(listOf(wrong),null,json).first.single()
+        check(isolated.page==0 && isolated.notes.later && !isolated.notes.favorite)
+        val out=service.capture(changed,base)
+        val rows=JSONObject(out).getJSONArray("records")
+        check((0 until rows.length()).map { rows.getJSONObject(it) }.single {
+            it.getString("work")=="site-43" && it.getString("field")=="reading"
+        }.getJSONObject("extensions").getBoolean("appleFinished"))
+        check(service.receive(changed,out,json).first.isEmpty())
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

@@ -172,6 +172,34 @@ private fun BackupScreen(model: ShelfModel, back: () -> Unit) {
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(),vault::enable)
     val browse = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(),vault::browse)
     ToolScreen("备份与恢复",back) {
+        if (!model.demo) {
+            val lan=model.lan
+            Panel("Windows 局域网同步") {
+                if (lan.address==null) {
+                    var host by remember { mutableStateOf("") }
+                    var pin by remember { mutableStateOf("") }
+                    var trust by remember { mutableStateOf(false) }
+                    Hint("仅在可信局域网使用。电脑开启手机访问后，输入显示的地址和配对码。连接使用明文 HTTP。")
+                    OutlinedTextField(host,{host=it.trim().take(64)},Modifier.fillMaxWidth(),singleLine=true,
+                        label={Text("电脑地址和端口")})
+                    OutlinedTextField(pin,{pin=it.filter(Char::isDigit).take(6)},Modifier.fillMaxWidth(),singleLine=true,
+                        label={Text("配对码")},visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation())
+                    SwitchRow("申请电脑长期信任",trust) { trust=it }
+                    if (!lan.busy && host.isNotBlank() && pin.length==6) ToolRow("配对电脑") {
+                        lan.pair(host,pin,trust)
+                        pin=""
+                    }
+                } else {
+                    Hint(lan.address.orEmpty()+" · 仅同步双方已有站点作品的进度、本地收藏与稍后阅读。首次同步优先保留电脑已有进度。")
+                    SwitchRow("前台自动同步",lan.enabled,lan::auto)
+                    if (!lan.busy) {
+                        ToolRow("立即同步",onClick=lan::sync)
+                        ToolRow("解除配对",destructive=true,onClick=lan::unpair)
+                    }
+                }
+                if (lan.busy || lan.status.isNotBlank()) Hint(if (lan.busy) "正在连接电脑" else lan.status)
+            }
+        }
         Panel("完整备份") {
             SwitchRow("加密阅读记录",code.isNotBlank()) { code = if (it) Backup.newCode() else "" }
         }
