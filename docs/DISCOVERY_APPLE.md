@@ -27,5 +27,19 @@ Core/RecommendationRanker.swift 的 RecommendationBackground、TasteProfile.init
 
 - State/ExploreSession.swift 的 showRecommendation、reactToRecommendation、adjustTail 和 Core/Exploration.swift 的 select、publish、restoreVote。按模式存当前与上一批、种子及轮次，曝光按本地日、访问最多 300。反馈只重排未看尾部，保留已看前缀。重复喜欢撤销，少看与已看移至下一本，屏蔽移除，撤销须仍是同一投票。Features/ExploreLess.swift 负责选择范围。FeedbackEvent.swift 和 State/Feedback.swift 仅负责触觉。
 - ShelfStore.beginPrivateSession 使用临时探索、关闭阅读学习，退出恢复原会话。私密时不留搜索、曝光和投票。原设置、偏好、缓存、导航、文案、标签本地化和手势留 Swift。不要用空收藏替代隐私模式。
-- 已接 page 与 score，每批最多 256 个候选，同序返回分项，失败回退 Swift。下次正常执行 Scripts/apple-core.sh 才启用 NHSHELF_DISCOVERY，旧静态库不引用新符号。建议 Windows 接下来提供批量画像学习、按完整背景与前缀的多样性重排、理由键及贡献、主题与批次决策。开放语言、排除项、学习开关、版本折叠、批量和多样性参数。Unicode 等价、译名和缺失标签规则未对齐前不替代 Apple 搜索筛选。
+- 已接 page 与 score，每批最多 256 个候选，同序返回分项，失败回退 Swift。第二轮已通过 Scripts/apple-core.sh 启用 NHSHELF_DISCOVERY，旧静态库继续使用 Swift。建议 Windows 接下来提供批量画像学习、按完整背景与前缀的多样性重排、理由键及贡献、主题与批次决策。开放语言、排除项、学习开关、版本折叠、批量和多样性参数。Unicode 等价、译名和缺失标签规则未对齐前不替代 Apple 搜索筛选。
 - iOS 下运行 bash Scripts/study.sh parity，使用离线 Mac 动态库。Scripts/DiscoveryParity.swift 固定合成输入，Tests/DiscoveryParity.json 保存迁移前 Swift 的 ID、最终分数乘百万取整及理由。含冷启动、相似、收藏、多样性、正负反馈、指定少看、禁用阅读学习、五维重合和重复 ID。隐私入口完整行为沿用 Tests/PrivacyChecks.swift privateSession，未重跑历史测试。
+
+## 第二轮 · 正式 Apple 调用
+
+- 公共分支仍为 feebf3d，Apple d5f8268。Release 真机及模拟器 ARM64 库均导出 nh_discovery，配套头文件和编译开关已生效。Xcode Debug 模拟器应用内确认链接，未归档。AppleCoreTests/testDiscoveryStaticParity 直接调用正式 RecommendationRanker，逐批断言 Rust 非空且分项有效。原 9 组 51 条 ID、分数乘百万取整、理由与顺序全部一致，未改预期文件。新增使用 charts 分项给本地化榜单理由排序。
+- AppleCoreTests/testDiscoveryPageAndExposure 通过正式 Results.fetch 和 SiteCatalog，隔离 HTTP 输入 [1,2,3]、[2,4,5]。四次有效 page 调用包括两页榜单、跨页去重和探索候选过滤。作品 2 仍排第 2，作品 4 排第 5。前缀 1、曝光 2、排除 4 和重复池得到 [3,5]。已展示集合由 Swift 判定并传入，Rust 只按标记排除和去重，版本识别、语言及本地化匹配不变。
+- 公共 Request 仅 Score、Page。personal、anchors、history、certainty、feedback.points 和 reduced 仍由 Swift 计算。下一步需要批量画像学习（含时间衰减、作者回访、篇幅）、带固定前缀的贪心重排和来源补充决策。原始对照见 Tests/DiscoveryParity.json 的 favorite、diverse、like、skip、less。当前 score 同序返回，不能用分数直接降序替代 rank。请保留点击撤销、已看前缀和语言降权语义。没有新增偏好记录或跨设备传输。
+- [Apple 操作入口和现有截图](APPLE_UX_REFERENCE.md)。
+
+## 连续浏览 · Apple 执行策略
+
+- 最新、热门/榜单、搜索及标签作者列表共用 ResultsView。原先按单元格出现顺序向后排 10 张，反向时旧请求仍占用资源，每张未命中又等待 95 ms。现在用实际可见 ID 判断方向，取约 1.5 屏（6–24 张），列表 240、网格 640。队列起步等待 120 ms，单路低优先级，复用 SharedLoads 与 ImagePipeline。自动翻页开启、无筛选时提前 10–24 项（上限为已载入数的 2/3），稳定 140 ms 后执行。限制预取时保留末项按需翻页。
+- 详情先复用同源已解码封面，继续加载目标尺寸，准备前 6 张相关推荐。探索沿用前方两张卡片，再准备第 3、4 张，剩余 min(5,max(3,批量/2)) 时准备下一批。后台、隐私、蜂窝、昂贵或受限路径不启动联网预热。预热不触发曝光、学习或历史写入。公共分支尚无预取决策接口。
+- iPhone 17 Pro Max 模拟器 BrowseWindowTests 使用隔离 HTTP 和真实视图。testContinuousBrowsing 分开检查请求完成、位图缓存、窗口像素和详情返回偏移。testExploreAhead 在测试窗口注入活跃场景，切换前 1–5 已解码，仅当前卡有访问，返回复用，索引 7 时备好 12 部。未测公网延迟、真机流量及内存压力。
+- 浏览提交 6b1afbc。首屏索引 0–11 已解码第 13 张，至索引 14 已请求第 2 页。反向滚动后窗口回到 3–14，首次观察到取消第 16 张，末次复验取消列表为空，未断言每次均有在途请求被取消。
