@@ -9,6 +9,9 @@ internal class CorePage(val count: Int, utf8: ByteArray, val bytes: ByteArray, t
 
     companion object {
         val available = try { System.loadLibrary("nhcbz_jni"); true } catch (_: UnsatisfiedLinkError) { false }
+        @JvmStatic external fun openArchive(path:ByteArray):Long
+        @JvmStatic external fun closeArchive(handle:Long)
+        @JvmStatic external fun archivePage(handle:Long,index:Int,name:ByteArray):ByteArray?
         @JvmStatic external fun member(path: ByteArray, name: ByteArray, crc: Int, size: Int): ByteArray?
         @JvmStatic external fun metadata(xml: ByteArray): ByteArray?
         @JvmStatic external fun crc(previous: Int, data: ByteArray, length: Int): Int

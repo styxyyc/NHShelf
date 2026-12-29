@@ -75,7 +75,7 @@ internal fun Reader(
             upcoming.values.forEach { it.cancel() }
             model.images.endReading(session)
             model.lan.reader(false)
-            model.viewModelScope.launch { model.images.discardPages(session) }
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { model.images.discardPages(session) }
         }
     }
     var visit by rememberSaveable(book.id, stateSaver = VisitSaver) {

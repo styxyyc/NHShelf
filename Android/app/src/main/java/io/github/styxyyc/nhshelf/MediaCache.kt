@@ -12,6 +12,18 @@ internal class ReaderSession(val bookId:String) {
     companion object { val processPrefix="reader-"+java.util.UUID.randomUUID()+"-" }
     val prefix=processPrefix+java.util.UUID.randomUUID()+"-"
     @Volatile var closed=false
+    private var archive:Long?=null
+
+    @Synchronized fun localPage(file:File,ordinal:Int,name:String):ByteArray? {
+        if (closed) throw CancellationException("Reader closed")
+        val handle=archive ?: CorePage.openArchive(file.absolutePath.encodeToByteArray()).also { archive=it }
+        return if (handle==0L) null else CorePage.archivePage(handle,ordinal,name.encodeToByteArray())
+    }
+
+    @Synchronized fun closeArchive() {
+        archive?.takeIf { it!=0L }?.let(CorePage::closeArchive)
+        archive=null
+    }
 }
 
 /** Encoded images only. The directory belongs to one bookshelf, never to offline downloads. */

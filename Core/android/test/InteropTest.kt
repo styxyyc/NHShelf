@@ -98,6 +98,29 @@ class InteropTest {
         check(service.receive(changed,out,json).first.isEmpty())
     }
 
+    @Test fun reusedReader() = kotlinx.coroutines.runBlocking {
+        val dir=File(app.cacheDir,"read-"+System.nanoTime()).apply { mkdirs() }
+        val library=Library(app,dir,dir)
+        val images=Images(library,Catalog(dir),OfflineStore(File(dir,"offline")))
+        val data=runner.context.assets.open("pages.cbz").use { it.readBytes() }
+        val book=Book("local-"+sha256(data),"Test",3)
+        val file=library.archive(book.id)
+        file.parentFile!!.mkdirs()
+        file.writeBytes(data)
+        val session=images.beginReading(book.id)
+        try {
+            val colors=listOf(android.graphics.Color.RED,android.graphics.Color.rgb(0,128,0),android.graphics.Color.BLUE)
+            for (index in 0..2) {
+                val bitmap=images.get(Volume(book),index,Artwork.Reader)
+                check(bitmap.getPixel(0,0)==colors[index])
+            }
+        } finally {
+            images.endReading(session)
+            images.discardPages(session)
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun files() {
         org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
         check(CorePage.available)

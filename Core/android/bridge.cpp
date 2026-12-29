@@ -107,3 +107,34 @@ Java_io_github_styxyyc_nhshelf_CorePage_crc(JNIEnv *env, jclass, jint previous, 
     env->ReleasePrimitiveArrayCritical(data, bytes, JNI_ABORT);
     return static_cast<jint>(crc);
 }
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_openArchive(JNIEnv *env, jclass, jbyteArray path) {
+    NHBook *book = nullptr;
+    size_t count;
+    nh_raw_open(input(env,path).c_str(), &book, &count);
+    return reinterpret_cast<jlong>(book);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_closeArchive(JNIEnv *, jclass, jlong handle) {
+    nh_close(reinterpret_cast<NHBook*>(handle));
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_io_github_styxyyc_nhshelf_CorePage_archivePage(JNIEnv *env, jclass, jlong handle, jint index, jbyteArray name) {
+    auto book = reinterpret_cast<NHBook*>(handle);
+    auto expected = input(env,name);
+    NHEntry entry;
+    if (!nh_raw_info(book,index,&entry) || entry.name_len != expected.size() ||
+        std::memcmp(entry.name,expected.data(),entry.name_len) || !entry.size || entry.size > 32*1024*1024)
+        return nullptr; // Native ZIP decoder handles legacy filename encodings.
+    auto result = env->NewByteArray(entry.size);
+    if (!result) return nullptr;
+    auto dest = env->GetByteArrayElements(result,nullptr);
+    if (!dest) return nullptr;
+    bool ok = nh_raw_read(book,index,entry.crc,reinterpret_cast<uint8_t*>(dest),entry.size);
+    env->ReleaseByteArrayElements(result,dest,ok ? 0 : JNI_ABORT);
+    if (!ok) env->ThrowNew(env->FindClass("java/io/IOException"),"Invalid CBZ page");
+    return ok ? result : nullptr;
+}

@@ -84,7 +84,7 @@ internal class Library(private val context: Context, private val root: File = co
     private val folder = File(root, "archives")
     val mounts = Mounts(context,File(cache,"mounted"))
     private val resolver = context.contentResolver
-    private val indexes = android.util.LruCache<String, List<String>>(6)
+    private val indexes = android.util.LruCache<String, ComicArchive.Index>(6)
     private val keyFormat = Regex("local-[0-9a-f]{64}")
 
     fun archive(id: String): File {
@@ -110,11 +110,17 @@ internal class Library(private val context: Context, private val root: File = co
         if(id.startsWith("mount-")) mounts.forget(id) else archive(id).delete()
     }
 
-    fun <T> page(id:String, index:Int, decode:(java.io.InputStream)->T):T {
+    fun <T> page(id:String, index:Int, decode:(java.io.InputStream)->T):T = page(id,index,null,decode)
+
+    fun <T> page(id:String,index:Int,session:ReaderSession?,decode:(java.io.InputStream)->T):T {
         if (id.startsWith("demo-")) return samples.read(id,index,decode)
         fun from(file:File):T {
-            val names=indexes.get(id) ?: ComicArchive.scan(file).names.also {indexes.put(id,it)}
-            val entry=names.getOrNull(index) ?: problem("未找到这一页，请刷新文件")
+            val directory=indexes.get(id) ?: ComicArchive.scan(file).also {indexes.put(id,it)}
+            val entry=directory.names.getOrNull(index) ?: problem("未找到这一页，请刷新文件")
+            // Only content-addressed copies can outlive a single file grant.
+            if (session!=null && id.startsWith("local-") && session.bookId==id && CorePage.available) {
+                session.localPage(file,directory.ordinals[index],entry)?.let { return it.inputStream().use(decode) }
+            }
             return ComicArchive.page(file,entry,decode)
         }
         if(id.startsWith("mount-")) return mounts.use(id,block=::from)
@@ -148,7 +154,7 @@ internal class Library(private val context: Context, private val root: File = co
         return mounts.use(id,item.uri,{job.ensureActive()}) {file->
             val index=inspectNow(file,notify) {job.ensureActive()}
             val result=comicBook(id,item.name,file.length(),index,item.uri.toString())
-            indexes.put(id,index.names)
+            indexes.put(id,index)
             result.keepReading(old)
         }
     }
@@ -158,7 +164,7 @@ internal class Library(private val context: Context, private val root: File = co
         val file=archive(book.id)
         if(file.length()!=book.bytes) problem("副本大小有变化")
         val index=inspect(file) {}
-        indexes.put(book.id,index.names)
+        indexes.put(book.id,index)
         val updated=comicBook(book.id,book.title+".cbz",file.length(),index)
         return updated.keepReading(book)
     }
@@ -206,7 +212,7 @@ internal class Library(private val context: Context, private val root: File = co
             val index=inspect(partial,notify)
             val book=comicBook(key,name,partial.length(),index).keepReading(repair)
             if(!partial.renameTo(target)) problem("无法保存本机副本，请检查可用空间")
-            indexes.put(key,index.names)
+            indexes.put(key,index)
             return book
         } finally {partial.delete()}
     }
