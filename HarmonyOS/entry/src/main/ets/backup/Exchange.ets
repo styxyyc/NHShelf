@@ -16,7 +16,10 @@ class Position {
 }
 
 function edition(b:Book):string {
-  return (/^[0-9]{1,64}$/.test(b.mediaId) ? 'media-'+b.mediaId+'-' : '')+'pages-'+b.count
+  const cover = /^\/?galleries\/([^/]+)\/[^/]+$/.exec(b.cover)
+  const media = b.mediaId || cover?.[1]
+  if (media && !/^[0-9]{1,64}$/.test(media)) return ''
+  return (media ? 'media-'+media+'-' : '')+'pages-'+b.count
 }
 
 class Change {
@@ -72,7 +75,7 @@ export function capture(s:Shelf,profile:string):string {
     }
     add('favorite',r.favorite ? true : null)
     add('later',r.laterAt > 0 ? true : null)
-    if (b.count > 0 && r.page <= b.count) {
+    if (b.count > 0 && r.page <= b.count && edition(b)) {
       add('reading',r.page > 0 ? new Position(r.page,b.count,r.furthestPage ?? r.page) : null)
     }
   }
