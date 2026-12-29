@@ -4,7 +4,7 @@ import { Settings, AppOptions, NamedSettings, reader, presets, preferences, stri
 import { Entry, keyFor, fromKey, asBook, recordFor, dateMs, swiftDate } from './Entries'
 import { ExploreData, restoreExplore } from './ExploreData'
 
-function profile(owner:string):string {
+export function profile(owner:string):string {
   if (!validOwner(owner)) throw new Error('无效的书库归属')
   return owner === 'guest' ? owner : 'account-' + owner.substring(5)
 }
@@ -45,6 +45,7 @@ class Library {
 // 白名单构造可移植书库。不序列化整个运行时状态，不导出 Asset、恢复码、授权 URI、挂载句柄和下载会话。
 export class Portable {
   profile:string
+  exchange?:string
   library:Library
   options:AppOptions
   constructor(s:Shelf) {
@@ -55,6 +56,7 @@ export class Portable {
 }
 
 export class Incoming {
+  exchange?:string
   shelf:Shelf = new Shelf()
   digests:Record<string,string> = {}
   skipped:number = 0
@@ -73,6 +75,7 @@ export function parseBackup(text:string,owner:string):Incoming {
     Array.isArray(lib.entries) || !lib.settings || !lib.explore || !backup.options) throw new Error('不支持此书库版本')
   if (backup.profile !== profile(owner)) throw new Error('当前书库与备份不属于同一账号，请切到原账号或访客')
   const result = new Incoming()
+  result.exchange = backup.exchange
   const s = result.shelf
   s.owner = owner
   s.settings = preferences(backup.options)

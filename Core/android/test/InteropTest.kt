@@ -1,0 +1,94 @@
+package io.github.styxyyc.nhshelf
+
+import android.graphics.BitmapFactory
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONObject
+import org.junit.Test
+import java.io.File
+import java.net.Socket
+
+class InteropTest {
+    private val runner = InstrumentationRegistry.getInstrumentation()
+    private val app = runner.targetContext
+
+    @Test fun filtersAndCrc() {
+        val book=Book("local-example","Ａ-B",3,info=Info(language="ja-JP"))
+        check(book.matches("ab") && Narrow(language="日文").accepts(book,null))
+        check(!Narrow(language="英文").accepts(book,null))
+        check(CorePage.cover(3,2)==1)
+        val crc=CorePage.crc(0,"1234".toByteArray(),4)
+        check(CorePage.crc(crc,"56789".toByteArray(),5)==0xcbf43926.toInt())
+    }
+
+    @Test fun files() {
+        org.junit.Assume.assumeTrue(File(app.cacheDir,"pc.json").exists())
+        check(CorePage.available)
+        val file=File(app.cacheDir,"interop.cbz")
+        runner.context.assets.open("catalog.cbz").use { input -> file.outputStream().use { input.copyTo(it) } }
+        val index=ComicArchive.scan(file, { ImageDecoder.bounds(it) })
+        check(comicMetadata(index.info)["Title"]=="海 & 风")
+        for (name in index.names) ComicArchive.page(file,name) { check(BitmapFactory.decodeStream(it)!=null) }
+        check(CorePage.matches("ja-JP","日文",true) && CorePage.matches("Ａ-Ｂ","ab"))
+        file.delete()
+
+        val exchange=ShelfExchange("account-77","android")
+        val dbName="interop-"+System.nanoTime()+".db"
+        try {
+            ShelfDatabase(app,dbName).use { db ->
+                db.add(Book("site-42","Sample",10))
+                db.add(Book("site-43","Second",10))
+                val packet=File(app.cacheDir,"pc.json").readText()
+                val (updates,base)=exchange.receive(db.books(),null,packet)
+                db.saveAll(updates)
+                val book=db.books().single { it.id=="site-42" }
+                check(book.page==8 && book.notes.favorite)
+                db.mark(book.copy(notes=book.notes.copy(favorite=false)).visit(2,100))
+                val other=db.books().single { it.id=="site-43" }
+                db.mark(other.copy(notes=other.notes.copy(favorite=true)))
+                val books=db.books()
+                val out=exchange.capture(books,base)
+                File(app.cacheDir,"phone.zip").outputStream().use {
+                    Backup.export(it,books,"",exchange=out) { error("No private files") }
+                }
+                val offline=File(app.cacheDir,"offline.json").readText()
+                val (changes,merged)=exchange.receive(books,out,offline)
+                db.saveAll(changes)
+                val result=db.books().single { it.id=="site-42" }
+                check(result.page==9 && result.notes.furthest==9 && !result.notes.favorite)
+                check(exchange.receive(db.books(),merged,offline).first.isEmpty())
+            }
+        } finally { app.deleteDatabase(dbName) }
+    }
+
+    @Test fun paired() {
+        val args=InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.containsKey("port"))
+        val port=args.getString("port")!!.toInt()
+        var cookie=""
+        fun post(path:String,json:String):JSONObject {
+            val bytes=json.toByteArray()
+            Socket("127.0.0.1",port).use { socket ->
+                socket.soTimeout=10000
+                val headers="POST /api/$path HTTP/1.1\r\nHost: 127.0.0.1:$port\r\nOrigin: http://127.0.0.1:$port\r\n"+
+                    "X-NHShelf: mobile\r\nContent-Type: application/json\r\nCookie: $cookie\r\nConnection: close\r\nContent-Length: ${bytes.size}\r\n\r\n"
+                socket.getOutputStream().write(headers.toByteArray()+bytes)
+                val reply=socket.getInputStream().bufferedReader().readText()
+                check(reply.startsWith("HTTP/1.1 200")) { reply.substringBefore('\n') }
+                val head=reply.substringBefore("\r\n\r\n")
+                head.lines().firstOrNull { it.startsWith("Set-Cookie:",true) }?.let {
+                    cookie=it.substringAfter(':').substringBefore(';').trim()
+                }
+                val body=reply.substringAfter("\r\n\r\n")
+                val data=if(head.contains("chunked",true)) body.substringAfter("\r\n").substringBefore("\r\n") else body
+                return if (data.startsWith("{")) JSONObject(data) else JSONObject()
+            }
+        }
+        post("pair",JSONObject().put("code",args.getString("code")).toString())
+        fun action(op:String,page:Int=0,base:Int=0)=post("action",JSONObject().put("op",op)
+            .put("id",820003).put("page",page).put("basePage",base).toString())
+        post("action","""{"op":"read","id":820003}""")
+        check(action("progress",8).getInt("page")==8)
+        check(action("progress",5,4).getBoolean("conflict"))
+        check(action("progress",2,8).getInt("furthest")==8)
+    }
+}

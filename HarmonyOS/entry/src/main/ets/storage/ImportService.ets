@@ -46,6 +46,7 @@ function sendProgress(done: number, total: number): void {
 
 export async function prepare(job: ImportJob, dir: string): Promise<Book> {
   const book = jobBook(job)
+  const core = await import('../core/NativeShelf')
   const input = new FileSource(job.source)
   try {
     const zip = new ComicZip(input)
@@ -56,7 +57,7 @@ export async function prepare(job: ImportJob, dir: string): Promise<Book> {
     book.count = zip.pages.length
     book.downloaded = job.site !== undefined
     book.added = Date.now()
-    if (!job.site) zip.metadata(input, book)
+    if (!job.site) zip.metadata(input, book, core.metadata)
   } finally {
     input.close()
   }
@@ -74,7 +75,7 @@ export async function prepare(job: ImportJob, dir: string): Promise<Book> {
       const meta = zip.pages[i]
       let page = new Page('', pages[0]?.width ?? 0, pages[0]?.height ?? 0)
       if (i === 0 || job.inspectAll) {
-        const data = zip.extract(file, meta)
+        const data = zip.extract(file, meta, core.unpack)
         try {
           page = await inspectImage(data.buffer as ArrayBuffer, i === 0 ? dir + '/cover.jpg' : '')
         } catch (_) {

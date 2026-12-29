@@ -17,7 +17,7 @@ try {
     $env:JAVA_HOME=$Jdk
     New-Item -ItemType Directory -Force "$out/lib/x86_64" | Out-Null
     Copy-Item "$core/target/jniLibs/x86_64/libnhcbz_jni.so" "$out/lib/x86_64/"
-    & "$Jdk/bin/java" -cp "$GradleLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -classpath "$std;$jar" "$core/android/CorePage.kt" "$PSScriptRoot/CoreProbeActivity.kt" -d "$out/probe.jar"
+    & "$Jdk/bin/java" -cp "$GradleLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -classpath "$std;$jar" "$core/android/main/CorePage.kt" "$PSScriptRoot/CoreProbeActivity.kt" -d "$out/probe.jar"
     & "$tools/d8.bat" --min-api 34 --lib $jar --output $out "$out/probe.jar" $std
     & "$tools/aapt2.exe" link -I $jar --manifest "$PSScriptRoot/AndroidManifest.xml" -A "$core/samples" -o "$out/base.apk"
     Push-Location $out

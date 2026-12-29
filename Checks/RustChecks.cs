@@ -11,7 +11,7 @@ namespace NativeChecks;
 
 internal static partial class Program
 {
-    static async Task RustLanChecks()
+    static async Task RustLanChecks(bool peer=false)
     {
         Check(RustCore.Available,"LAN progress uses Rust");
         var root=Fresh();
@@ -23,6 +23,15 @@ internal static partial class Program
             await shell.Ready;
             await shell.SwitchMobile(LanInterface.Available().Single(n=>n.Address.Equals(IPAddress.Loopback)),0);
             var host=shell.Mobile ?? throw new Exception("loopback host failed");
+            if (peer) {
+                var handshake=Environment.GetEnvironmentVariable("NHSHELF_PEER_FILE")!;
+                await File.WriteAllTextAsync(handshake,JsonSerializer.Serialize(new { port=host.Port, code=host.Pairing.Current.Scan }));
+                try {
+                    for(int i=0;i<600 && desk.Find(820003)?.Page!=2;i++) await Task.Delay(200);
+                    Check(desk.Find(820003)?.Page==2,"Android paired reread");
+                } finally { File.Delete(handshake); }
+                return;
+            }
             using var client=new HttpClient(new HttpClientHandler {UseProxy=false}){BaseAddress=new Uri(host.Url)};
             client.DefaultRequestHeaders.Add("X-NHShelf","mobile");
             client.DefaultRequestHeaders.Add("Origin",host.Url.TrimEnd('/'));

@@ -21,6 +21,10 @@ try {
     if ($QaDirectory) {
         $env:NHSHELF_QA = (Resolve-Path -LiteralPath $QaDirectory).Path
     }
+    if ($env:ANDROID_NDK_HOME) {
+        & ../Core/BuildMobile.ps1 -AndroidNdk $env:ANDROID_NDK_HOME
+        & ../Core/BuildMobile.ps1 -AndroidNdk $env:ANDROID_NDK_HOME -AndroidAbi x86_64
+    }
     $tasks = @('--no-daemon', '--console=plain')
     if ($Offline) { $tasks += '--offline' }
     if ($Clean) { $tasks += 'clean' }

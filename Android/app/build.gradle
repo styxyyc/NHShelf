@@ -60,10 +60,15 @@ dependencies {
     testImplementation 'org.json:json:20240303'
 }
 
+android.sourceSets.main {
+    java.srcDir '../../Core/android/main'
+    jniLibs.srcDir '../../Core/target/jniLibs'
+}
+
 if (providers.gradleProperty('coreProbe').isPresent()) {
     android.sourceSets.androidTest {
-        java.srcDir '../../Core/android'
+        java.srcDir '../../Core/android/test'
         assets.srcDir '../../Core/samples'
-        jniLibs.srcDir '../../Core/target/jniLibs'
+
     }
 }

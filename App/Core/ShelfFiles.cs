@@ -1,10 +1,14 @@
+#nullable disable
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-partial class Probe
+namespace NativeShelf.Core;
+
+internal static class ShelfFiles
 {
+    const string Dll = "nhshelf_core";
     [DllImport(Dll)] static extern nint nh_exchange(byte[] local, nuint n, byte[] incoming, nuint m,
         [MarshalAs(UnmanagedType.I1)] bool delta);
     [DllImport(Dll)] static extern void nh_text_free(nint text);
@@ -120,9 +124,22 @@ partial class Probe
         return snapshot;
     }
 
-    static int Exchange(string[] args)
+    internal static int Exchange(string[] args)
     {
-        static JsonNode Read(string path) => JsonNode.Parse(File.ReadAllBytes(path));
+        static JsonNode Read(string path)
+        {
+            using var input = File.OpenRead(path);
+            if (input.ReadByte() == 'P') {
+                using var zip = new System.IO.Compression.ZipArchive(input);
+                var entry = zip.GetEntry("shelf.dat") ?? throw new InvalidDataException();
+                if (entry.Length > 12 * 1024 * 1024) throw new InvalidDataException("Android manifest too large");
+                using var manifest = entry.Open();
+                if (manifest.ReadByte() != 0) throw new InvalidDataException("Encrypted Android backup");
+                return JsonNode.Parse(manifest)["exchange"] ?? throw new InvalidDataException("Missing exchange");
+            }
+            input.Position = 0;
+            return JsonNode.Parse(input);
+        }
         JsonNode output = args switch {
             ["--export-shelf",var profile,var device,var source,var previous,_] =>
                 Capture(Read(source),profile,device,previous=="-" ? Empty(profile) : Read(previous)),

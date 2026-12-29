@@ -6,6 +6,9 @@ param(
   [switch]$Clean
 )
 . "$PSScriptRoot/Environment.ps1" -ToolRoot $ToolRoot
+if ($Native -or -not (Test-Path -LiteralPath 'entry/libs/arm64-v8a/libnhcbz_ohos.so')) {
+  & "$ProjectRoot/../Core/BuildMobile.ps1" -OhosNative "$env:DEVECO_SDK_HOME/default/openharmony/native"
+}
 if ($Native -or -not (Test-Path -LiteralPath 'entry/libs/arm64-v8a/libnhshelf.so')) {
   & "$PSScriptRoot/BuildNative.ps1" -ToolRoot $ToolRoot
 }

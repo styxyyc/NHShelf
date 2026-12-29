@@ -204,3 +204,41 @@ pub unsafe extern "C" fn nh_read_member(
         2
     }
 }
+
+// ArkTS supplies the exact range from its persisted ZIP index (including mounted files).
+#[no_mangle]
+pub unsafe extern "C" fn nh_unpack(
+    src: *const u8,
+    n: usize,
+    deflate: bool,
+    dest: *mut u8,
+    len: usize,
+    crc: u32,
+) -> bool {
+    if n == 0 || !(1..=50331648).contains(&len) {
+        return false;
+    }
+    let input = std::slice::from_raw_parts(src, n);
+    let out = std::slice::from_raw_parts_mut(dest, len);
+    if deflate {
+        let mut reader = flate2::read::DeflateDecoder::new(input);
+        if reader.read_exact(out).is_err() || !matches!(reader.read(&mut [0]), Ok(0)) {
+            return false;
+        }
+    } else if n == len {
+        out.copy_from_slice(input)
+    } else {
+        return false;
+    }
+    crc32fast::hash(out) == crc
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nh_crc32(previous: u32, data: *const u8, len: usize) -> u32 {
+    if len == 0 {
+        return previous;
+    }
+    let mut crc = crc32fast::Hasher::new_with_initial(previous);
+    crc.update(std::slice::from_raw_parts(data, len));
+    crc.finalize()
+}

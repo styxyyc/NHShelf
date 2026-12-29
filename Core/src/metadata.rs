@@ -2,7 +2,7 @@ use super::*;
 use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
 
-const FIELDS: [&str; 10] = [
+const FIELDS: [&str; 13] = [
     "Title",
     "Series",
     "Number",
@@ -13,6 +13,9 @@ const FIELDS: [&str; 10] = [
     "Genre",
     "PageCount",
     "Web",
+    "Group",
+    "Publisher",
+    "Characters",
 ];
 
 #[derive(Default)]
@@ -149,9 +152,39 @@ pub unsafe extern "C" fn nh_matches(
 
 #[no_mangle]
 pub extern "C" fn nh_cover(book: &Book, saved_page: usize) -> usize {
-    if (1..=book.pages.len()).contains(&saved_page) {
+    nh_cover_index(book.pages.len(), saved_page)
+}
+
+#[no_mangle]
+pub extern "C" fn nh_cover_index(count: usize, saved_page: usize) -> usize {
+    if (1..=count).contains(&saved_page) {
         saved_page - 1
     } else {
         0
     }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nh_search(
+    fields: *const c_char,
+    query: *const c_char,
+    language: bool,
+) -> bool {
+    let (Ok(fields), Ok(query)) = (
+        CStr::from_ptr(fields).to_str(),
+        CStr::from_ptr(query).to_str(),
+    ) else {
+        return false;
+    };
+    if language {
+        let code = |s: &str| match s.to_ascii_lowercase().split(['-', '_']).next() {
+            Some("zh" | "chinese" | "中文") => 1,
+            Some("ja" | "japanese" | "日文") => 2,
+            Some("en" | "english" | "英文") => 3,
+            _ => 0,
+        };
+        return code(query) != 0 && code(query) == code(fields);
+    }
+    let q = normalized(query);
+    !q.is_empty() && fields.lines().any(|s| normalized(s).contains(&q))
 }

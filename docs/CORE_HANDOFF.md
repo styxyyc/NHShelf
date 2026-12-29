@@ -1,4 +1,18 @@
-# CBZ 交接
+# 统一内核交接
+
+## 第二轮正式接入，基线 460a8f8
+
+Mac 请按当前开发分支配套使用 Core/nhshelf.h 和静态库。旧签名保留，新增 nh_cover_index、nh_search、nh_unpack、nh_crc32。搜索字段以换行分隔，语言模式支持中日英别名。CRC 初值 0，后续传上次返回值。nh_unpack 读取存储或 raw deflate 数据，输出由调用方分配。ComicInfo 追加 Group、Publisher、Characters。Apple 工程未改，请在 Mac 核验 Swift 读页、释放、交换和模拟器构建。
+
+- Windows 正式 NHShelf.exe 支持下文四个文件命令，进入 UI 前执行。需搭配构建时绑定的 DLL。成功返回 0，输入或输出失败返回 1，未加载绑定库返回 2。仅操作指定快照与新输出，不连接正式数据库。
+- Android 设置 ANDROID_NDK_HOME 后 build.ps1 会构建两种 ABI。仅增量构建时先按下文 BuildMobile.ps1 生成 arm64-v8a，再加 -AndroidAbi x86_64 生成模拟器库。Gradle main 使用 Core/target/jniLibs，-PcoreProbe 仅追加仪器样本和测试。无库时保留原生路径。
+- Windows 导出使用 guest 或 account-数字，device 取独立标识。Android 恢复码留空，选择 JSON，在预览中确认覆盖。仅更新相同站点作品，阅读还须版本匹配。Android 完整备份中的交换包与原记录一起加密。Windows 可直接读取未加密备份 ZIP 内的 shelf.dat，不能读取加密备份。完整 ZIP 可能含私有漫画，请勿上传。先 merge 再 apply，保留合并包供下次导出。收藏指本地收藏，不调用站点账号写接口。
+- 合成测试用 account-77，快照包含 42、43 两本各 10 页、无封面，收藏 42，进度 8。用 desktop 导出 pc.json，再以前者为基线将第 8 页改为 9 导出 offline.json。放到隔离模拟器应用 cache 下，InteropTest#files 生成 phone.zip 并独立建删 SQLite。Windows 应用 phone.zip 得到第 2 页、最远 8，合并 offline.json 后得到 9/9。InteropTest#paired 通过 adb reverse 连接 Checks --interop-peer 的临时回环服务，端口和一次性配对码由 NHSHELF_PEER_FILE 指向的专用临时文件提供。该路径验证通信，不代表 Android 已有常驻 LAN 同步。
+- HarmonyOS 用 BuildMobile.ps1 -OhosNative 或 tools/Build.ps1 将库放入 entry/libs/arm64-v8a。正式备份在原加密边界内带 v1 快照，仅投影站点作品。未导出的标记不代表删除，原生恢复合并规则继续生效。当前未实现直接导入 Windows 裸 JSON。主机仅替换 N-API 注册入口，已核对存储、压缩、坏 CRC、元数据、筛选及上述合并包。
+
+以下保留早期分阶段验证记录，当前状态以本节与 CORE_STATUS.md 为准。
+
+## 早期 CBZ 交接
 
 基线 main 572110a0832ac778c65c18aa1af25a822ed9c19b。首版 ABI 提交为 31f9ed80fad941e387d702c3ade9470756ae4123。从该提交创建 core-ios，已有分支则合入该提交。仅接独立检查入口。
 
@@ -31,7 +45,7 @@ Windows PowerShell 7 在仓库根运行，两个 SDK 参数可单独指定。使
 
 ### Android
 
-Core/android/CorePage.kt 通过 libnhcbz_jni.so 返回页数、UTF-8 页名和 ByteArray。Gradle 仅在指定属性时加入 androidTest。接入 API 34+ ARM64 设备后在 Android 目录执行单个仪器测试。
+Core/android/main/CorePage.kt 通过 libnhcbz_jni.so 返回页数、UTF-8 页名和 ByteArray。Gradle 仅在指定属性时加入 androidTest。接入 API 34+ ARM64 设备后在 Android 目录执行单个仪器测试。
 
     ./gradlew.bat -PcoreProbe "-Pandroid.testInstrumentationRunnerArguments.class=io.github.styxyyc.nhshelf.CorePageTest" :app:connectedDebugAndroidTest
 

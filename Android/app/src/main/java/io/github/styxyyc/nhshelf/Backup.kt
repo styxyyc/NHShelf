@@ -17,10 +17,10 @@ import javax.crypto.spec.SecretKeySpec
 internal fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 internal fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).hex()
 internal val Book.hasCopy get() = fileBook && !mounted
-internal data class RestorePlan(val books: List<Book>, val files: Map<String,File>, val folder: File,
-                                val preferences: String = "{}") : Closeable {
+internal data class RestorePlan(val books: List<Book>, val files: Map<String,File>, val folder: File?,
+                                val preferences: String = "{}", val exchange:String? = null) : Closeable {
     override fun close() {
-        if (folder.name.startsWith("restore-")) folder.deleteRecursively()
+        if (folder!=null && folder.name.startsWith("restore-")) folder.deleteRecursively()
     }
 }
 
@@ -41,9 +41,10 @@ internal object Backup {
         }
     }
 
-    fun manifest(books: List<Book>, code: String, preferences: String = "{}"): ByteArray {
+    fun manifest(books: List<Book>, code: String, preferences: String = "{}", exchange:String? = null): ByteArray {
         if (books.size > MAX) problem("书库过大，请分批备份")
         val body = JSONObject().put("version", 1).put("settings", preferences)
+            .put("exchange",exchange?.let { JSONObject(it) })
             .put("books", JSONArray().also { a -> books.forEach { a.put(Records.encode(it)) } })
             .toString().toByteArray()
         if (body.size > MAX_MANIFEST - 32) problem("记录容量超出上限")
@@ -71,11 +72,11 @@ internal object Backup {
     }
 
     fun export(output: OutputStream, books: List<Book>, code: String, preferences: String = "{}",
-               check: () -> Unit = {}, source: (String) -> File) {
+               check: () -> Unit = {}, exchange:String? = null, source: (String) -> File) {
         ZipOutputStream(output.buffered()).use { zip ->
             zip.setLevel(1)
             zip.putNextEntry(ZipEntry("shelf.dat"))
-            zip.write(manifest(books,code,preferences))
+            zip.write(manifest(books,code,preferences,exchange))
             zip.closeEntry()
             zip.setLevel(0)
             books.filter { it.hasCopy }.forEach { book ->

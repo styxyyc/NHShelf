@@ -37,14 +37,25 @@ internal class Vault(private val model: ShelfModel) {
         prefs.edit().putString("lastCopy",text).apply()
     }
 
+    private val exchange by lazy {
+        val device = prefs.getString("exchangeDevice",null) ?: java.util.UUID.randomUUID().toString().also {
+            prefs.edit().putString("exchangeDevice",it).apply()
+        }
+        ShelfExchange(model.profile?.let { "account-${it.id}" } ?: "guest",device)
+    }
+    private val prior get() = prefs.getString("exchangeBase",null)
+
     fun export(uri: Uri?) {
         val code = transferCode
         transferCode = ""
         if (uri == null) return
         model.operation("正在导出备份", {
             val job = currentCoroutineContext()
+            val books = db.books()
+            val packet = if (CorePage.available) exchange.capture(books,prior) else null
             val out = app.contentResolver.openOutputStream(uri,"w") ?: problem("无法创建备份")
-            out.use { Backup.export(it,db.books(),code,options(), { job.ensureActive() },library::archive) }
+            out.use { Backup.export(it,books,code,options(), { job.ensureActive() },packet,library::archive) }
+            if (packet!=null) prefs.edit().putString("exchangeBase",packet).apply()
         }) { model.notify("备份已导出") }
     }
 
@@ -56,7 +67,17 @@ internal class Vault(private val model: ShelfModel) {
         model.operation("正在验证备份", {
             val job = currentCoroutineContext()
             val input = app.contentResolver.openInputStream(uri) ?: problem("无法打开备份")
-            input.use { Backup.stage(it,app.cacheDir,code, { stream -> ImageDecoder.bounds(stream) }, { job.ensureActive() }) }
+            input.buffered().use {
+                it.mark(1)
+                val packet = it.read() == '{'.code
+                it.reset()
+                if (packet && CorePage.available && code.isBlank()) {
+                    val bytes = java.io.ByteArrayOutputStream()
+                    copyBounded(it,bytes,12L*ComicArchive.MIB) { job.ensureActive() }
+                    val (changes,base) = exchange.receive(db.books(),prior,bytes.toString("UTF-8"))
+                    RestorePlan(changes,emptyMap(),null,exchange=base)
+                } else Backup.stage(it,app.cacheDir,code, { stream -> ImageDecoder.bounds(stream) }, { job.ensureActive() })
+            }
         }) { plan = it }
     }
 
@@ -107,11 +128,12 @@ internal class Vault(private val model: ShelfModel) {
                     }
                     job.ensureActive()
                     db.saveAll(accepted.asReversed())
+                    source.exchange?.let { prefs.edit().putString("exchangeBase",it).apply() }
                 } catch (e: Throwable) {
                     placed.forEach { it.delete() }
                     throw e
                 }
-                if (replace || original.isEmpty()) {
+                if (source.exchange==null && (replace || original.isEmpty())) {
                     val saved = runCatching { JSONObject(source.preferences) }.getOrNull()
                     if (saved != null) {
                         val editor = prefs.edit()

@@ -266,7 +266,9 @@ internal partial class Shelf : ILibrary
             Area.Downloads => db.History.Select(h => h.Id).Where(files.ContainsKey).Union(files.Keys.OrderDescending()),
             _ => throw new UserError("未知的书架目录。")
         };
-        var books = ids.Distinct().Select(db.Item).Where(m => route.Query.Length == 0 || m.Match(route.Query)).ToArray();
+        var books = ids.Distinct().Select(db.Item).Where(m => route.Query.Length == 0 || m.Match(route.Query) ||
+            (Core.RustCore.Available && Core.RustCore.nh_search(string.Join("\n", m.Title, m.JP,
+                string.Join("\n", m.Tags.Values.SelectMany(x => x))), route.Query, false))).ToArray();
         return new(books.Skip((int)Math.Min(int.MaxValue, (route.Page - 1L) * 48)).Take(48).Select(ToCard).ToArray(),
             (books.Length + 47) / 48, books.Length);
     }

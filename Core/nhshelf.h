@@ -34,6 +34,11 @@ char *nh_exchange(const uint8_t *local, size_t n, const uint8_t *incoming, size_
 uint32_t nh_progress(uint32_t current, uint32_t furthest, uint32_t base, uint32_t page, uint32_t total);
 // Cached member read. Caller owns dest[len]. 0 OK, 1 unsupported archive/name, 2 failed/cancelled.
 int32_t nh_read_member(const char *path, const char *name, uint32_t crc, uint8_t *dest, size_t len, int32_t (*cancelled)(void));
+size_t nh_cover_index(size_t count, size_t saved_page);
+bool nh_search(const char *fields, const char *query, bool language);
+// Start at zero, pass the returned CRC into the next chunk.
+uint32_t nh_crc32(uint32_t previous, const uint8_t *data, size_t len);
+bool nh_unpack(const uint8_t *src, size_t n, bool deflate, uint8_t *dest, size_t len, uint32_t crc);
 void nh_close(NHBook *book);
 #ifdef __cplusplus
 }
