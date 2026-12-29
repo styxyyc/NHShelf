@@ -1,3 +1,4 @@
+mod desktop;
 mod ranking;
 mod topics;
 use crate::catalog::owned;
@@ -24,7 +25,7 @@ struct Candidate {
     language: f64,
     reduced: f64,
 }
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Signal {
     terms: Traits,
     points: f64,
@@ -44,7 +45,7 @@ struct Batch {
     weights: Option<[f64; 8]>,
     neutral: f64,
 }
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 struct Score {
     score: f64,
     direct: [f64; 5],
@@ -330,12 +331,14 @@ enum Request {
     Topics(topics::Topics),
     Score(Batch),
     Rank(ranking::Ranking),
+    Profile(ranking::Ranking),
     Page(Page),
     Prefetch(Window),
 }
 fn calculate(bytes: &[u8]) -> Option<String> {
     match serde_json::from_slice(bytes).ok()? {
         Request::Topics(t) => serde_json::to_string(&t.select()?).ok(),
+        Request::Profile(r) => r.profile(),
         Request::Rank(r) => serde_json::to_string(&r.rank()?).ok(),
         Request::Score(mut batch) => serde_json::to_string(&batch.scores()?).ok(),
         Request::Prefetch(w) => Some(plan(w)?.to_string()),

@@ -98,6 +98,15 @@ sealed class DiscoverySources{
   var represented=new HashSet<int>();
   string sort=round%2==0?"popular":"date";
   Source Link((string type,int id) t)=>new($"galleries/tagged?tag_id={t.id}&sort={sort}&page=1&per_page=32","匹配"+DiscoveryRanker.Names[Array.IndexOf(DiscoveryRanker.Types,t.type)],1,32);
+  if(RustCore.Available){
+   var selected=RustCore.Discovery<int[]>(new {
+    op="topics",mode=(int)mode,day=date.DayNumber,round,
+    rotation=new {variety=prefs.Variety>0,boost=boost.Select(x=>new object[]{x.Key,x.Value}),
+     labels=labels.Select(t=>new {id=t.Key.id,kind=Array.IndexOf(DiscoveryRanker.Types,t.Key.type),owners=t.Value})}
+   });
+   foreach(int id in selected)yield return Link((db.Labels[id].Type,id));
+   yield break;
+  }
   // A new explicit like can otherwise be lost among thousands of earlier
   // saves before ranking even begins. Spend at most one existing topic slot
   // on it. A second slot still reflects the broader collection.

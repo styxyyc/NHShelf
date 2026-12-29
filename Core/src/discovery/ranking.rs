@@ -1,5 +1,5 @@
 use super::*;
-type Counts = [Map; 5];
+pub(super) type Counts = [Map; 5];
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Evidence {
@@ -29,6 +29,7 @@ pub(super) struct Ranking {
     local: bool,
     private: bool,
     frequency: Map,
+    desktop: Option<desktop::Desktop>,
 }
 #[derive(Default)]
 struct Taste {
@@ -54,10 +55,10 @@ fn band(n: usize) -> usize {
 fn add(map: &mut Map, key: &str, n: f64) {
     *map.entry(key.to_owned()).or_default() += n;
 }
-fn value(map: &Map, key: &str) -> f64 {
+pub(super) fn value(map: &Map, key: &str) -> f64 {
     map.get(key).copied().unwrap_or_default()
 }
-fn top(map: &Map, terms: &BTreeSet<String>) -> f64 {
+pub(super) fn top(map: &Map, terms: &BTreeSet<String>) -> f64 {
     terms.iter().map(|t| value(map, t)).fold(0., f64::max)
 }
 impl Taste {
@@ -80,7 +81,7 @@ impl Taste {
             }
         }
     }
-    fn from(r: &mut Ranking) -> Self {
+    fn from(r: &mut Ranking, desktop: bool) -> Self {
         let mut p = Self::default();
         let b = &mut r.batch;
         let mut seen = HashSet::new();
@@ -111,7 +112,11 @@ impl Taste {
             }
             p.creators.extend(names.iter().cloned());
             let w = (1. + 0.5 * (-(i as f64) / 45.).exp())
-                * if changed || names.is_empty() { 1. } else { 0.6 };
+                * if desktop || changed || names.is_empty() {
+                    1.
+                } else {
+                    0.6
+                };
             p.learn(&f.terms, w, w * (-(i as f64) / 17.).exp());
             if b.anchors.len() < 24 && top(&quota, names) < 8. {
                 b.anchors.push(f.terms.clone());
@@ -131,7 +136,7 @@ impl Taste {
         if !r.private {
             for e in r.reading.iter().take(40) {
                 let w = if let Some(x) = e.coverage {
-                    if x < 0.25 || e.pages < 2 {
+                    if x < 0.25 || (!desktop && e.pages < 2) {
                         continue;
                     }
                     x.min(1.)
@@ -140,7 +145,11 @@ impl Taste {
                 };
                 let w = w
                     * 0.5f64.powf(e.days.max(0.) / 14.)
-                    * if seen.contains(&e.id) { 0.4 } else { 1. };
+                    * if !desktop && seen.contains(&e.id) {
+                        0.4
+                    } else {
+                        1.
+                    };
                 p.learn(&e.terms, 0.65 * w, 0.45 * w);
                 if w > 0.1 {
                     b.feedback.push(Signal {
@@ -161,7 +170,11 @@ impl Taste {
                     continue;
                 }
                 if w > 0. {
-                    let boost = if seen.contains(&e.id) { 1.5 } else { 3. };
+                    let boost = if !desktop && seen.contains(&e.id) {
+                        1.5
+                    } else {
+                        3.
+                    };
                     p.learn(&e.terms, w * boost, w * boost);
                 }
                 b.feedback.push(Signal {
@@ -175,6 +188,9 @@ impl Taste {
             for v in m.values_mut() {
                 *v = v.ln_1p() / max;
             }
+        }
+        if desktop {
+            return p;
         }
         for (t, n) in &p.support {
             let freq = r.frequency.get(t).copied().unwrap_or(0.01).max(0.002);
@@ -216,12 +232,16 @@ impl Taste {
 }
 #[derive(Serialize)]
 pub(super) struct Pick {
-    index: usize,
-    value: f64,
-    novelty: f64,
-    labels: [Option<String>; 5],
+    pub(super) index: usize,
+    pub(super) value: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) revisit: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) fresh: Option<bool>,
+    pub(super) novelty: f64,
+    pub(super) labels: [Option<String>; 5],
     #[serde(flatten)]
-    evidence: Score,
+    pub(super) evidence: Score,
 }
 fn noise(day: i64, mode: usize, round: i64, seed: &str, id: &str) -> f64 {
     let name = ["daily", "favorites", "similar"][mode];
@@ -233,8 +253,18 @@ fn noise(day: i64, mode: usize, round: i64, seed: &str, id: &str) -> f64 {
     ((h ^ (h >> 27)) % 10007) as f64 / 10007. - 0.5
 }
 impl Ranking {
+    pub(super) fn profile(mut self) -> Option<String> {
+        let p = Taste::from(&mut self, true);
+        serde_json::to_string(
+            &serde_json::json!({"weights":p.weights,"feedback":self.batch.feedback}),
+        )
+        .ok()
+    }
     pub(super) fn rank(mut self) -> Option<Vec<Pick>> {
         let d = self.variety.unwrap_or(20.).clamp(0., 50.) / 100.;
+        if let Some(desktop) = &self.desktop {
+            return self.rerank(desktop.prepare(&self.batch)?, Taste::default(), d);
+        }
         let b = &mut self.batch;
         if self.frequency.is_empty() {
             let mut authors = Map::new();
@@ -256,17 +286,11 @@ impl Ranking {
             }
         }
         b.background();
-        let p = Taste::from(&mut self);
+        let p = Taste::from(&mut self, false);
         let b = &mut self.batch;
         let mode = b.mode;
         let c = b.certainty;
-        let pressure = if mode == 1 { c } else { 0. };
-        let strength = (0.64 + 1.8 * d)
-            * match mode {
-                2 => 0.26,
-                1 => 0.18 + 0.94 * c,
-                _ => 1.,
-            };
+
         for row in &mut b.rows {
             p.fit(row);
         }
@@ -310,6 +334,8 @@ impl Ranking {
             rows.push(Pick {
                 index: i,
                 value: 0.,
+                revisit: None,
+                fresh: None,
                 novelty,
                 labels,
                 evidence,
@@ -319,6 +345,19 @@ impl Ranking {
             rows.sort_by(|a, z| z.evidence.score.total_cmp(&a.evidence.score));
             rows.truncate(420);
         }
+        self.rerank(rows, p, d)
+    }
+    fn rerank(&self, rows: Vec<Pick>, p: Taste, d: f64) -> Option<Vec<Pick>> {
+        let b = &self.batch;
+        let mode = b.mode;
+        let c = b.certainty;
+        let pressure = if mode == 1 { c } else { 0. };
+        let strength = (0.64 + 1.8 * d)
+            * match mode {
+                2 => 0.26,
+                1 => 0.18 + 0.94 * c,
+                _ => 1.,
+            };
         let jitter: Vec<_> = b
             .rows
             .iter()
@@ -345,18 +384,40 @@ impl Ranking {
         for v in &self.prefix {
             track(v, &mut counts, &mut last, &mut closest);
         }
+        let mut returns = self.desktop.as_ref().map_or(0., |x| {
+            self.prefix.iter().filter(|v| x.known(v)).count() as f64
+        });
         let mut chosen = Vec::new();
         let mut blocked = HashSet::new();
         while !rows.is_empty() && chosen.len() < self.limit {
             let first = chosen.is_empty() && self.prefix.is_empty();
             let mut high = f64::NEG_INFINITY;
             let mut winner = None;
+            let mut flags = None;
             for (j, r) in rows.iter().enumerate() {
                 let i = r.index;
                 if blocked.contains(&i) {
                     continue;
                 }
                 let v = &b.rows[i].terms;
+                if let Some(x) = &self.desktop {
+                    let (total, revisit, fresh) = x.quality(
+                        b,
+                        i,
+                        &counts,
+                        &last,
+                        closest[i],
+                        (self.prefix.len() + chosen.len()) as f64,
+                        returns,
+                        d,
+                    );
+                    if total > high {
+                        high = total;
+                        winner = Some(j);
+                        flags = Some((revisit, fresh));
+                    }
+                    continue;
+                }
                 let mut total = r.evidence.score
                     + jitter[i] * d * if first { 3. } else { 10. }
                     + 8. * r.novelty * d;
@@ -397,14 +458,25 @@ impl Ranking {
             blocked.insert(i);
             blocked.extend(b.rows[i].duplicates.iter().copied());
             track(&b.rows[i].terms, &mut counts, &mut last, &mut closest);
-            chosen.push((j, high));
+            if self
+                .desktop
+                .as_ref()
+                .is_some_and(|x| x.known(&b.rows[i].terms))
+            {
+                returns += 1.
+            }
+            chosen.push((j, high, flags));
         }
         let mut results: Vec<_> = rows.into_iter().map(Some).collect();
         Some(
             chosen
                 .into_iter()
-                .map(|(j, high)| {
+                .map(|(j, high, flags)| {
                     let mut r = results[j].take().unwrap();
+                    if let Some((revisit, fresh)) = flags {
+                        r.revisit = Some(revisit);
+                        r.fresh = Some(fresh);
+                    }
                     r.value = high;
                     r
                 })

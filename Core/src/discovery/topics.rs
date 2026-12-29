@@ -6,7 +6,9 @@ pub(super) struct Topics {
     mode: u8,
     day: i64,
     round: usize,
+    #[serde(default)]
     rows: Vec<Evidence>,
+    rotation: Option<Rotation>,
 }
 #[derive(Deserialize)]
 struct Evidence {
@@ -27,6 +29,9 @@ fn order(a: &Topic, b: &Topic) -> std::cmp::Ordering {
 }
 impl Topics {
     pub(super) fn select(self) -> Option<Vec<u64>> {
+        if let Some(x) = self.rotation {
+            return Some(x.select(self.mode, self.day.max(0) as usize, self.round));
+        }
         if self.mode == 0 {
             return Some(vec![]);
         }
@@ -107,4 +112,87 @@ fn topics_vote_and_reading() {
         {"source":"reading","id":"b","weight":1,"tags":[[30,0,5],[10,0,20]]},
         {"source":"vote","id":"c","weight":0.4,"tags":[[40,4,50000]]}]}"#;
     assert_eq!(super::calculate(data).as_deref(), Some("[10,40]"));
+}
+// Desktop rotates tag categories and reserves one slot for recent likes.
+#[derive(Deserialize)]
+struct Rotation {
+    variety: bool,
+    labels: Vec<Label>,
+    boost: Vec<(u32, f64)>,
+}
+#[derive(Deserialize)]
+struct Label {
+    id: u64,
+    kind: usize,
+    owners: Vec<u32>,
+}
+impl Rotation {
+    fn select(self, mode: u8, day: usize, round: usize) -> Vec<u64> {
+        let boost: HashMap<_, _> = self.boost.into_iter().collect();
+        let mut result = vec![];
+        let mut represented = HashSet::<u32>::new();
+        if mode == 1 {
+            let mut interests: Vec<_> = boost.iter().filter(|(_, v)| **v >= 0.5).collect();
+            interests.sort_by(|a, b| b.1.total_cmp(a.1).then(a.0.cmp(b.0)));
+            interests.truncate(5);
+            if !interests.is_empty() {
+                let id = interests[round % interests.len()].0;
+                let mut topics: Vec<_> = self
+                    .labels
+                    .iter()
+                    .filter(|t| t.kind < 5 && t.owners.contains(id))
+                    .collect();
+                topics.sort_by_key(|t| ([3, 1, 2, 0, 4][t.kind], t.owners.len(), t.id));
+                topics.truncate(10);
+                if !topics.is_empty() {
+                    let t = topics[round / interests.len() % topics.len()];
+                    result.push(t.id);
+                    represented.extend(&t.owners);
+                }
+            }
+        }
+        let step = round + if mode == 2 { 0 } else { day };
+        let kinds = if mode == 2 {
+            [1, 3, 2, 4, 0]
+        } else {
+            [3, 2, 0, 1, 4]
+        };
+        for kind in kinds.iter().cycle().skip(step % 5).take(5) {
+            let mut options: Vec<_> = self
+                .labels
+                .iter()
+                .filter(|t| t.kind == *kind && !result.contains(&t.id) && !t.owners.is_empty())
+                .map(|t| {
+                    let overlap = t
+                        .owners
+                        .iter()
+                        .filter(|id| represented.contains(*id))
+                        .count() as f64
+                        / t.owners.len() as f64;
+                    let interest: f64 = t.owners.iter().filter_map(|id| boost.get(id)).sum();
+                    let support =
+                        (1. + t.owners.len() as f64 + 3. * interest).ln() * (1. - 0.75 * overlap);
+                    (t, support)
+                })
+                .collect();
+            if options.is_empty() {
+                continue;
+            }
+            options.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.id.cmp(&b.0.id)));
+            options.truncate(36);
+            let width = options.len().min(if mode == 2 { 12 } else { 8 });
+            let index = if mode != 2 && self.variety && options.len() > width && step % 5 == 2 {
+                width + step / 5 % (options.len() - width)
+            } else {
+                (step / 5 + step % 5) % width
+            };
+            let t = options[index].0;
+            result.push(t.id);
+            represented.extend(&t.owners);
+            if result.len() == 2 || mode == 0 {
+                break;
+            }
+        }
+        result
+    }
 }

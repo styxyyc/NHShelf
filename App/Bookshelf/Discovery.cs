@@ -212,6 +212,8 @@ sealed partial class DiscoveryRanker{
   return encoded[labels]=new(sum,entries,membership);
  }
  double Importance(string label)=>rarity.GetValueOrDefault(label,1);
+ sealed record Learned(Dictionary<string,double>[] weights,Signal[] feedback);
+ sealed record Signal(string[][] terms,double points);
  public DiscoveryRanker(Library db,Feed mode,int seed,IEnumerable<Manga> pool,DateTimeOffset now,int round,bool adaptive=true){
   this.adaptive=adaptive;
   this.db=db;settings=db.Explore;this.mode=mode;this.seed=seed;this.now=now;
@@ -236,6 +238,24 @@ sealed partial class DiscoveryRanker{
   }
   foreach(var g in books.SelectMany(m=>Vector(m)[0]).GroupBy(t=>t))
    rarity[g.Key]=Math.Clamp(Math.Log((books.Length+2.0)/(g.Count()+1))*.54+.36,.36,1.75);
+  if(adaptive&&RustCore.Available){
+   var favorites=db.Favorites.Distinct().Where(id=>db.Items.ContainsKey(id)&&!settings.Hidden(id)).ToArray();
+   known=favorites.Length;
+   if(mode==Feed.Favorites)anchors.AddRange(favorites.Take(11).Select(id=>Vector(db.Items[id])));
+   var learned=RustCore.Discovery<Learned>(new {
+    op="profile",
+    favorites=favorites.Select(id=>new {id=id.ToString(),terms=Vector(db.Items[id])}),
+    reading=db.Visits.Where(v=>settings.UseReading&&v.Total>0&&v.Page>=v.Total*.25).Take(40)
+      .Where(v=>db.Items.ContainsKey(v.Id)&&!settings.Hidden(v.Id))
+      .Select(v=>new {terms=Vector(db.Items[v.Id]),pages=v.Total,coverage=(double)v.Page/v.Total,days=(now.LocalDateTime-v.At).TotalDays}),
+    votes=settings.Votes.OrderByDescending(x=>x.Value.At).Take(80).Where(x=>db.Items.ContainsKey(x.Key))
+      .Select(x=>new {terms=Vector(db.Items[x.Key]),weight=x.Value.Value>0?1:-1,days=(now-x.Value.At).TotalDays})
+   });
+   profile=learned.weights;
+   votes.AddRange(learned.feedback.Select(v=>(v.terms,v.points/100)));
+   Calibrate(books);
+   return;
+  }
   void Learn(Manga book,double weight){
    var v=Vector(book);
    for(int i=0;i<5;i++)foreach(string name in v[i]){
@@ -419,6 +439,41 @@ sealed partial class DiscoveryRanker{
  internal int[] BeforeDiversification(IEnumerable<Proposal> pool) =>
   pool.Where(c=>c.Book.Id!=seed).DistinctBy(p=>p.Book.Id).Select(p=>Score(p))
       .OrderByDescending(x=>x.Value).ThenBy(x=>x.Offer.Id).Select(x=>x.Offer.Id).ToArray();
+ sealed record Choice(int index,bool revisit,bool fresh);
+ List<Offer> RankDesktop(List<Scored> candidates,int count,List<Manga> prior,Func<int,int,bool> repeat){
+  var prefix=prior.Select(Vector).ToList();
+  var result=new List<Offer>();
+  while(candidates.Count>0&&result.Count<count){
+   var rows=candidates.ToArray();
+   var choices=RustCore.Discovery<Choice[]>(new {
+    op="rank",mode=(int)mode,limit=count-result.Count,prefix,seed=basis,rarity,
+    variety=settings.Variety,similarity=Weights[2][..5],
+    rows=rows.Select(x=>new {terms=x.Features,ranks=new[]{x.Offer.Rank.Today,x.Offer.Rank.Week,x.Offer.Rank.Total}}),
+    desktop=new {profile,expected,familiar=familiar.Keys,breadth=creatorBreadth,rate=returnRate,trust=repeatTrust,dual=DualProfile,
+     entries=rows.Select(x=>new {score=x.Value,memory=x.Familiarity,jitter=x.Jitter,interests=x.Interests.ToDictionary(t=>t.Label,t=>t.Weight)})}
+   });
+   // Only the native edition index knows which versions conflict. Resume
+   // from the accepted prefix if a later Rust choice was removed.
+   foreach(var choice in choices){
+    var best=rows[choice.index];
+    if(!candidates.Remove(best))break;
+    var entry=best.Offer;
+    if(choice.revisit){
+     foreach(int i in new[]{3,2,1,4,0}){
+      string hit=best.Features[i].Where(profile[i].ContainsKey).MaxBy(tag=>profile[i][tag]*(i==0?Importance(tag):1));
+      if(hit==null)continue;
+      string why="偏好"+Names[i]+" · "+hit;
+      entry=entry with{Why=[why,..entry.Why.Where(w=>!w.StartsWith("熟悉题材")&&!w.StartsWith("偏好"+Names[i]+" · ")).Take(2)]};
+      break;
+     }
+    }else if(choice.fresh)entry=entry with{Why=[best.Features[3].Length>0?"本轮新作者":"本轮新社团",..entry.Why.Take(2)]};
+    result.Add(entry);
+    prefix.Add(best.Features);
+    if(repeat!=null)candidates.RemoveAll(x=>repeat(x.Offer.Id,entry.Id));
+   }
+  }
+  return result;
+ }
  internal readonly HashSet<int> Collapsed=[];
  public List<Offer> Rank(IEnumerable<Proposal> pool,int count,IEnumerable<int> previous=null,EditionIndex editions=null){
   Collapsed.Clear();
@@ -434,6 +489,8 @@ sealed partial class DiscoveryRanker{
   // intact lets less frequent creators compete even on a crowded chart.
   var ranked=rows.Where(p=>editions==null||!prior.Any(m=>Repeat(p.Book,m)))
     .Select(p=>readyScores.TryGetValue(p.Book.Id,out var row)?row:Score(p)).OrderByDescending(x=>x.Value).ThenBy(x=>x.Offer.Id).ToList();
+  if(adaptive&&RustCore.Available)return RankDesktop(ranked,count,prior,
+    editions!=null&&settings.FilterEditions?(id,peer)=>Repeat(books[id],books[peer]):null);
   var picked=new List<Offer>();
   var repetitions=new Dictionary<int,double>();
   var history=new List<string[][]>();
