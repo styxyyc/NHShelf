@@ -18,14 +18,16 @@ actor LocalBooks {
     }
 
     func installArchive(_ url: URL, card: Card? = nil, title: String? = nil) throws -> Book {
-        let archive = try ComicArchive(url: url)
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        let archive = try ComicArchive(url: url, file: file)
         if let expected = card?.pageCount, expected > 0, expected != archive.entries.count {
             throw ShelfError.corruptArchive
         }
         var header = card ?? newCard(title: title ?? url.deletingPathExtension().lastPathComponent)
         archive.metadata?.apply(to: &header)
         header.archiveKey = archive.listingKey
-        return try install(header, count: archive.entries.count, original: url) { try archive.contents(at: $0) }
+        return try install(header, count: archive.entries.count, original: url) { try ComicArchive.contents(archive.entries[$0], from: file) }
     }
 
     private func newCard(title: String) -> Card {

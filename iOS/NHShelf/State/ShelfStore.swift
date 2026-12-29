@@ -488,7 +488,15 @@ final class ShelfStore {
 
     func artwork(for card: Card) -> Artwork {
         let entry = collection[card.id]
-        if entry?.downloaded == true { return .stored(card.id, entry?.coverPage?.number ?? 1) }
+        if let entry, entry.downloaded {
+            let saved = entry.coverPage?.number
+            #if canImport(NHShelfRust)
+            if entry.card.pageCount > 0, (saved ?? 1) <= entry.card.pageCount {
+                return .stored(card.id, AppleCore.coverPage(count: entry.card.pageCount, saved: saved))
+            }
+            #endif
+            return .stored(card.id, saved ?? 1)
+        }
         if let saved = entry?.offline?.saved, let first = saved.min() {
             if let custom = entry?.coverPage?.number, saved.contains(custom) { return .stored(card.id,custom) }
             return .stored(card.id, first)

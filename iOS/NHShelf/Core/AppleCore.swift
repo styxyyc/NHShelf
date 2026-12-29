@@ -30,7 +30,7 @@ enum AppleCore {
     }
 
     // Only use the shared scalar fields when they reproduce the original XML.
-    // Extended tags, repeated keys, whitespace changes and CDATA stay with XMLParser.
+    // Unsupported tags, repeated keys, whitespace changes and CDATA stay with XMLParser.
     static func comicInfo(_ data: Data, xml: String) -> [String: String]? {
         guard xml.hasPrefix("<ComicInfo>"), xml.hasSuffix("</ComicInfo>"),
               let json = data.withUnsafeBytes({ bytes in
@@ -45,6 +45,23 @@ enum AppleCore {
             guard xml.contains("<\(key)>\(escaped)</\(key)>") else { return nil }
         }
         return fields
+    }
+
+    static func crc32(_ data: Data, previous: UInt32 = 0) -> UInt32 {
+        data.withUnsafeBytes { nh_crc32(previous, $0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
+    }
+
+    static func coverPage(count: Int, saved: Int?) -> Int {
+        nh_cover_index(max(0, count), max(0, saved ?? 0)) + 1
+    }
+
+    // The shared normalizer removes punctuation. Only use it for plain words.
+    static func plainMatch(_ field: String, _ query: String) -> Bool {
+        func plain(_ text: String) -> Bool {
+            !text.isEmpty && text.utf8.allSatisfy { (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) }
+        }
+        guard plain(query), plain(field) else { return field.localizedStandardContains(query) }
+        return nh_search(field, query, false)
     }
 
     static func listing(_ data: Data, hot: Bool) -> Data? {

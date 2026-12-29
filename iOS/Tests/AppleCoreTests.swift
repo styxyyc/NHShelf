@@ -5,6 +5,56 @@ import UIKit
 
 final class AppleCoreTests: XCTestCase {
     #if canImport(NHShelfRust)
+    func testArchivePipeline() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let paths = Paths(profile: .guest, sandbox: root)
+        try paths.prepare()
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Core/samples/catalog.cbz").standardizedFileURL
+        let archive = try ComicArchive(url: url)
+        let book = try await LocalBooks(paths: paths).installArchive(url)
+        XCTAssertEqual(book.card.original, "海 & 风")
+        XCTAssertEqual(book.pages.count, 3)
+        for i in archive.entries.indices {
+            let page = try Data(contentsOf: paths.page(book.card.id, i+1))
+            XCTAssertEqual(AppleCore.crc32(page), archive.entries[i].checksum)
+            XCTAssertEqual(page, try archive.contents(at: i))
+        }
+        XCTAssertEqual(AppleCore.crc32(Data("56789".utf8), previous: AppleCore.crc32(Data("1234".utf8))), 0xcbf43926)
+        let stored = root.appendingPathComponent("stored.cbz")
+        let formats = ["heic","heif","tiff","jpg","webp","png"]
+        try ComicArchive.write(to: stored, count: formats.count) { (Data([UInt8($0)]), formats[$0-1]) }
+        let zip = try ComicArchive(url: stored)
+        XCTAssertEqual(zip.entries.count, formats.count)
+        XCTAssertEqual(try zip.contents(at: 0), Data([1]))
+        var bytes = try Data(contentsOf: stored)
+        bytes[30 + zip.entries[0].name.utf8.count] ^= 1
+        try bytes.write(to: stored)
+        XCTAssertThrowsError(try zip.contents(at: 0))
+    }
+
+    func testNativeCompatibility() throws {
+        let xml = "<ComicInfo><Group>Studio</Group><Publisher>Press</Publisher><Characters>A,B</Characters><Number>2</Number></ComicInfo>"
+        XCTAssertEqual(AppleCore.comicInfo(Data(xml.utf8), xml: xml)?["Characters"], "A,B")
+        var card = Card(id: .local(UUID()), title: "Sample", cover: .bundled(0), pageCount: 3)
+        ComicMetadata(Data(xml.utf8))?.apply(to: &card)
+        XCTAssertEqual(card.tags.map(\.name), ["Studio","Press","A","B"])
+        XCTAssertEqual(card.volume, "2")
+        let special = "<ComicInfo><Title>A</Title><Title><![CDATA[B]]></Title><Volume>V</Volume></ComicInfo>"
+        ComicMetadata(Data(special.utf8))?.apply(to: &card)
+        XCTAssertEqual(card.original, "B")
+        XCTAssertEqual(card.volume, "V")
+        XCTAssertEqual(AppleCore.coverPage(count: 3, saved: 2), 2)
+        XCTAssertEqual(AppleCore.coverPage(count: 3, saved: nil), 1)
+        XCTAssertTrue(AppleCore.plainMatch("Painter42", "ter4"))
+        XCTAssertFalse(AppleCore.plainMatch("A-B", "ab"))
+        XCTAssertTrue(AppleCore.plainMatch("月海", "海"))
+        let response = try XCTUnwrap(HTTPURLResponse(url: URL(fileURLWithPath: "/unused"), statusCode: 206,
+            httpVersion: nil, headerFields: ["ETag":"\"a\"", "Content-Range":"bytes 1-2/3", "Content-Length":"-1"]))
+        XCTAssertThrowsError(try ResumeInfo(url: response.url!, offset: 1, validator: "\"a\"").checkRange(response))
+    }
+
     func testExchange() throws {
         let pc = Data(#"{"version":1,"profile":"test","records":[{"work":"site-7","edition":"work","field":"favorite","device":"pc","revision":1,"value":true},{"work":"site-7","edition":"media-8-pages-20","field":"reading","device":"pc","revision":1,"value":{"page":12,"furthest":16,"total":20}}]}"#.utf8)
         let android = Data(#"{"version":1,"profile":"test","records":[{"work":"site-7","edition":"work","field":"favorite","device":"android","revision":2,"value":null},{"work":"site-7","edition":"media-8-pages-20","field":"reading","device":"android","revision":2,"value":{"page":2,"furthest":4,"total":20}},{"work":"site-7","edition":"work","field":"later","device":"android","revision":1,"value":true}]}"#.utf8)
