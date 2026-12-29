@@ -1,0 +1,41 @@
+name: protocol checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Core/**'
+      - 'App/Core/**'
+      - 'Android/**/Shelf*.kt'
+      - 'iOS/**/AppleCore.swift'
+      - 'HarmonyOS/**/BackupFiles.ets'
+      - '!**/*.md'
+      - 'docs/specifications/**'
+      - '.github/workflows/protocol-checks.yml'
+  pull_request:
+    paths:
+      - 'Core/**'
+      - 'App/Core/**'
+      - 'Android/**/Shelf*.kt'
+      - 'iOS/**/AppleCore.swift'
+      - 'HarmonyOS/**/BackupFiles.ets'
+      - '!**/*.md'
+      - 'docs/specifications/**'
+      - '.github/workflows/protocol-checks.yml'
+permissions:
+  contents: read
+concurrency:
+  group: protocol-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked shelf::exchange_contract_v1 -- --exact

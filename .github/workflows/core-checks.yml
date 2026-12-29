@@ -1,0 +1,35 @@
+name: core checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Core/**'
+      - '!**/*.md'
+      - '.github/workflows/core-checks.yml'
+  pull_request:
+    paths:
+      - 'Core/**'
+      - '!**/*.md'
+      - '.github/workflows/core-checks.yml'
+permissions:
+  contents: read
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Core
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets
+        if: success() || failure()
+      - run: cargo test --locked
+        if: success() || failure()

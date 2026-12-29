@@ -1,0 +1,40 @@
+name: harmony checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'HarmonyOS/**'
+      - 'Core/samples/**'
+      - '!**/*.md'
+      - '.github/workflows/harmony-checks.yml'
+  pull_request:
+    paths:
+      - 'HarmonyOS/**'
+      - 'Core/samples/**'
+      - '!**/*.md'
+      - '.github/workflows/harmony-checks.yml'
+permissions:
+  contents: read
+concurrency:
+  group: harmony-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, activity, backup]
+    defaults:
+      run:
+        working-directory: HarmonyOS
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --import ./tests/loader.mjs ./tests/${{ matrix.suite }}.mjs
