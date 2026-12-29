@@ -1,3 +1,4 @@
+mod ranking;
 use crate::catalog::owned;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -10,6 +11,9 @@ type Map = HashMap<String, f64>;
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Candidate {
+    id: String,
+    pages: usize,
+    duplicates: Vec<usize>,
     terms: Traits,
     personal: [f64; 5],
     ranks: [u32; 3],
@@ -114,8 +118,7 @@ impl Batch {
         }
         (if denom > 0. { sum / denom } else { 0. }, combo)
     }
-    fn scores(mut self) -> Option<Vec<Score>> {
-        let w = self.weights.unwrap_or(*WEIGHTS.get(self.mode)?);
+    fn background(&mut self) {
         if self.rarity.is_empty() {
             let mut docs = HashMap::new();
             for c in &self.rows {
@@ -131,6 +134,10 @@ impl Batch {
                 );
             }
         }
+    }
+    fn scores(&mut self) -> Option<Vec<Score>> {
+        let w = self.weights.unwrap_or(*WEIGHTS.get(self.mode)?);
+        self.background();
         let seed = self.seed.as_ref().map(|t| self.vector(t));
         let feedback: Vec<_> = self
             .feedback
@@ -320,12 +327,14 @@ fn plan(w: Window) -> Option<serde_json::Value> {
 #[serde(tag = "op", rename_all = "lowercase")]
 enum Request {
     Score(Batch),
+    Rank(ranking::Ranking),
     Page(Page),
     Prefetch(Window),
 }
 fn calculate(bytes: &[u8]) -> Option<String> {
     match serde_json::from_slice(bytes).ok()? {
-        Request::Score(batch) => serde_json::to_string(&batch.scores()?).ok(),
+        Request::Rank(r) => serde_json::to_string(&r.rank()?).ok(),
+        Request::Score(mut batch) => serde_json::to_string(&batch.scores()?).ok(),
         Request::Prefetch(w) => Some(plan(w)?.to_string()),
         Request::Page(page) => serde_json::to_string(&select(page)).ok(),
     }
