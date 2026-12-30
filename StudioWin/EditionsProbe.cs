@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog,syncReview,historyDialog;
+    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog,syncReview,historyDialog,ruleDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -52,6 +52,10 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--rule-exchange")){
+                await CheckRuleExchange(Login,Check,Until,InvokeDialog);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--layout")){
                 await CheckLayout(Check);
                 return;

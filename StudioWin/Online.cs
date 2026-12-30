@@ -16,7 +16,7 @@ public sealed partial class Main
     readonly Api.Transport http=new();
 #endif
 #if ISOLATED_PREVIEW
-    static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.Preview.ReadingStats");
+    static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.Preview.SmartExchange");
 #else
     static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
 #endif
