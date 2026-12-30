@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog;
+    ContentDialog editionDialog,duplicateDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -81,6 +81,14 @@ public sealed partial class Main
             await Task.Delay(400);
             Check(readingView.Current==3,"reader opens selected default at its own page");
             CloseReader();
+            CheckDuplicates(null,null);
+            await Until(()=>duplicateDialog?.CloseButtonText=="关闭");
+            var duplicates=((StackPanel)duplicateDialog.Content).Children.OfType<ListView>().Single();
+            var group=(DuplicateRow)duplicates.Items.Single();
+            Check(paths.All(p=>group.Paths.Contains(p)) && results.Count==1 && library.Search().Count==3,"manual duplicate review includes all versions and changes nothing");
+            await Shot("duplicate-review",440);
+            duplicateDialog.Hide();
+            await Until(()=>!dialogOpen);
             library.Separate(results.Single().LocalKey);
             RefreshLibrary();
             Check(results.Count==2 && results.Any(b=>b.Versions.Length==2),"split one version");

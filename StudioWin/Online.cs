@@ -15,7 +15,11 @@ public sealed partial class Main
     string DataRoot=>DevelopmentRoot;
     readonly Api.Transport http=new();
 #endif
+#if ISOLATED_PREVIEW
+    static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.Preview.Editions");
+#else
     static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
+#endif
     async void Loaded(object sender,RoutedEventArgs e){
         if(App.StartupCheck){
             // Load the production shell without entering the user's profile or starting any network activity.

@@ -7,6 +7,7 @@
 <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 <PublishSingleFile>false</PublishSingleFile>
 <DebugType Condition="'$(Configuration)'=='Release' and '$(ShelfChecks)'!='true'">none</DebugType>
+<DefineConstants Condition="'$(IsolatedPreview)'=='true'">$(DefineConstants);ISOLATED_PREVIEW</DefineConstants>
 <DefineConstants Condition="'$(ShelfChecks)'=='true'">$(DefineConstants);SHELF_CHECKS</DefineConstants>
 <OutputType>WinExe</OutputType>
 <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
