@@ -107,6 +107,33 @@ public sealed partial class Main
                 Check(Root.RequestedTheme==ElementTheme.Dark && size==204 && PixelBudget==96L*1024*1024,"appearance and memory applied");
                 Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
                 await Shot("settings-storage",400);
+                Check(Editor<Button>("导出备份").IsEnabled && Editor<Button>("选择备份").IsEnabled,"backup actions for authenticated profile");
+                var source=Path.Combine(checkRoot,"fixture");
+                var path=Path.Combine(checkRoot,"test.nhbackup");
+                var code=Backup.AccountBackup.NewRecoveryCode();
+                var example=new SavedBook(new Api.Card(42,"Synthetic",Thumbnail:"galleries/71/thumb.jpg",NumPages:50),[],DateTimeOffset.UtcNow,
+                    Page:11,Furthest:30,Edition:"web-42-media-71-pages-50");
+                using(var fixture=new UserStore(source)){
+                    fixture.Put(Owner,"history",example.Edition,example);
+                    fixture.Put(Owner,"favorite","42",example);
+                    Check(new Backup.AccountBackup(source,Owner,session.Token).Export(path,code)==2,"encrypted synthetic export");
+                }
+                var service=new Backup.AccountBackup(DataRoot,Owner,session.Token);
+                var plan=service.Preview(path,code);
+                Check(plan.Items.Length==2 && !history.Any(b=>b.Id==42),"preview has no writes");
+                dialogOpen=true;
+                Nav.IsEnabled=Search.IsEnabled=Bar.IsHitTestVisible=false;
+                var dialog=ReviewBackup(plan);
+                var review=dialog.ShowAsync();
+                await Shot("backup-preview",550);
+                dialog.Hide();
+                await review;
+                Nav.IsEnabled=Search.IsEnabled=Bar.IsHitTestVisible=true;
+                dialogOpen=false;
+                Check(service.Preview(path,code).Items.Length==2,"cancel leaves shelf unchanged");
+                await ApplyBackup(plan,session.Token);
+                var restored=history.Single(b=>b.Id==42);
+                Check(restored.Favorite && restored.LastPage==11 && restored.Furthest==30 && File.Exists(ProgressPath(example.Edition)),"local favorite, history and reader refresh");
                 var folder=Path.Combine(ProfileRoot,"pictures");
                 var thumb=Path.Combine(folder,"test.img");
                 File.WriteAllBytes(thumb,[1,2]);

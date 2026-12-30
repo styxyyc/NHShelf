@@ -2,6 +2,7 @@
 <Window.SystemBackdrop><MicaBackdrop/></Window.SystemBackdrop>
 <Grid x:Name="Root" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" RowDefinitions="Auto,*">
 <Grid.Resources>
+<DataTemplate x:Key="BackupEntry"><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,5"/></DataTemplate>
 <DataTemplate x:Key="Card">
 <Grid Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
 <Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">

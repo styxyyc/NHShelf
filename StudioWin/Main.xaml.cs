@@ -35,7 +35,7 @@ public sealed partial class Main : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar=true;
         SetTitleBar(Bar);
-        Root.ActualThemeChanged+=(_,_)=>ApplyBrand();
+        Root.ActualThemeChanged+=(_,_)=>{if(AppWindow!=null){ApplyBrand();Caption();}};
         ApplyBrand();
         var scale=GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this))/96d;
         AppWindow.ResizeClient(new((int)(1280*scale),(int)(800*scale)));
@@ -73,7 +73,6 @@ public sealed partial class Main : Window
         Closed+=(_,_)=>{downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
-        Root.ActualThemeChanged+=(_,_)=>Caption();
         Caption();
         changing=false;
         ShowList(prepared:Demo?null:[]);
@@ -107,6 +106,7 @@ public sealed partial class Main : Window
 
     void Back()
     {
+        if(dialogOpen)return;
         if(Loading.Visibility==Visibility.Visible){NextNavigation();SyncNav();return;}
         if(waitingFor.Count>0 && !returning){NextNavigation();SyncNav();return;}
         if(!trail.TryPeek(out var state))return;

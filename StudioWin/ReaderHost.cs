@@ -22,6 +22,7 @@ public sealed partial class Main
     }
     async void LocalRead(object sender,RoutedEventArgs e)
     {
+        if(dialogOpen)return;
         var picker=new FileOpenPicker(AppWindow.Id);
         picker.FileTypeFilter.Add(".cbz");
         picker.FileTypeFilter.Add(".zip");

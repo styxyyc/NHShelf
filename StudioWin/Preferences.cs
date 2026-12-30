@@ -109,7 +109,7 @@ public sealed partial class Main
             PreferenceRow("清理缩略图",clear,"仅清理当前身份的磁盘缩略图，保留下载文件和阅读记录");
         }
         Section("数据与设备");
-        foreach(var label in new[]{"备份与恢复","设备管理"})
-            PreferenceRow(label,new TextBlock{Text="暂未开放",Opacity=.65});
+        BackupRows();
+        PreferenceRow("设备管理",new TextBlock{Text="暂未开放",Opacity=.65});
     }
 }

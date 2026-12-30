@@ -24,6 +24,8 @@ public sealed partial class Main
         ReleaseLibrary();
         Toast.Visibility=Visibility.Collapsed;
         session=new();
+        backup=null;
+        membershipLoad=Task.CompletedTask;
         Clear();
         PrepareList();
         RevealList();
@@ -92,7 +94,7 @@ public sealed partial class Main
     }
     async Task LoadHome()
     {
-        if(account!=null)_=LoadMembership(session.Token);
+        if(account!=null)membershipLoad=LoadMembership(session.Token);
         await Browse(new(),"发现",replace:true);
     }
     async Task Accounts()

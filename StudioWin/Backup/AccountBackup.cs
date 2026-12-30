@@ -1,0 +1,251 @@
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using Api = NativeShelf.Core;
+
+namespace Shelf.Backup;
+
+internal sealed record RestoreItem(string Kind, int Id, string Title, int Page, int Furthest);
+internal sealed class RestorePreview
+{
+    internal required AccountBackup Source { get; init; }
+    internal required string Snapshot { get; init; }
+    internal required JsonNode Ledger { get; init; }
+    internal required List<(string Kind, SavedBook Book)> Writes { get; init; }
+    internal int Skipped { get; init; }
+    internal RestoreItem[] Items => Writes.Select(w => new RestoreItem(w.Kind, w.Book.Card.Id,
+        w.Book.Card.Title, w.Book.Page, w.Book.Furthest)).ToArray();
+}
+
+// Lives for one authenticated session. No access to the accounts table or the network.
+internal sealed class AccountBackup
+{
+    readonly string database, profile, progress;
+    readonly int owner;
+    readonly CancellationToken session;
+    readonly string device = "win-" + Guid.NewGuid().ToString("N");
+    const string LedgerKind = "backup-v1";
+
+    internal AccountBackup(string dataRoot, int owner, CancellationToken session)
+    {
+        if (owner <= 0) throw new ArgumentOutOfRangeException(nameof(owner));
+        if (!Api.RustCore.Available) throw new InvalidOperationException("请先加载已验证的 Rust 核心");
+        this.owner = owner;
+        this.session = session;
+        profile = $"account-{owner}";
+        database = Path.Combine(dataRoot, "winui-v1.sqlite");
+        progress = Path.Combine(dataRoot, profile, "progress");
+    }
+
+    internal static string NewRecoveryCode() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    record Snapshot(string Stamp, JsonNode Packet, Dictionary<int, SavedBook> Known,
+        Dictionary<string, SavedBook> History, HashSet<int> Favorites);
+
+    static string Identity(JsonNode row) => $"{row["work"]}/{row["edition"]}/{row["field"]}";
+    static string Edition(Api.Card card) => Envelope.SiteEdition(card.Thumbnail, card.NumPages);
+    static string Key(Api.Card card) => $"web-{card.Id}-{Edition(card)}";
+
+    Snapshot Capture(Api.Sqlite db)
+    {
+        session.ThrowIfCancellationRequested();
+        var rows = db.Get("""
+            SELECT kind,edition,data FROM shelf
+            WHERE owner=? AND kind IN ('history','favorite','backup-v1') ORDER BY rowid DESC
+            """, r => (Kind:r.Text(), Edition:r.Text(1), Data:r.Bytes(2)), owner);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var packet = Envelope.Empty(profile);
+        var prior = new Dictionary<string, JsonNode>();
+        var history = new Dictionary<string, SavedBook>();
+        var favorites = new HashSet<int>();
+        var known = new Dictionary<int, SavedBook>();
+        foreach (var row in rows)
+        {
+            hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(new[]{row.Kind,row.Edition,row.Data.Length.ToString()}));
+            hash.AppendData(row.Data);
+            if (row.Kind == LedgerKind)
+            {
+                var previous = JsonNode.Parse(row.Data);
+                foreach (var item in previous["records"].AsArray()) prior[Identity(item)] = item;
+            }
+        }
+        foreach (var row in rows)
+        {
+            if (row.Kind == LedgerKind) continue;
+            var saved = Api.Codec.Read<SavedBook>(row.Data);
+            var card = saved.Card;
+            if (saved.LocalPath != null || !Api.LocalBooks.ValidSiteId(card.Id)) continue;
+            bool reading = row.Kind == "history";
+            string edition = reading ? Edition(card) : "work";
+            if (reading)
+            {
+                if (edition == null || row.Edition != Key(card) || saved.Edition != row.Edition ||
+                    card.NumPages is < 1 or > 20000 || saved.Page < 1) continue;
+                history.Add(row.Edition, saved);
+            }
+            else if (!favorites.Add(card.Id)) continue;
+            known.TryAdd(card.Id, saved);
+            JsonNode value = reading ? new JsonObject {
+                ["page"]=saved.Page, ["furthest"]=Math.Max(saved.Page,saved.Furthest), ["total"]=card.NumPages
+            } : JsonValue.Create(true);
+            var item = new JsonObject {
+                ["work"]="site-"+card.Id, ["edition"]=edition, ["field"]=reading?"reading":"favorite",
+                ["device"]=device, ["revision"]=1L, ["value"]=value
+            };
+            prior.TryGetValue(Identity(item), out var old);
+            if (old != null && JsonNode.DeepEquals(old["value"], value))
+            {
+                packet["records"].AsArray().Add(old.DeepClone());
+                continue;
+            }
+            item["revision"] = ((long?)old?["revision"] ?? 0) + 1;
+            var extensions = new JsonObject();
+            if (old?["extensions"]?["nhReadingV1"] is {} marks) extensions["nhReadingV1"] = marks.DeepClone();
+            extensions["winCardV1"] = new JsonObject {
+                ["title"]=card.Title, ["pages"]=card.NumPages,
+                ["thumbnail"]=Api.MediaAddress.ValidPath(card.Thumbnail) ? card.Thumbnail : ""
+            };
+            item["extensions"] = extensions;
+            packet["records"].AsArray().Add(item);
+        }
+        return new(Convert.ToHexString(hash.GetHashAndReset()),
+            Envelope.Merge(Envelope.Empty(profile), packet, false), known, history, favorites);
+    }
+
+    void Put(Api.Sqlite db, string kind, string key, byte[] bytes) =>
+        db.Run("INSERT OR REPLACE INTO shelf(owner,kind,edition,data) VALUES(?,?,?,?)", owner,kind,key,bytes);
+
+    internal int Export(string path, string recoveryCode)
+    {
+        session.ThrowIfCancellationRequested();
+        using var db = new Api.Sqlite(database);
+        Snapshot snapshot = null;
+        db.Transaction(() => {
+            snapshot = Capture(db);
+            Put(db, LedgerKind, "exchange", JsonSerializer.SerializeToUtf8Bytes(snapshot.Packet));
+        });
+        var encrypted = Envelope.Seal(snapshot.Packet, recoveryCode);
+        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) file.Write(encrypted);
+            session.ThrowIfCancellationRequested();
+            File.Move(temp, path);
+        }
+        finally { File.Delete(temp); }
+        return snapshot.Packet["records"].AsArray().Count;
+    }
+
+    static Api.Card PortableCard(int id, JsonNode item)
+    {
+        if (item["extensions"]?["winCardV1"] is not JsonObject card) return null;
+        string title = (string)card["title"], thumbnail = (string)card["thumbnail"] ?? "";
+        int pages = (int)card["pages"];
+        if (string.IsNullOrWhiteSpace(title) || title.Length > 4096 || pages is < 0 or > 20000 ||
+            thumbnail.Length > 0 && !Api.MediaAddress.ValidPath(thumbnail)) return null;
+        return new(id, title, Thumbnail:thumbnail, NumPages:pages);
+    }
+
+    internal RestorePreview Preview(string path, string recoveryCode)
+    {
+        session.ThrowIfCancellationRequested();
+        var incoming = Envelope.Merge(Envelope.Empty(profile), Envelope.Open(path, recoveryCode), false);
+        using var db = new Api.Sqlite(database, readOnly:true);
+        var local = Capture(db);
+        var accepted = Envelope.Empty(profile);
+        int skipped = 0;
+        var cards = new Dictionary<string,Api.Card>();
+        foreach (var item in incoming["records"].AsArray())
+        {
+            session.ThrowIfCancellationRequested();
+            string work = (string)item["work"], edition = (string)item["edition"], field = (string)item["field"];
+            // Restore is additive. Never turn a deletion or an unknown extension into a local action.
+            if (item["value"] == null || !work.StartsWith("site-",StringComparison.Ordinal) ||
+                !int.TryParse(work.AsSpan(5), out int id) || !Api.LocalBooks.ValidSiteId(id) || work != $"site-{id}" ||
+                !(field == "reading" || field == "favorite" && edition == "work"))
+            { skipped++; continue; }
+            local.Known.TryGetValue(id, out var existing);
+            string key = $"web-{id}-{edition}";
+            var card = local.History.GetValueOrDefault(key)?.Card ?? existing?.Card ?? PortableCard(id,item);
+            if (card == null || field == "reading" &&
+                (Key(card) != key || card.NumPages != (int)item["value"]["total"]))
+            { skipped++; continue; }
+            var clean = item.DeepClone();
+            var ext = new JsonObject();
+            if (field == "reading" && item["extensions"]?["nhReadingV1"] is {} marks)
+                ext["nhReadingV1"] = marks.DeepClone();
+            if (PortableCard(id,item) is {} portable)
+                ext["winCardV1"] = new JsonObject {
+                    ["title"]=portable.Title, ["pages"]=portable.NumPages, ["thumbnail"]=portable.Thumbnail
+                };
+            clean["extensions"] = ext;
+            accepted["records"].AsArray().Add(clean);
+            cards[Identity(item)] = card;
+        }
+
+        var merged = Envelope.Merge(local.Packet, accepted, false);
+        var writes = new List<(string, SavedBook)>();
+        foreach (var row in merged["records"].AsArray())
+        {
+            if (!cards.TryGetValue(Identity(row), out var card)) continue;
+            var key = Key(card);
+            var now = DateTimeOffset.UtcNow;
+            if ((string)row["field"] == "favorite")
+            {
+                if (!local.Favorites.Contains(card.Id))
+                    writes.Add(("favorite", new(card, [], now, Edition:key)));
+                continue;
+            }
+            int page = (int)row["value"]["page"], high = (int)row["value"]["furthest"];
+            var old = local.History.GetValueOrDefault(key);
+            if (old?.Page == page && old.Furthest == high) continue;
+            writes.Add(("history", (old ?? new SavedBook(card, [], now, Edition:key)) with {
+                Page=page, Furthest=high, At=now
+            }));
+        }
+        return new RestorePreview { Source=this, Snapshot=local.Stamp, Writes=writes, Ledger=merged, Skipped=skipped };
+    }
+
+    internal void Apply(RestorePreview preview)
+    {
+        session.ThrowIfCancellationRequested();
+        if (!ReferenceEquals(preview.Source,this)) throw new InvalidOperationException("请在当前账号重新预览。");
+        using var db = new Api.Sqlite(database);
+        var rollback = new List<(string Path,byte[] Before)>();
+        try
+        {
+            db.Transaction(() => {
+                if (Capture(db).Stamp != preview.Snapshot) throw new InvalidOperationException("书架已变化，请重新预览。");
+                foreach (var (kind, saved) in preview.Writes)
+                {
+                    session.ThrowIfCancellationRequested();
+                    string key = kind == "favorite" ? saved.Card.Id.ToString() : Key(saved.Card);
+                    Put(db, kind, key, Api.Codec.Write(saved));
+                    if (kind != "history") continue;
+                    Directory.CreateDirectory(progress);
+                    string path = Path.Combine(progress, key+".json");
+                    var before = File.Exists(path) ? File.ReadAllBytes(path) : null;
+                    var state = before == null ? new JsonObject() : JsonNode.Parse(before).AsObject();
+                    state["Page"] = saved.Page;
+                    state["Furthest"] = saved.Furthest;
+                    Replace(path, JsonSerializer.SerializeToUtf8Bytes(state));
+                    rollback.Add((path,before));
+                }
+                Put(db, LedgerKind, "exchange", JsonSerializer.SerializeToUtf8Bytes(preview.Ledger));
+                session.ThrowIfCancellationRequested();
+            });
+        }
+        catch
+        {
+            foreach (var (path,before) in rollback)
+                if (before == null) File.Delete(path); else Replace(path,before);
+            throw;
+        }
+    }
+
+    static void Replace(string path, byte[] bytes)
+    {
+        string temp = path+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try { File.WriteAllBytes(temp, bytes); File.Move(temp,path,true); }
+        finally { File.Delete(temp); }
+    }
+}
