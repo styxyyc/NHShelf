@@ -10,12 +10,13 @@ public sealed partial class Main
 {
     void BackClick(object sender,RoutedEventArgs args)=>Back();
     void QuickDownload(object sender,RoutedEventArgs args)=>Enqueue([(Book)((Button)sender).DataContext]);
-    void EnterCard(object sender,PointerRoutedEventArgs args){
-        var tile=(Grid)sender;
+    void EnterCard(object sender,PointerRoutedEventArgs args)=>
+        EnterCardForDevice((Grid)sender,args.Pointer.PointerDeviceType);
+    void EnterCardForDevice(Grid tile,Microsoft.UI.Input.PointerDeviceType device){
         tile.Tag=true;
         Reveal(tile,true);
         if(current!=null || page!="发现" || selecting || tile.DataContext is not Book book ||
-           args.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
+           device!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
         StopHover();
         hovering=tile;
         if(preferences.AnimationsEnabled){

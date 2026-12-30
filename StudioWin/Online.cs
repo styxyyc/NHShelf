@@ -10,7 +10,7 @@ public sealed partial class Main
     static bool CheckProfile=>Environment.GetCommandLineArgs().Contains("--profile-check");
     readonly string checkRoot=Path.Combine(Path.GetTempPath(),"NHShelf-check-"+Guid.NewGuid().ToString("N"));
     string DataRoot=>ProbeMode?checkRoot:DevelopmentRoot;
-    readonly Api.Transport http=new(ExploreProbe?new ExploreService():MergeProbe?new SyntheticDownloads():ProbeMode?new TestService():null);
+    readonly Api.Transport http=new(HoverCheck?new HoverService():ExploreProbe?new ExploreService():MergeProbe?new SyntheticDownloads():ProbeMode?new TestService():null);
 #else
     string DataRoot=>DevelopmentRoot;
     readonly Api.Transport http=new();
@@ -37,6 +37,7 @@ public sealed partial class Main
 #if SHELF_CHECKS
         if(Environment.GetCommandLineArgs().Contains("--editions-check")){await CheckEditions();return;}
         if(Environment.GetCommandLineArgs().Contains("--device-check")){await CheckDevices();return;}
+        if(HoverCheck){await CheckHover();return;}
         if(ExploreProbe){await CheckExplore();return;}
         if(MergeProbe){await CheckMerge();return;}
         if(DownloadProbe){downloads=ConnectDownloads();await CheckDownloadControls();return;}
