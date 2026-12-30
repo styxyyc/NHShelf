@@ -33,6 +33,9 @@ public sealed partial class Main : Window
     public Main()
     {
         InitializeComponent();
+        Root.AllowDrop=true;
+        Root.DragOver+=ArchiveDragOver;
+        Root.Drop+=ArchiveDrop;
         ExtendsContentIntoTitleBar=true;
         SetTitleBar(Bar);
         Root.ActualThemeChanged+=(_,_)=>{if(AppWindow!=null){ApplyBrand();Caption();}};

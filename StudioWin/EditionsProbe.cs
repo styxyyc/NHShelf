@@ -49,6 +49,10 @@ public sealed partial class Main
             await Until(()=>closed && !popup.IsOpen && (!wait || !dialogOpen));
         }
         try{
+            if(Environment.GetCommandLineArgs().Contains("--file-entry")){
+                await CheckFileEntry(Check,Until);
+                return;
+            }
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);

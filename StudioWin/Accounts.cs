@@ -94,6 +94,13 @@ public sealed partial class Main
             UseProfile(null,null);
             Tip("账号验证失败，暂以访客浏览。请在账户中重试。"+Api.UserError.Explain(e));
         }finally{authenticating=false;}
+        var path=Environment.GetCommandLineArgs().Skip(1).FirstOrDefault(Api.LocalBooks.Supported);
+        if(path!=null){
+            page="书库";
+            ShowList();
+            await OpenArchive(path);
+            return;
+        }
         await LoadHome();
     }
     async Task LoadHome()
