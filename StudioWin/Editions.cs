@@ -7,6 +7,13 @@ namespace Shelf;
 
 public sealed partial class Main
 {
+    static Task<bool> ValidFiles(LibraryEntry[] entries)=>Task.Run(()=>entries.All(entry=>{
+        using var archive=new Reading.Archive(entry.Path);
+        return archive.Key==entry.LocalKey && archive.Count==entry.Pages;
+    }));
+    static bool StillSeparate(LocalLibrary source,LibraryEntry[] entries)=>
+        source.Editions().Where(g=>g.Length==1).Select(g=>g[0]).ToHashSet().IsSupersetOf(entries);
+
     void EditionClick(object sender,RoutedEventArgs args){
         var book=(Book)((Button)sender).DataContext;
         if(selecting)Select(book,Down(Windows.System.VirtualKey.Shift),true);
@@ -46,11 +53,7 @@ public sealed partial class Main
         if(suggestion!=null)dialog.PrimaryButtonClick+=async (_,e)=>{
             var pending=e.GetDeferral();
             try{
-                var valid=await Task.Run(()=>entries.All(entry=>{
-                    using var archive=new Reading.Archive(entry.Path);
-                    return archive.Key==entry.LocalKey && archive.Count==entry.Pages;
-                }));
-                if(source!=library || !valid || !source.Editions().Where(g=>g.Length==1).Select(g=>g[0]).ToHashSet().IsSupersetOf(entries))
+                if(!await ValidFiles(entries) || source!=library || !StillSeparate(source,entries))
                     throw new InvalidOperationException("文件或版本组已变化，请重新查找");
             }catch(Exception ex){
                 e.Cancel=true;
@@ -91,6 +94,7 @@ public sealed partial class Main
                 if(detach)source.Separate(chosen.LocalKey);
                 else if(choice==ContentDialogResult.None)return;
                 else if(!creating && choice==ContentDialogResult.Primary){await OpenArchive(chosen.Path);return;}
+                else if(suggestion!=null && !StillSeparate(source,entries)){Tip("版本组已变化，请重新查找");return;}
                 else source.GroupEditions(entries,chosen.LocalKey);
             }
             RefreshLibrary();

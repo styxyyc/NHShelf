@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog;
+    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -52,6 +52,32 @@ public sealed partial class Main
                 for(int i=1;i<=5;i++)zip.CreateEntryFromFile(Path.Combine(AppContext.BaseDirectory,"Native.png"),i+".png");
             foreach(var path in paths.Skip(1))File.Copy(paths[0],path);
             var pristine=File.ReadAllBytes(paths[0]);
+            if(Environment.GetCommandLineArgs().Contains("--series")){
+                foreach(int number in new[]{3,1}){
+                    var title="星の海 Vol. "+number;
+                    var meta=new NativeShelf.Core.Book(number,new(title,title,title),new(""),new(""),
+                        [new(77,"artist","Azure"),new(100,"language","japanese")],5,0,[]);
+                    await library.AddDownloadAsync(paths[number-1],meta);
+                }
+                ShowList();
+                var report=await Shelf.Library.SeriesReview.ScanAsync(library.Editions(),session.Token);
+                await OpenVolume(report.Series.Single().Volumes.First().Editions.Single());
+                await Until(()=>readingView!=null);
+                await Task.Delay(340);
+                CloseReader();
+                Check(history.Any(b=>b.LocalPath==paths[0]),"series selection opens first archive");
+                BrowseSeries(null,null);
+                await Until(()=>seriesDialog?.PrimaryButtonText=="阅读");
+                var volumes=((StackPanel)seriesDialog.Content).Children.OfType<ListView>().Single();
+                Check(volumes.Items.Count==2 && volumes.Items[0].ToString().Contains("第 1 卷") && volumes.Items[0].ToString().Contains("第 2 卷"),"volume order and gap");
+                volumes.SelectedIndex=0;
+                await Shot("series",440);
+                await InvokeDialog(seriesDialog);
+                await Until(()=>readingView!=null);
+                CloseReader();
+                Check(library.Editions().Count==2 && history.Any(b=>b.LocalPath==paths[0]),"series opens first archive unchanged");
+                return;
+            }
             if(!Environment.GetCommandLineArgs().Contains("--translations")){
             await library.ImportAsync(paths);
             ShowList();
@@ -161,6 +187,12 @@ public sealed partial class Main
                 await library.AddDownloadAsync(paths[i],meta);
                 jobs[i]=new Job{Metadata=meta,File=paths[i],State=Phase.Completed};
             }
+            var pairEntries=Shelf.Library.EditionSuggestions.Find(library.Editions(),jobs.Select(j=>(j.File,j.Metadata))).Single().Candidates.Select(c=>c.Entry).ToArray();
+            Check(await ValidFiles(pairEntries) && StillSeparate(library,pairEntries),"candidate file keys and groups valid");
+            library.GroupEditions(pairEntries,pairEntries[0].LocalKey);
+            Check(!StillSeparate(library,pairEntries),"reject stale candidate after grouping");
+            library.Separate(pairEntries[0].LocalKey);
+            Check(StillSeparate(library,pairEntries) && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"detach and keep originals");
             for(int attempt=0;attempt<2;attempt++){
                 translationDialog=editionDialog=null;
                 ReviewTranslations(jobs);
