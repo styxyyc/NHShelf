@@ -1,5 +1,6 @@
 mod desktop;
 mod ranking;
+mod smart;
 mod topics;
 use crate::catalog::owned;
 use serde::{Deserialize, Serialize};
@@ -328,6 +329,7 @@ fn plan(w: Window) -> Option<serde_json::Value> {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase")]
 enum Request {
+    Smart(smart::Smart),
     Topics(topics::Topics),
     Score(Batch),
     Rank(ranking::Ranking),
@@ -337,6 +339,7 @@ enum Request {
 }
 fn calculate(bytes: &[u8]) -> Option<String> {
     match serde_json::from_slice(bytes).ok()? {
+        Request::Smart(s) => serde_json::to_string(&s.filter()).ok(),
         Request::Topics(t) => serde_json::to_string(&t.select()?).ok(),
         Request::Profile(r) => r.profile(),
         Request::Rank(r) => serde_json::to_string(&r.rank()?).ok(),
