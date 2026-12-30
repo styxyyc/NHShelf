@@ -164,6 +164,11 @@ internal fun Manager(model: ShelfModel, privacy: () -> Unit, detail: (String) ->
 
 @Composable
 private fun BackupScreen(model: ShelfModel, back: () -> Unit) {
+    var webDav by remember(model) { mutableStateOf(false) }
+    if (webDav && model.signedIn) {
+        WebDavScreen(model) { webDav = false }
+        return
+    }
     val vault = model.vault
     var code by remember { mutableStateOf("") }
     var decrypt by remember { mutableStateOf("") }
@@ -198,6 +203,11 @@ private fun BackupScreen(model: ShelfModel, back: () -> Unit) {
                     }
                 }
                 if (lan.busy || lan.status.isNotBlank()) Hint(if (lan.busy) "正在连接电脑" else lan.status)
+            }
+        }
+        Panel {
+            ToolRow("WebDAV 加密备份", if (model.signedIn) "手动备份或恢复账号书架" else "需要先切换到账号书库") {
+                if (model.signedIn) webDav = true else model.notify("请先切换到要备份或恢复的账号书库")
             }
         }
         Panel("完整备份") {

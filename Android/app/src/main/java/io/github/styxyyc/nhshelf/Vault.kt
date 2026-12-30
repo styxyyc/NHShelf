@@ -43,6 +43,7 @@ internal class Vault(private val model: ShelfModel) {
         }
         ShelfExchange(model.profile?.let { "account-${it.id}" } ?: "guest",device)
     }
+    val davSnapshot by lazy { DavSnapshot(checkNotNull(model.profile).id, exchange) }
     private val prior get() = prefs.getString("exchangeBase",null)
 
     fun export(uri: Uri?) {

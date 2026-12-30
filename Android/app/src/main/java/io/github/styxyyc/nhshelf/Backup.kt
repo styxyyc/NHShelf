@@ -33,6 +33,22 @@ internal object Backup {
 
     fun newCode(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(rng::nextBytes))
 
+    fun newExchangeCode(): String = Base64.getEncoder().encodeToString(ByteArray(32).also(rng::nextBytes))
+
+    fun sealExchange(packet: String, code: String): ByteArray {
+        val clear = packet.encodeToByteArray()
+        if (clear.size > 32 * ComicArchive.MIB - 65) problem("记录容量超出上限")
+        val key = Base64.getDecoder().decode(code.trim())
+        try {
+            val iv = ByteArray(12).also(rng::nextBytes)
+            val hash = MessageDigest.getInstance("SHA-256").digest(key)
+            return "NHSF1".encodeToByteArray() + hash + iv + cipher(code, iv, Cipher.ENCRYPT_MODE).doFinal(clear)
+        } finally {
+            key.fill(0)
+            clear.fill(0)
+        }
+    }
+
     private fun cipher(code: String, iv: ByteArray, mode: Int): Cipher {
         val bytes = Base64.getUrlDecoder().decode(code.trim().replace('+', '-').replace('/', '_'))
         require(bytes.size == 32)
