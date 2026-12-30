@@ -16,6 +16,13 @@ public sealed partial class Main
         }
         try{
             page="下载";ShowList();
+            foreach(int width in new[]{390,740}){
+                Tools.Width=DownloadPane.Width=width;
+                await Task.Delay(250);
+                if(JobFilter.ColumnDefinitions.Count!=(width==390?3:6) || Grid.GetRow(QueueActions)!=(width==390?1:0)
+                    || QueueActions.ActualWidth>width || QueueActions.ActualWidth==0)throw new Exception("layout "+width);
+            }
+            Tools.Width=DownloadPane.Width=double.NaN;
             if(StartDownloads.IsEnabled||PauseDownloads.IsEnabled)throw new Exception("empty");
             manager.Submit(Enumerable.Range(1,4).Select(i=>new DownloadRequest(i,"Sample "+i,"",3,false)).ToArray());
             RefreshJobs();
@@ -25,12 +32,13 @@ public sealed partial class Main
             JobList.SelectedItems.Add(JobList.Items[0]);
             JobList.SelectedItems.Add(JobList.Items[1]);
             if(SelectedJobs().Length!=2)throw new Exception("extended selection");
-            JobFilter.SelectedIndex=2;
+            if(!Equals(((ContentControl)JobFilter.Children[2]).Content,"等待中 2"))throw new Exception("counts");
+            SelectJobFilter(2);
             await Press(PauseDownloads);
             if(manager.Jobs.Any(j=>j.State!=Phase.Paused)||PauseDownloads.IsEnabled)throw new Exception("pause");
             await Press(StartDownloads);
             if(manager.Jobs.Any(j=>j.State==Phase.Paused))throw new Exception("resume");
-            File.WriteAllText(report,"PASS empty, start without selection, multi-select, filtered pause and resume all");
+            File.WriteAllText(report,"PASS widths 390/740, counts, empty, start without selection, multi-select, filtered pause and resume all");
         }catch(Exception e){File.WriteAllText(report,e.ToString());}
         finally{manager.Dispose();Application.Current.Exit();}
     }

@@ -3,17 +3,48 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
+using Microsoft.UI.Xaml.Controls.Primitives;
 namespace Shelf;
 
 public sealed partial class Main
 {
     DownloadQueue manager;
     readonly DispatcherTimer downloadClock=new(){Interval=TimeSpan.FromMilliseconds(500)};
+    static readonly string[] filterNames=["全部","下载中","等待中","已暂停","已完成","失败"];
+    static readonly Phase[] filterStates=[Phase.Running,Phase.Waiting,Phase.Paused,Phase.Completed,Phase.Failed];
+    int jobFilterIndex;
+    void SelectJobFilter(int index){
+        jobFilterIndex=index;
+        for(int i=0;i<JobFilter.Children.Count;i++)
+            ((ToggleButton)JobFilter.Children[i]).IsChecked=i==index;
+        if(manager!=null && page=="下载")RefreshJobs();
+    }
+    void ArrangeDownloadTools(){
+        bool wrap=Tools.ActualWidth<460;
+        Grid.SetRow(QueueActions,wrap?1:0);
+        Grid.SetColumn(QueueActions,wrap?0:1);
+        Grid.SetColumnSpan(QueueActions,wrap?6:5);
+        int columns=DownloadPane.ActualWidth switch { >=660=>6, >=324=>3, _=>2 };
+        if(JobFilter.ColumnDefinitions.Count==columns)return;
+        JobFilter.ColumnDefinitions.Clear();
+        JobFilter.RowDefinitions.Clear();
+        for(int i=0;i<columns;i++)JobFilter.ColumnDefinitions.Add(new ColumnDefinition());
+        for(int i=0;i<filterNames.Length/columns;i++)JobFilter.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        for(int i=0;i<JobFilter.Children.Count;i++){
+            Grid.SetColumn((FrameworkElement)JobFilter.Children[i],i%columns);
+            Grid.SetRow((FrameworkElement)JobFilter.Children[i],i/columns);
+        }
+    }
     void InitializeDownloads(){
         downloadClock.Tick+=(_,_)=>{if(manager!=null && page=="下载")RefreshJobs();};
-        JobFilter.ItemsSource=new[]{"全部","下载中","等待中","已暂停","已完成","失败"};
-        JobFilter.SelectedIndex=0;
-        JobFilter.SelectionChanged+=(_,_)=>{if(manager!=null && page=="下载")RefreshJobs();};
+        foreach(string label in filterNames){
+            int index=JobFilter.Children.Count;
+            var button=new ToggleButton{Content=label,HorizontalAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(4,5,4,5)};
+            button.Click+=(_,_)=>SelectJobFilter(index);
+            JobFilter.Children.Add(button);
+        }
+        DownloadPane.SizeChanged+=(_,_)=>ArrangeDownloadTools();
+        SelectJobFilter(0);
         JobList.SelectionChanged+=(_,_)=>UpdateBatch();
         StartDownloads.Click+=(_,_)=>Apply(Phase.Waiting);
         PauseDownloads.Click+=(_,_)=>Apply(Phase.Paused);
@@ -28,7 +59,7 @@ public sealed partial class Main
         manager=null;
         JobList.Items.Clear();
         rows.Clear();
-        JobFilter.SelectedIndex=0;
+        SelectJobFilter(0);
     }
     IDownloadSubmission ConnectDownloads(){
         var home=Owner==0?DataRoot:ProfileRoot;
@@ -60,7 +91,7 @@ public sealed partial class Main
     }
     void ShowDownloads(){
         bool show=page=="下载"&&manager!=null;
-        DownloadPane.Visibility=show?Visibility.Visible:Visibility.Collapsed;
+        QueueActions.Visibility=DownloadPane.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         Scroll.Visibility=show?Visibility.Collapsed:Visibility.Visible;
         Language.Visibility=show || page=="书库"?Visibility.Collapsed:Visibility.Visible;
         ChooseBooks.Visibility=show?Visibility.Collapsed:Visibility.Visible;
@@ -156,8 +187,13 @@ public sealed partial class Main
         ClearDownloads.IsEnabled=all.Any(j=>j.State==Phase.Completed);
         Heading.Text=$"下载 · {all.Length}";
         Remaining.Text=$"剩余 {all.Count(j=>j.State!=Phase.Completed)}";
-        Phase[] filters=[Phase.Running,Phase.Waiting,Phase.Paused,Phase.Completed,Phase.Failed];
-        var visible=all.Where(j=>JobFilter.SelectedIndex<=0||j.State==filters[JobFilter.SelectedIndex-1]).ToArray();
+        for(int i=0;i<filterNames.Length;i++){
+            int count=i==0?all.Length:all.Count(j=>j.State==filterStates[i-1]);
+            var button=(ToggleButton)JobFilter.Children[i];
+            string label=$"{filterNames[i]} {count}";
+            if(!Equals(button.Content,label))button.Content=label;
+        }
+        var visible=all.Where(j=>jobFilterIndex==0||j.State==filterStates[jobFilterIndex-1]).ToArray();
         NoDownloads.Visibility=visible.Length==0?Visibility.Visible:Visibility.Collapsed;
         foreach(var j in rows.Keys.Except(visible).ToArray()){
             JobList.Items.Remove(rows[j].Item);rows.Remove(j);

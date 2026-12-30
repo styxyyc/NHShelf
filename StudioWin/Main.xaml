@@ -83,6 +83,17 @@
 </NavigationView.FooterMenuItems>
 <Grid Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" x:Name="Surface" RowDefinitions="Auto,*">
 <Grid x:Name="Tools" RowDefinitions="Auto,Auto" Margin="28,20,24,14" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+<StackPanel x:Name="QueueActions" VerticalAlignment="Center" Grid.Column="1" Grid.ColumnSpan="5" HorizontalAlignment="Right" Visibility="Collapsed" Orientation="Horizontal" Spacing="8">
+<Button x:Name="StartDownloads" Padding="7,5" Background="{StaticResource Ruby}" Foreground="White" Content="▶ 全部下载"/>
+<Button x:Name="PauseDownloads" Padding="7,5" Content="Ⅱ 暂停全部"/>
+<DropDownButton Padding="7,5" Content="更多操作"><DropDownButton.Flyout><MenuFlyout>
+<MenuFlyoutItem x:Name="RetryDownloads" Text="重试全部失败任务"/>
+<MenuFlyoutItem x:Name="ClearDownloads" Text="清除已完成记录"/>
+<MenuFlyoutSeparator/>
+<MenuFlyoutItem x:Name="DownloadFolder" Text="打开下载目录"/>
+<MenuFlyoutItem x:Name="DownloadOptions" Text="下载设置"/>
+</MenuFlyout></DropDownButton.Flyout></DropDownButton>
+</StackPanel>
 <TextBlock x:Name="Heading" MaxWidth="285" TextWrapping="NoWrap" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
 <StackPanel x:Name="Shortcuts" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE8EC;"/><TextBlock Text="标签浏览"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE716;"/><TextBlock Text="关注作者"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE8B1;"/><TextBlock Text="随机一本"/></StackPanel></Button></StackPanel>
 <Button x:Name="ChooseBooks" Grid.Column="2" Loaded="PressReady" Style="{StaticResource Quiet}" Click="StartSelect" Content="选择"/>
@@ -92,22 +103,11 @@
 <Button.Flyout><MenuFlyout><MenuFlyoutItem Text="紧凑" Tag="126" Click="Density"/><MenuFlyoutItem Text="标准" Tag="158" Click="Density"/><MenuFlyoutItem Text="大封面" Tag="204" Click="Density"/></MenuFlyout></Button.Flyout></Button>
 </Grid>
 <Grid Grid.Row="1" x:Name="DownloadPane" RowDefinitions="Auto,Auto,Auto,*" Margin="24,4,24,12" RowSpacing="10" Visibility="Collapsed">
-<StackPanel Orientation="Horizontal" Spacing="8">
-<Button x:Name="StartDownloads" Background="{StaticResource Ruby}" Foreground="White" Content="▶ 全部下载"/>
-<Button x:Name="PauseDownloads" Content="Ⅱ 暂停全部"/>
-<DropDownButton Content="更多操作"><DropDownButton.Flyout><MenuFlyout>
-<MenuFlyoutItem x:Name="RetryDownloads" Text="重试全部失败任务"/>
-<MenuFlyoutItem x:Name="ClearDownloads" Text="清除已完成记录"/>
-<MenuFlyoutSeparator/>
-<MenuFlyoutItem x:Name="DownloadFolder" Text="打开下载目录"/>
-<MenuFlyoutItem x:Name="DownloadOptions" Text="下载设置"/>
-</MenuFlyout></DropDownButton.Flyout></DropDownButton>
-</StackPanel>
-<StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="14">
-<ComboBox x:Name="JobFilter" MinWidth="120"/>
-<TextBlock x:Name="Remaining" VerticalAlignment="Center"/>
-</StackPanel>
-<StackPanel Grid.Row="2" x:Name="SelectedActions" Orientation="Horizontal" Spacing="6" Visibility="Collapsed"/>
+<Grid x:Name='JobFilter' ColumnSpacing='4' RowSpacing='4'/>
+<TextBlock Grid.Row='1' x:Name='Remaining'/>
+<ScrollViewer Grid.Row="2" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+<StackPanel x:Name="SelectedActions" Orientation="Horizontal" Spacing="6" Visibility="Collapsed"/>
+</ScrollViewer>
 <ListView Grid.Row="3" x:Name="JobList" SelectionMode="Extended"/>
 <TextBlock Grid.Row="3" x:Name="NoDownloads" HorizontalAlignment="Center" Margin="0,72,0,0" Text="暂无下载任务" IsHitTestVisible="False"/>
 </Grid><ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
