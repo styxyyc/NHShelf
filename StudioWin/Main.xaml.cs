@@ -111,6 +111,14 @@ public sealed partial class Main : Window
         Search.Text=query=term;
         ShowList();
     }
+    bool dialogOpen;
+    async Task Present(ContentDialog dialog)
+    {
+        if(dialogOpen)return;
+        dialogOpen=true;
+        try { await dialog.ShowAsync(); }
+        finally { dialogOpen=false; }
+    }
     async void Navigate(NavigationView sender,NavigationViewItemInvokedEventArgs e)
     {
         var name=e.InvokedItem.ToString();
@@ -119,7 +127,7 @@ public sealed partial class Main : Window
             var theme=new ComboBox{ItemsSource=new[]{"跟随系统","浅色","深色"},SelectedIndex=(int)Root.RequestedTheme};
             theme.SelectionChanged+=(_,_)=>Root.RequestedTheme=(ElementTheme)theme.SelectedIndex;
             var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title=name=="设置"?"外观模式":"离线体验",Content=name=="设置"?theme:"使用 480 本公共样本，未连接个人账户。",CloseButtonText="完成",RequestedTheme=Root.RequestedTheme};
-            await dialog.ShowAsync();
+            await Present(dialog);
         }else if(page==name && current==null)Scroll.ChangeView(null,0,null);
         else Move(name);
     }
@@ -181,8 +189,11 @@ public sealed partial class Main : Window
         double width=Math.Max(300,Scroll.ActualWidth-34);
         columns=Math.Max(1,(int)(width/size));
         Layout.MinItemWidth=TopLayout.MinItemWidth=size;
-        Book.CardHeight=Math.Round((width/columns-22)*1.39);
-        foreach(var b in all)b.Update();
+        var height=Math.Round((width/columns-22)*1.39);
+        if(Book.CardHeight!=height){
+            Book.CardHeight=height;
+            foreach(var b in all)b.Update(nameof(Book.Height));
+        }
         Hot.ItemsSource=page=="发现"?results.OrderByDescending(b=>b.Likes).Take(columns).ToList():null;
     }
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
@@ -252,7 +263,8 @@ public sealed partial class Main : Window
     {
         if(value)selection.Add(b);else selection.Remove(b);
         b.Selected=value;
-        b.Update();
+        b.Update(nameof(Book.Check));
+        b.Update(nameof(Book.Outline));
     }
     void Clear(bool reset=true)
     {
@@ -265,7 +277,9 @@ public sealed partial class Main : Window
     {
         var b=(Book)((Button)sender).DataContext;
         b.Favorite=!b.Favorite;
-        b.Update();
+        b.Update(nameof(Book.Glyph));
+        b.Update(nameof(Book.Ink));
+        b.Update(nameof(Book.Hint));
         Tip(b.Favorite?"已加入收藏":"已取消收藏");
         if(current==null && page=="收藏")ShowList(Scroll.VerticalOffset);
     }
@@ -311,6 +325,7 @@ public sealed partial class Main : Window
         Tags.Children.Clear();
         foreach(var tag in b.Tags){
             var btn=new Button{Content="# "+tag,CornerRadius=new CornerRadius(16)};
+            btn.Loaded+=PressReady;
             btn.Click+=(_,_)=>Move("搜索结果",tag);
             Tags.Children.Add(btn);
         }
@@ -340,6 +355,6 @@ public sealed partial class Main : Window
     {
         history.Remove(current);
         history.Insert(0,current);
-        await new ContentDialog{XamlRoot=Root.XamlRoot,Title=current.Title+" · 封面预览",Content=new Image{Source=current.Cover,MaxHeight=480},CloseButtonText="结束预览",RequestedTheme=Root.RequestedTheme}.ShowAsync();
+        await Present(new ContentDialog{XamlRoot=Root.XamlRoot,Title=current.Title+" · 封面预览",Content=new Image{Source=current.Cover,MaxHeight=480},CloseButtonText="结束预览",RequestedTheme=Root.RequestedTheme});
     }
 }

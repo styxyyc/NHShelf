@@ -4,7 +4,7 @@
 <Grid.Resources>
 <DataTemplate x:Key="Card">
 <Grid Margin="4,3,4,10" RightTapped="Context">
-<Button Style="{StaticResource Quiet}" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
+<Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
 <StackPanel Spacing="4">
 <Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
 <Grid Height="{Binding Height}" CornerRadius="7">
@@ -18,13 +18,13 @@
 <TextBlock Text="{Binding Title}" Margin="3,3,3,0" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
 <TextBlock Text="{Binding Author}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>
-<Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="13" Width="30" Height="30" Padding="0" CornerRadius="15" Background="#EFFFFFFF" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="13" Width="30" Height="30" Padding="0" CornerRadius="15" Background="#EFFFFFFF" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
 </Grid>
 </DataTemplate>
 </Grid.Resources>
-<TitleBar x:Name="Bar" IsBackButtonVisible="True" BackRequested="GoBack" IsPaneToggleButtonVisible="True" PaneToggleRequested="Toggle">
+<TitleBar Loaded="TitleReady" x:Name="Bar" IsBackButtonVisible="True" BackRequested="GoBack" IsPaneToggleButtonVisible="True" PaneToggleRequested="Toggle">
 <TitleBar.LeftHeader><StackPanel Orientation="Horizontal" Spacing="8">
-<Button Style="{StaticResource Quiet}" Click="Reload" ToolTipService.ToolTip="刷新 (F5)"><FontIcon Glyph="&#xE72C;" FontSize="15"/></Button>
+<Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Reload" ToolTipService.ToolTip="刷新 (F5)"><FontIcon Glyph="&#xE72C;" FontSize="15"/></Button>
 <Border CornerRadius="7" Background="{StaticResource Ruby}" Width="27" Height="27"><FontIcon Glyph="&#xE82D;" FontSize="16" Foreground="White"/></Border>
 <TextBlock Text="NHShelf" FontWeight="SemiBold" VerticalAlignment="Center"/>
 </StackPanel></TitleBar.LeftHeader>
@@ -32,31 +32,31 @@
 </TitleBar>
 <NavigationView Grid.Row="1" x:Name="Nav" OpenPaneLength="196" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsTitleBarAutoPaddingEnabled="False" ItemInvoked="Navigate" ExpandedModeThresholdWidth="1000" CompactModeThresholdWidth="600">
 <NavigationView.MenuItems>
-<NavigationViewItem Content="发现"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>
-<NavigationViewItem Content="探索"><NavigationViewItem.Icon><FontIcon Glyph="&#xE909;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="发现"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="探索"><NavigationViewItem.Icon><FontIcon Glyph="&#xE909;"/></NavigationViewItem.Icon></NavigationViewItem>
 <NavigationViewItemSeparator/>
-<NavigationViewItem Content="收藏"><NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;"/></NavigationViewItem.Icon></NavigationViewItem>
-<NavigationViewItem Content="历史"><NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;"/></NavigationViewItem.Icon></NavigationViewItem>
-<NavigationViewItem Content="书库"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon></NavigationViewItem>
-<NavigationViewItem Content="下载"><NavigationViewItem.Icon><FontIcon Glyph="&#xE896;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="收藏"><NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="历史"><NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="书库"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="下载"><NavigationViewItem.Icon><FontIcon Glyph="&#xE896;"/></NavigationViewItem.Icon></NavigationViewItem>
 </NavigationView.MenuItems><NavigationView.FooterMenuItems>
-<NavigationViewItem Content="设置"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon></NavigationViewItem>
-<NavigationViewItem Content="账户"><NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="设置"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem Loaded="PressReady" Content="账户"><NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;"/></NavigationViewItem.Icon></NavigationViewItem>
 </NavigationView.FooterMenuItems>
 <Grid x:Name="Surface" RowDefinitions="Auto,*">
 <Grid x:Name="Tools" Margin="28,18,28,8" ColumnDefinitions="*,Auto,Auto">
 <TextBlock x:Name="Heading" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
-<ComboBox x:Name="Language" Grid.Column="1" MinWidth="116" SelectionChanged="Filter"/>
-<Button x:Name="ViewButton" Grid.Column="2" Margin="8,0,0,0" ToolTipService.ToolTip="封面尺寸"><FontIcon Glyph="&#xECA5;" FontSize="16"/>
+<ComboBox Loaded="PressReady" x:Name="Language" Grid.Column="1" MinWidth="116" SelectionChanged="Filter"/>
+<Button Loaded="PressReady" x:Name="ViewButton" Grid.Column="2" Margin="8,0,0,0" ToolTipService.ToolTip="封面尺寸"><FontIcon Glyph="&#xECA5;" FontSize="16"/>
 <Button.Flyout><MenuFlyout><MenuFlyoutItem Text="紧凑" Tag="126" Click="Density"/><MenuFlyoutItem Text="标准" Tag="158" Click="Density"/><MenuFlyoutItem Text="大封面" Tag="204" Click="Density"/></MenuFlyout></Button.Flyout></Button>
 </Grid>
 <ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
 <StackPanel Margin="17,0,17,80">
 <StackPanel x:Name="Home">
 <StackPanel Orientation="Horizontal" Margin="5,0,0,9" Spacing="6">
-<Button Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE8EC;"/><TextBlock Text="标签浏览"/></StackPanel></Button><Button Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE716;"/><TextBlock Text="关注作者"/></StackPanel></Button><Button Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE8B1;"/><TextBlock Text="随机一本"/></StackPanel></Button>
+<Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE8EC;"/><TextBlock Text="标签浏览"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE716;"/><TextBlock Text="关注作者"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{StaticResource Ruby}" FontSize="16" Glyph="&#xE8B1;"/><TextBlock Text="随机一本"/></StackPanel></Button>
 </StackPanel>
-<Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
+<Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button Loaded="PressReady" HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Card}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <TextBlock Margin="11,10,0,7" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>
@@ -64,7 +64,7 @@
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 </StackPanel></ScrollViewer>
 <Border Grid.Row="1" x:Name="Batch" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
-<StackPanel Orientation="Horizontal" Spacing="20"><TextBlock x:Name="Count" VerticalAlignment="Center"/><Button Click="Download" Background="{StaticResource Ruby}" Foreground="White">批量下载</Button><Button Click="Cancel">取消</Button></StackPanel></Border>
+<StackPanel Orientation="Horizontal" Spacing="20"><TextBlock x:Name="Count" VerticalAlignment="Center"/><Button Loaded="PressReady" Click="Download" Background="{StaticResource Ruby}" Foreground="White">批量下载</Button><Button Loaded="PressReady" Click="Cancel">取消</Button></StackPanel></Border>
 <ScrollViewer x:Name="Detail" Grid.RowSpan="2" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
 <StackPanel Margin="36,40" Spacing="24">
 <Grid x:Name="Hero" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="36" RowSpacing="16">
@@ -72,13 +72,13 @@
 <StackPanel x:Name="Meta" Grid.Column="1" Spacing="16" VerticalAlignment="Center">
 <TextBlock x:Name="Number" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 <TextBlock Text="{Binding Title}" Style="{ThemeResource TitleLargeTextBlockStyle}" TextWrapping="Wrap"/>
-<StackPanel Orientation="Horizontal" Spacing="10"><HyperlinkButton Content="{Binding Author}" Padding="0" Click="Author"/><Button x:Name="Follow" Click="Subscribe"/></StackPanel>
+<StackPanel Orientation="Horizontal" Spacing="10"><HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author"/><Button Loaded="PressReady" x:Name="Follow" Click="Subscribe"/></StackPanel>
 <TextBlock x:Name="Stats"/>
 <StackPanel Orientation="Horizontal" Spacing="8">
-<Button Background="{StaticResource Ruby}" Foreground="White" Padding="24,9" Click="Read">开始阅读</Button>
-<Button Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="40"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
-<Button Click="Download" ToolTipService.ToolTip="加入下载队列" Height="40"><FontIcon Glyph="&#xE896;"/></Button>
-<Button Height="40" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
+<Button Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" Padding="24,9" Click="Read">开始阅读</Button>
+<Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="40"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
+<Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="40"><FontIcon Glyph="&#xE896;"/></Button>
+<Button Loaded="PressReady" Height="40" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
 </StackPanel>
 <StackPanel x:Name="Tags" Orientation="Horizontal" Spacing="6"/>
 </StackPanel></Grid>

@@ -55,7 +55,7 @@ public class Book : INotifyPropertyChanged
     public static double CardHeight=195;
     public double Height=>CardHeight;
     public event PropertyChangedEventHandler PropertyChanged;
-    public void Update()=>PropertyChanged?.Invoke(this,new(""));
+    public void Update(string property)=>PropertyChanged?.Invoke(this,new(property));
     public static string Folder;
     public static int Requests, Opened, Hits;
     BitmapImage image;
@@ -95,4 +95,3 @@ static class Core
         } finally { nh_text_free(ptr); }
     }
 }
-

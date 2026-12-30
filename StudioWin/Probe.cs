@@ -28,9 +28,9 @@ public sealed partial class Main
     [DllImport("gdi32")] static extern bool DeleteObject(nint obj);
     [DllImport("gdi32")] static extern bool DeleteDC(nint dc);
     [DllImport("gdi32")] static extern int GetDIBits(nint dc,nint bmp,int start,int count,[Out] byte[] pixels,int[] info,int mode);
-    async Task Shot(string name)
+    async Task Shot(string name, int delay=600)
     {
-        await Task.Delay(name=="00-first"?0:600);
+        await Task.Delay(name=="00-first"?0:delay);
         var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
         var dc=GetDC(hwnd);
         var buffer=CreateCompatibleDC(dc);
@@ -50,11 +50,53 @@ public sealed partial class Main
         encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)w,(uint)h,96,96,pixels);
         await encoder.FlushAsync();
     }
+    async Task PressProbe()
+    {
+        Directory.CreateDirectory(output);
+        await Task.Delay(700);
+        var tile=(Grid)Hot.TryGetElement(0);
+        var cover=(Button)tile.Children[0];
+        var heart=(Button)tile.Children[1];
+        var book=(Book)heart.DataContext;
+        bool saved=book.Favorite;
+        void State(Control c,string name)
+        {
+            if(!VisualStateManager.GoToState(c,name,true))throw new InvalidOperationException(name);
+        }
+        void Invoke(Button b)=>((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke();
+        await Shot("press-1-rest",0);
+        State(cover,"Pressed");
+        await Shot("press-2-cover",160);
+        State(cover,"Normal");
+        await Shot("press-3-cancel",160);
+        State(heart,"Pressed");
+        await Shot("press-4-heart",160);
+        State(heart,"PointerOver");
+        Invoke(heart);
+        await Shot("press-5-favorite",200);
+        bool favoriteOK=book.Favorite!=saved && current==null;
+        Invoke(cover);
+        await Task.Delay(450);
+        await Shot("press-6-detail",0);
+        State(Follow,"Pressed");
+        await Shot("press-7-button",160);
+        State(Follow,"Normal");
+        Invoke(Follow);
+        await Shot("press-8-release",200);
+        File.WriteAllText(Path.Combine(output,"press.txt"),
+            $"animations={preferences.AnimationsEnabled} favorite={favoriteOK} detail={current==book} follow={following.Contains(book.Author)}");
+    }
+
     async void Loaded(object sender,RoutedEventArgs e)
     {
         double dpi=Root.XamlRoot.RasterizationScale;
         var actual=AppWindow.Size;
         AppWindow.Resize(new(actual.Width+(int)Math.Round((1280-Root.ActualWidth)*dpi),actual.Height+(int)Math.Round((800-Root.ActualHeight)*dpi)));
+        if(Environment.GetCommandLineArgs().Contains("--press-probe")){
+            await PressProbe();
+            Close();
+            return;
+        }
         if(!Environment.GetCommandLineArgs().Contains("--probe"))return;
         Directory.CreateDirectory(output);
         File.WriteAllText(Path.Combine(output,"log.txt"),"");
