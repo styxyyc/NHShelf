@@ -6,11 +6,12 @@ namespace Shelf;
 
 public sealed partial class Main
 {
+    static bool CheckImages=>Environment.GetCommandLineArgs().Contains("--images-check");
     static bool CheckProfile=>Environment.GetCommandLineArgs().Contains("--profile-check");
     static bool CheckOnline=>Environment.GetCommandLineArgs().Contains("--online-check");
-    static bool Demo=>!CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
+    static bool Demo=>!CheckImages && !CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
     readonly string checkRoot=Path.Combine(Path.GetTempPath(),"NHShelf-check-"+Guid.NewGuid().ToString("N"));
-    string DataRoot=>CheckProfile?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
+    string DataRoot=>CheckProfile || CheckImages?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
     readonly Api.Transport http=new(CheckProfile?new TestService():null);
     OnlineCatalog online;
     IDownloadSubmission downloads;
@@ -38,9 +39,22 @@ public sealed partial class Main
         token.ThrowIfCancellationRequested();
         return new(route,reply.Result.Where(c=>!c.Blacklisted).Select(online.Map).DistinctBy(b=>b.Id).ToList(),[],reply.NumPages);
     }
+    // Start the first row as soon as its metadata arrives, without waiting for the other feed.
+    async Task Prime(Book book,CancellationToken ct)
+    {
+        try{
+            using var priority=Api.NetworkScope.Enter(Api.Feature.Pictures,Api.Urgency.Interactive);
+            await online.Media(book.FileName,true,ct);
+        }catch(Exception e) when(e is OperationCanceledException or Api.UserError or IOException){}
+    }
     async Task<List<Book>> PopularItems(bool refresh,CancellationToken token)
     {
-        try{return (await FetchFeed(new(Api.Area.Hot),refresh,token)).Items;}
+        try{
+            var popular=(await FetchFeed(new(Api.Area.Hot),refresh,token)).Items;
+            if(page=="发现" && feed==null)
+                foreach(var book in popular.Take(2))_=Prime(book,token);
+            return popular;
+        }
         catch(Api.UserError ex){if(!token.IsCancellationRequested)Tip(ex.Message);return [];}
     }
     async Task Browse(Api.Route route,string target,string term="",bool replace=false,Book seed=null)
@@ -50,6 +64,8 @@ public sealed partial class Main
             if(feed==null)_=online.Hosts(token);
             var hot=target is "发现" or "探索"?PopularItems(replace,token):null;
             var next=await FetchFeed(route,replace,token);
+            if(target=="发现" && feed==null)
+                foreach(var book in next.Items.Take(2))_=Prime(book,token);
             if(hot!=null)next.Hot.AddRange(await hot);
             if(target=="探索"){
                 var pool=next.Items.Concat(next.Hot).Concat(feed?.Items??[]).DistinctBy(b=>b.Id).Take(120).ToList();

@@ -11,6 +11,43 @@ public sealed partial class Main
         while(dir!=null && !Directory.Exists(Path.Combine(dir.FullName,"UI-Reference")))dir=dir.Parent;
         return Path.Combine(dir.FullName,"Preview","WinUI3-Reader","Voyage.cbz");
     }
+    async Task CheckThumbnails()
+    {
+        Directory.CreateDirectory(output);
+        var log=Path.Combine(output,"images.txt");
+        File.WriteAllText(log,"");
+        void Note(string text)=>File.AppendAllText(log,text+"\n");
+        try{
+            var disk=online.Thumbnails=new ThumbnailCache(checkRoot);
+            var ct=request.Token;
+            var first=await FetchFeed(new(),false,ct);
+            var four=first.Items.Take(4).ToList();
+            var sw=System.Diagnostics.Stopwatch.StartNew();
+            var duplicate=Prime(four[0],ct);
+            foreach(var b in four)_=Prime(b,ct);
+            page="搜索结果";
+            feed=first with{Items=four,Last=1};
+            ShowList();
+            for(int i=0;i<1000 && Book.Opened<4;i++){
+                await Task.Delay(40);
+                if(i==54)Note($"2.2s opened={Book.Opened}");
+            }
+            await duplicate;
+            Note($"first pass ms={sw.ElapsedMilliseconds} decoded={Book.Opened} network={disk.Requests} disk={disk.DiskHits} mergedWaits={disk.Waiters} resident={resident}");
+            int before=disk.Requests;
+            sw.Restart();
+            await Task.WhenAll(four.Select(b=>online.Media(b.FileName,true,ct)));
+            Note($"disk re-read ms={sw.ElapsedMilliseconds} network={disk.Requests-before}");
+            int decoded=Book.Opened;
+            ShowList(prepared:[]);
+            await Task.Delay(180);
+            ShowList(prepared:four);
+            await Task.Delay(300);
+            Note($"return extraDecode={Book.Opened-decoded} network={disk.Requests-before} visible={VisibleRange()}");
+        }catch(Exception e){Note(Api.UserError.Explain(e));}
+        finally{Application.Current.Exit();}
+    }
+
     async Task CheckBusiness()
     {
         Directory.CreateDirectory(output);

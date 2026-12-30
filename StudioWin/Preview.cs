@@ -99,12 +99,13 @@ public sealed partial class Main
     async Task Thumbnail(string path,Image image,CancellationToken token)
     {
         try{
+            using var priority=NativeShelf.Core.NetworkScope.Enter(NativeShelf.Core.Feature.Hover,NativeShelf.Core.Urgency.Batch);
             var bytes=await online.Media(path,true,token);
             using var stream=new MemoryStream(bytes);
             using var random=stream.AsRandomAccessStream();
             var source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage{DecodePixelWidth=224};
             await source.SetSourceAsync(random);
             if(!token.IsCancellationRequested)image.Source=source;
-        }catch(Exception ex) when(ex is OperationCanceledException or IOException or NativeShelf.Core.UserError or System.Runtime.InteropServices.COMException){}
+        }catch(Exception ex) when(ex is OperationCanceledException or InvalidDataException or IOException or NativeShelf.Core.UserError or System.Runtime.InteropServices.COMException){}
     }
 }

@@ -17,7 +17,9 @@ public sealed partial class Main
     record Entry(BitmapImage Image,int Width,long Bytes,LinkedListNode<Book> Node);
     readonly Dictionary<Book,Entry> cache=[];
     readonly LinkedList<Book> lru=new();
-    readonly HashSet<Book> decoding=[];
+    readonly Dictionary<Book,CancellationTokenSource> decoding=[];
+    int canceledImages;
+    Book preloading;
     readonly HashSet<Image> mounted=[];
     readonly Dictionary<Book,int> demand=[];
     readonly Dictionary<Book,List<Image>> targets=[];
@@ -79,16 +81,21 @@ public sealed partial class Main
             targets.Clear();
             foreach(var book in waitingFor)Want(book,Band(Book.CardHeight/1.39),null);
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
+            var visible=new List<(Book Book,Image Target,double Width,Windows.Foundation.Point Point)>();
             foreach(var img in mounted){
                 if(img.DataContext is not Book b || img.Parent is not Grid box || box.ActualWidth<=0)continue;
                 var view=current==null?Scroll:Detail;
                 if((img.Tag is true)!=(current!=null))continue;
-                var y=box.TransformToVisual(view).TransformPoint(default).Y;
-                if(y+box.ActualHeight<=0 || y>=view.ViewportHeight)continue;
-                Want(b,Band(box.ActualWidth),img);
+                var pt=box.TransformToVisual(view).TransformPoint(default);
+                if(pt.Y+box.ActualHeight<=0 || pt.Y>=view.ViewportHeight)continue;
+                visible.Add((b,img,box.ActualWidth,pt));
             }
+            foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
+                Want(item.Book,Band(item.Width),item.Target);
             if(current==null && plan.list==results)
-                foreach(int i in ahead)Want(results[i],Band(Book.CardHeight/1.39),null);
+                foreach(int i in ahead.Take(Demo?ahead.Length:6))Want(results[i],Band(Book.CardHeight/1.39),null);
+            foreach(var (book,job) in decoding.ToArray())
+                if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
             Pump();
         });
     }
@@ -119,20 +126,36 @@ public sealed partial class Main
     void Pump()
     {
         foreach(var (book,width) in demand){
-            if(decoding.Count>=4 || (decoding.Count>=2 && !targets.ContainsKey(book) && !waitingFor.Contains(book)))break;
+            if(decoding.Count>=4)break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
-            if(failedImages.Contains(book) || !decoding.Add(book))continue;
-            Decode(book,width);
+            if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
+            bool speculative=!targets.ContainsKey(book) && !waitingFor.Contains(book);
+            if(speculative && (preloading!=null || decoding.Count>=2))continue;
+            if(speculative)preloading=book;
+            var job=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+            decoding[book]=job;
+            Decode(book,width,job,speculative);
         }
     }
-    async void Decode(Book b,int width)
+    async void Decode(Book b,int width,CancellationTokenSource job,bool speculative)
     {
-        // Online reads can fail synchronously before the first await. Leave Pump's enumeration first.
-        if(!Demo)await System.Threading.Tasks.Task.Yield();
+        var token=job.Token;
+        bool full=b==current && b.Data!=null;
+        string path=full?b.Data.Cover.Path:b.FileName;
+        var source=online;
+        var priority=speculative?NativeShelf.Core.Urgency.Prefetch:
+            decoding.Count==1 || full?NativeShelf.Core.Urgency.Immediate:NativeShelf.Core.Urgency.Interactive;
+        await Task.Yield();
         try{
-            bool full=b==current && b.Data!=null;
-            var bytes=Demo?await File.ReadAllBytesAsync(Path.Combine(Book.Folder,b.FileName)):
-                await online.Media(full?b.Data.Cover.Path:b.FileName,true,CancellationToken.None);
+            token.ThrowIfCancellationRequested();
+            using var use=NativeShelf.Core.NetworkScope.Enter(NativeShelf.Core.Feature.Pictures,priority);
+            byte[] bytes;
+            if(b.LocalPath!=null){
+                using var archive=await Task.Run(()=>new Reading.Archive(b.LocalPath),token);
+                bytes=await archive.ReadAsync(1);
+            }else bytes=Demo?await File.ReadAllBytesAsync(Path.Combine(Book.Folder,path),token):
+                await source.Media(path,true,token);
+            token.ThrowIfCancellationRequested();
             if(!demand.TryGetValue(b,out var size)){discarded++;return;}
             width=full?420:Math.Max(width,size);
             using var file=new MemoryStream(bytes);
@@ -141,9 +164,10 @@ public sealed partial class Main
             Book.Requests++;
             await image.SetSourceAsync(stream);
             Book.Opened++;
+            token.ThrowIfCancellationRequested();
             if(!demand.ContainsKey(b)){discarded++;return;}
             if(cache.Remove(b,out var old)){resident-=old.Bytes;lru.Remove(old.Node);}
-            long cost=(long)width*(int)Math.Ceiling(width*600d/420)*4;
+            long cost=(long)image.PixelWidth*image.PixelHeight*4;
             cache[b]=new(image,width,cost,lru.AddFirst(b));
             resident+=cost;
             while(resident>PixelBudget){
@@ -164,10 +188,14 @@ public sealed partial class Main
                 whenReady=null;
                 resume();
             }
-        }catch(Exception ex) when(!Demo && ex is NativeShelf.Core.UserError or IOException or System.Runtime.InteropServices.COMException or ArgumentException){
-            failedImages.Add(b);
+        }catch(OperationCanceledException){canceledImages++;}
+        catch(Exception ex) when(!Demo && ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
+            if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
+            if(!token.IsCancellationRequested)failedImages.Add(b);
         }finally{
             decoding.Remove(b);
+            if(preloading==b)preloading=null;
+            job.Dispose();
             Pump();
         }
     }

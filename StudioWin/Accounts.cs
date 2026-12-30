@@ -40,7 +40,7 @@ public sealed partial class Main
         authors.Clear();
         votes.Clear();
         cache.Clear();lru.Clear();resident=0;failedImages.Clear();
-        online=new(http,all);
+        online=new(http,all){Thumbnails=new ThumbnailCache(ProfileRoot)};
         online.ApiClient.UseKey(key);
         downloadAccess=new(online.ApiClient,Owner,session.Token);
         foreach(var label in store.Read<Api.Tag>(Owner,"artist"))authors[label.Id]=label;

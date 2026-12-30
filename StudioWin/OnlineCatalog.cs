@@ -9,6 +9,7 @@ internal sealed class OnlineCatalog : Api.ICache
     readonly Dictionary<int,Book> byId=[];
     readonly List<Book> all;
     readonly string[] kinds=["tag","character","parody","artist","group"];
+    internal ThumbnailCache Thumbnails;
     internal readonly Api.Catalog ApiClient;
     string[] thumbs=Api.MediaAddress.Hosts(null,true),images=Api.MediaAddress.Hosts(null,false);
     internal OnlineCatalog(Api.Transport http,List<Book> books)
@@ -37,6 +38,12 @@ internal sealed class OnlineCatalog : Api.ICache
     public async Task<byte[]> Media(string path,bool thumb,CancellationToken token)
     {
         if(!Api.MediaAddress.ValidPath(path))throw new InvalidDataException("图片地址无效");
+        if(thumb && Thumbnails!=null)
+            return await Thumbnails.Read(path,t=>FetchImage(path,true,t),token).ConfigureAwait(false);
+        return await FetchImage(path,thumb,token).ConfigureAwait(false);
+    }
+    async Task<byte[]> FetchImage(string path,bool thumb,CancellationToken token)
+    {
         var servers=thumb?thumbs:images;
         for(int i=0;;i++){
             var uri=new Uri(servers[i]+"/"+path.TrimStart('/'));
