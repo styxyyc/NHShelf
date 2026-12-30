@@ -97,8 +97,12 @@ internal sealed class LegacyShelf
             var title = new[]{m.Title,m.JP,m.Pretty}.FirstOrDefault(t=>!string.IsNullOrWhiteSpace(t)) ?? $"作品 #{m.Id}";
             string cover = Api.MediaAddress.ValidPath(m.Cover) ? m.Cover : "";
             var ids = m.TagIds ?? [];
-            var labels = ids.Where(i=>settings.Labels?.ContainsKey(i)==true).Select(i=>
-                new Api.Tag(i,settings.Labels[i].Type,settings.Labels[i].Name)).ToArray();
+            var labels = ids.Select(i=> {
+                var label = settings.Labels?.GetValueOrDefault(i);
+                if (label != null) return new Api.Tag(i,label.Type,label.Name);
+                var language = Api.PublicationLanguage.Known(i);
+                return language == null ? null : new Api.Tag(i,"language",language);
+            }).OfType<Api.Tag>().ToArray();
             var card = new Api.Card(m.Id,title,m.JP,cover,m.Pages,m.Likes,ids);
             var at = Visits.GetValueOrDefault(m.Id)?.At ?? DateTimeOffset.UnixEpoch;
             Books[m.Id] = new(card,labels,at,Edition:$"web-{m.Id}-{Backup.Envelope.SiteEdition(cover,m.Pages) ?? $"pages-{m.Pages}"}");

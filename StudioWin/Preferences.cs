@@ -116,7 +116,7 @@ public sealed partial class Main
         var upgrade=SettingButton("预览导入");
         upgrade.IsEnabled=store!=null && library!=null;
         upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
-        PreferenceRow("从 NHShelf 5.8 导入",upgrade,"请先退出旧版。只补充缺少的记录，不迁移账号凭据，不修改原库。");
+        PreferenceRow("从 NHShelf 5.8 导入",upgrade,"6.0 原有书架按身份保留。导入 5.8 请先退出旧版，核对目标并勾选文件。只补缺，原库只读。");
         var webButton=BackupRows();
         webLink.Click+=(_,_)=>{
             if(webButton.IsEnabled && webLink.FocusState==FocusState.Keyboard)webButton.Focus(FocusState.Keyboard);

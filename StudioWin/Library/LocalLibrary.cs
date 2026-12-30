@@ -33,10 +33,10 @@ internal sealed class LocalLibrary : IDisposable
         catch { db.Dispose(); throw; }
     }
 
-    static string LanguageCode(Api.Book metadata)
+    internal static string LanguageCode(Api.Tag[] tags)
     {
-        var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(metadata.Tags)
-            .Concat(metadata.Tags.Select(t=>Api.PublicationLanguage.Known(t.Id))));
+        var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(tags)
+            .Concat(tags.Select(t=>Api.PublicationLanguage.Known(t.Id))));
         return languages.Length>1?"multi":languages.FirstOrDefault() switch{
             "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
     }
@@ -56,7 +56,7 @@ internal sealed class LocalLibrary : IDisposable
                 if(matches.Count()!=1)continue;
                 var book=matches.Single().Metadata;
                 if(book?.Tags==null || book.Id!=entry.Id || book.NumPages!=entry.Pages)continue;
-                db.Run("INSERT OR IGNORE INTO book_languages VALUES(?,?)",entry.Key,LanguageCode(book));
+                db.Run("INSERT OR IGNORE INTO book_languages VALUES(?,?)",entry.Key,LanguageCode(book.Tags));
             }
         });
     }
@@ -210,9 +210,15 @@ internal sealed class LocalLibrary : IDisposable
             result = new(path, archive.Key, preserve ? old.Title : title, preserve ? old.Author : author,
                 archive.Count, preserve ? old.Id : metadata?.Id ?? 0);
             if(metadata!=null){
-                var code=LanguageCode(metadata);
+                var code=LanguageCode(metadata.Tags);
                 db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",archive.Key,code);
                 result=result with{Language=code};
+            }
+            if (preserve)
+            {
+                var language = db.Get("SELECT language FROM book_languages WHERE local_key=?",
+                    r=>r.Text(),archive.Key).SingleOrDefault();
+                result=result with { Language=language ?? "und" };
             }
             if (old?.Key == result.LocalKey && old.Title == result.Title && old.Author == result.Author && old.Id == result.SiteId)
                 return;
