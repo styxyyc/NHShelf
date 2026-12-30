@@ -201,6 +201,68 @@ Check((await dav.DownloadPreviewAsync(name,target,code)).Items.Length==0,"confir
 using var stop=new CancellationTokenSource();stop.Cancel();
 try{await dav.ListAsync(stop.Token);throw new Exception("not cancelled");}
 catch(OperationCanceledException){Check(true,"cancellation");}
+try{await dav.DownloadPreviewAsync(name,target,code,sync:true);throw new Exception("legacy snapshot used");}
+catch(InvalidOperationException){Check(true,"ordinary backup has no sync ancestry");}
+var initial=src.Preview(null,null,true);
+Check(initial.Outgoing.Length==2 && initial.Items.Length==0 && a.Get("SELECT owner FROM shelf WHERE kind='dav-sync-v1'",r=>r.Number()).Count==0,"read-only initial sync");
+var first=await dav.UploadSyncAsync(initial,code);
+src.Apply(initial);
+var firstBytes=payload.ToArray();
+var clear=Envelope.Open(WriteFixture(firstBytes),code);
+string WriteFixture(byte[] bytes){var file=Path.Combine(root,"test.nhbackup");File.WriteAllBytes(file,bytes);return file;}
+Check(first.Name!=uploaded.Name && clear["records"].AsArray().Count==2 && !clear.ToString().Contains(sentinel) && !clear.ToString().Contains(code) && !clear.ToString().Contains("private-file"),"new encrypted sync file without credentials or local books");
+Put(b,7,"history",book with{Page=20});
+try{await dav.DownloadPreviewAsync(name,target,code,sync:true);throw new Exception("unrelated overwrite");}
+catch(InvalidOperationException){Check(true,"first contact conflict blocked");}
+Put(b,7,"history",book);
+var alt=book with{Card=new Card(42,"Alternate",Thumbnail:"galleries/72/thumb.jpg",NumPages:50),Edition="web-42-media-72-pages-50",Page=9};
+Put(b,7,"history",alt);
+var join=await dav.DownloadPreviewAsync(name,target,code,sync:true);
+Check(join.Outgoing.Length==1 && join.Items.Length==0,"same work separate edition");
+await dav.UploadSyncAsync(join,code);
+target.Apply(join);
+Put(a,7,"history",book with{Page=37,Furthest=37});
+var both=await dav.DownloadPreviewAsync(name,src,code,sync:true);
+Check(both.Items.Single().Page==9 && both.Outgoing.Length==1,"two-way preview");
+var priorName=name;
+conflict=true;
+try{await dav.UploadSyncAsync(both,code);throw new Exception("overwrite");}
+catch(IOException){Check(name==priorName && a.Get("SELECT edition FROM shelf WHERE edition=?",r=>r.Text(),alt.Edition).Count==0,"conditional failure keeps both sides");}
+conflict=false;
+await dav.UploadSyncAsync(both,code);
+src.Apply(both);
+Check(name!=priorName && (await dav.DownloadPreviewAsync(name,src,code,sync:true)).Items.Length==0,"new name and idempotent preview");
+var updated=await dav.DownloadPreviewAsync(name,target,code,sync:true);
+Check(updated.Items.Single().Page==37,"v1 revision round trip");
+await dav.UploadSyncAsync(updated,code);
+target.Apply(updated);
+var latest=payload;
+payload=firstBytes;
+try{await dav.DownloadPreviewAsync(name,target,code,sync:true);throw new Exception("old accepted");}
+catch(InvalidOperationException){Check(true,"stale ancestry rejected");}
+payload=latest;
+b.Run("DELETE FROM shelf WHERE owner=7 AND kind='favorite'");
+var removed=await dav.DownloadPreviewAsync(name,target,code,sync:true);
+Check(removed.Skipped==1 && removed.Items.Length==0 && removed.Outgoing.Length==0,"absence does not infer deletion or restore");
+Put(b,7,"favorite",book);
+var before=puts;
+try{await dav.UploadSyncAsync(removed,code);throw new Exception("stale local");}
+catch(InvalidOperationException){Check(before==puts,"stale preview blocked before PUT");}
+Put(a,7,"history",book with{Page=44,Furthest=44});
+Put(b,7,"history",book with{Page=40,Furthest=40});
+var bChange=await dav.DownloadPreviewAsync(name,target,code,sync:true);
+await dav.UploadSyncAsync(bChange,code);
+target.Apply(bChange);
+var concurrent=await dav.DownloadPreviewAsync(name,src,code,sync:true);
+var position=concurrent.Ledger["records"].AsArray().Single(x=>x["edition"].GetValue<string>()=="media-71-pages-50");
+Check(position["value"]["furthest"].GetValue<int>()==44 && position["revision"].GetValue<long>()==3,"Rust concurrent progress and watermark");
+await dav.UploadSyncAsync(concurrent,code);
+Put(a,7,"history",book with{Page=47,Furthest=47});
+try{src.Apply(concurrent);throw new Exception("stale apply");}
+catch(InvalidOperationException){Check(Codec.Read<SavedBook>(a.Get("SELECT data FROM shelf WHERE edition=?",r=>r.Bytes(0),book.Edition).Single()).Page==47,"post-upload change preserved");}
+Put(a,7,"history",book with{Card=new Card(45,"Missing media",NumPages:50),Edition="web-45-pages-50"});
+try{src.Preview(null,null,true);throw new Exception("missing media accepted");}
+catch(SyncBoundary){Check(true,"ambiguous version blocked");}
 await app.StopAsync();
 }catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}
 "@ | Set-Content "$temp/Program.cs"

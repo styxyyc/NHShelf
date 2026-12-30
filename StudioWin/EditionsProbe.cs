@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog;
+    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog,syncReview;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -72,6 +72,18 @@ public sealed partial class Main
                 await InvokeDialog(dialog,"CloseButton");
                 await task;
                 Check(service.Preview(path,code).Items.Length==2 && !history.Any(b=>b.Id==42),"cancelled WebDAV review leaves both records unapplied");
+                var publisher=new Backup.AccountBackup(source,Owner,session.Token);
+                File.WriteAllBytes(path,publisher.SealSync(publisher.Preview(null,null,true),code));
+                var local=new SavedBook(new NativeShelf.Core.Card(43,"本机作品",Thumbnail:"galleries/72/thumb.jpg",NumPages:30),[],DateTimeOffset.UtcNow);
+                store.Put(Owner,"favorite","43",local);
+                var diff=service.Preview(path,code,true);
+                Check(diff.Outgoing.Length==1 && diff.Writes.Count==2,"both directions shown");
+                using var dav=new WebDav.WebDavBackup(new Uri("https://127.0.0.1:1/test/"),"fixture","test");
+                var pending=SyncSnapshot(dav,diff,code,false,session.Token);
+                await Shot("dav-sync",420);
+                await InvokeDialog(syncReview,"CloseButton");
+                await pending;
+                Check(service.Preview(path,code,true).Snapshot==diff.Snapshot,"sync cancel leaves ledger and shelf unchanged");
                 return;
             }
             var names=new[]{"春日 · 原版","春日 · 修订版","春日 · 英文版"};

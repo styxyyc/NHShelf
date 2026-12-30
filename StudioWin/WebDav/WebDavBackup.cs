@@ -126,6 +126,18 @@ internal sealed class WebDavBackup : IDisposable
         using var staging = new Staging();
         await Task.Run(()=>backup.Export(staging.Path,recoveryCode),token).ConfigureAwait(false);
         using var input = File.OpenRead(staging.Path);
+        return await CreateAsync(name,input,token).ConfigureAwait(false);
+    }
+
+    internal async Task<RemoteBackup> UploadSyncAsync(RestorePreview plan,string code,CancellationToken token=default)
+    {
+        var bytes=await Task.Run(()=>plan.Source.SealSync(plan,code),token).ConfigureAwait(false);
+        using var input=new MemoryStream(bytes,false);
+        return await CreateAsync($"NHShelf-Sync-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.nhbackup",input,token).ConfigureAwait(false);
+    }
+
+    async Task<RemoteBackup> CreateAsync(string name,Stream input,CancellationToken token)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Put,Child(name));
         request.Headers.IfNoneMatch.Add(EntityTagHeaderValue.Any);
         request.Content = new StreamContent(input);
@@ -135,7 +147,7 @@ internal sealed class WebDavBackup : IDisposable
     }
 
     internal async Task<RestorePreview> DownloadPreviewAsync(string name, AccountBackup backup,
-        string recoveryCode, CancellationToken token = default)
+        string recoveryCode, CancellationToken token = default, bool sync=false)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get,Child(name));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -159,7 +171,7 @@ internal sealed class WebDavBackup : IDisposable
                 await output.WriteAsync(buffer.AsMemory(0,read),timeout.Token).ConfigureAwait(false);
             }
         }
-        return await Task.Run(()=>backup.Preview(staging.Path,recoveryCode),token).ConfigureAwait(false);
+        return await Task.Run(()=>backup.Preview(staging.Path,recoveryCode,sync),token).ConfigureAwait(false);
     }
 
     // The remote name is never used as a local path. Only this operation's temporary ciphertext is removed.

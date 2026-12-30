@@ -13,6 +13,9 @@ public sealed partial class Main
         var web=SettingButton("手动连接");
         web.IsEnabled=Owner>0;
         web.Click+=(_,_)=>RunShelfAction(ShelfAction.WebDav);
+        var sync=SettingButton("手动同步");
+        sync.IsEnabled=Owner>0;
+        sync.Click+=(_,_)=>RunShelfAction(ShelfAction.WebSync);
         var export=SettingButton("导出备份");
         var restore=SettingButton("选择备份");
         export.IsEnabled=restore.IsEnabled=Owner>0;
@@ -21,6 +24,7 @@ public sealed partial class Main
         PreferenceRow("加密备份",export,Owner==0?"登录账户后可备份在线作品的本机收藏和阅读进度":"仅包含当前账号在线作品的本机收藏和阅读进度，不含凭据、漫画文件和下载任务");
         PreferenceRow("恢复到本机",restore,"仅合并同一账号的数据，不写入网站。缺少作品资料的旧备份只能恢复本机已知作品。");
         PreferenceRow("WebDAV 加密备份",web,Owner==0?"登录账户后可使用":"手动新建或恢复备份。不保存连接信息，不自动同步。");
+        PreferenceRow("WebDAV 书架同步",sync,"仅同步当前账号在线作品的本机收藏和进度。先预览，再新建加密快照。不传播删除，不修改网站。");
     }
     ContentDialog BackupDialog(string title,object body,string action)=>new(){
         XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,Title=title,Content=body,
@@ -39,7 +43,7 @@ public sealed partial class Main
         dialog.IsPrimaryButtonEnabled=items.Length>0;
         return dialog;
     }
-    enum ShelfAction { Export, Restore, Upgrade, WebDav }
+    enum ShelfAction { Export, Restore, Upgrade, WebDav, WebSync }
     async void RunShelfAction(ShelfAction action){
         if(dialogOpen || (Owner==0 && action!=ShelfAction.Upgrade) || readingView!=null)return;
         if(action==ShelfAction.Upgrade && (indexing.Count>0 || manager.Jobs.Any(j=>j.State is Phase.Running or Phase.Waiting))){
@@ -59,7 +63,7 @@ public sealed partial class Main
                 return;
             }
             var service=backup??=new AccountBackup(DataRoot,Owner,token);
-            if(action==ShelfAction.WebDav)await WebBackup(service,token);
+            if(action is ShelfAction.WebDav or ShelfAction.WebSync)await WebBackup(service,token,action==ShelfAction.WebSync);
             else if(action==ShelfAction.Restore)await RestoreFromFile(service,token);
             else await ExportToFolder(service,token);
         }catch(Exception e){
