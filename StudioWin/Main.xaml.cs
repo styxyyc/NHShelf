@@ -36,6 +36,8 @@ public sealed partial class Main : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar=true;
         SetTitleBar(Bar);
+        Root.ActualThemeChanged+=(_,_)=>ApplyBrand();
+        ApplyBrand();
         var scale=GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this))/96d;
         AppWindow.ResizeClient(new((int)(1280*scale),(int)(800*scale)));
         var dir=new DirectoryInfo(AppContext.BaseDirectory);
@@ -407,7 +409,15 @@ public sealed partial class Main : Window
         PlanImages();
         Number.Text=$"作品编号   {b.Id:D4}";
         Details();
-        Tags.ItemsSource=b.Tags;
+        Tags.Children.Clear();
+        foreach(var tag in b.Tags){
+            var button=new Button{Content=tag,FontSize=13,Padding=new Thickness(11,4,11,4),
+                CornerRadius=new CornerRadius(6),MinHeight=30,HorizontalContentAlignment=HorizontalAlignment.Center,
+                VerticalContentAlignment=VerticalAlignment.Center,FocusVisualMargin=new Thickness(-1)};
+            button.Loaded+=PressReady;
+            button.Click+=TagClicked;
+            Tags.Children.Add(button);
+        }
         DetailFlag.Visibility=b.Flag==null?Visibility.Collapsed:Visibility.Visible;
         RenderPages();
         PreviewScroll.ChangeView(0,null,null,true);
@@ -446,7 +456,13 @@ public sealed partial class Main : Window
         Clipboard.SetContent(data);
         Tip("已复制");
     }
-    void TagClicked(object sender,ItemClickEventArgs e)=>Move("搜索结果",(string)e.ClickedItem);
+    void TagClicked(object sender,RoutedEventArgs e)=>Move("搜索结果",(string)((Button)sender).Content);
+    void ApplyBrand()
+    {
+        var name=Root.ActualTheme==ElementTheme.Dark?"NativeDark":"Native";
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory,name+".ico"));
+        Brand.Source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory,name+".png")));
+    }
     void Similar(object sender,RoutedEventArgs e)=>SimilarTitle.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0,AnimationDesired=preferences.AnimationsEnabled});
     void Read(object sender,RoutedEventArgs e)=>Reader(Math.Max(1,current.LastPage),true);
 }
