@@ -69,6 +69,23 @@ public sealed partial class Main
             UseProfile(new(12,"A"),"synthetic-A");
             var saved=history.Single();
             Check(saved.Favorite && saved.LastPage==7 && saved.Furthest==12 && File.Exists(ProgressPath(saved.Edition)),"profile reload and reader progress");
+            var source=Path.Combine(Directory.CreateDirectory(Path.Combine(checkRoot,"legacy")).FullName,"shelf4.sqlite");
+            using(var oldDb=new Sqlite(source)){
+                oldDb.Run("CREATE TABLE settings(id INTEGER PRIMARY KEY,value TEXT)");
+                oldDb.Run("CREATE TABLE books(id INTEGER PRIMARY KEY,value TEXT)");
+                oldDb.Run("INSERT INTO settings VALUES(1,?)",JsonSerializer.Serialize(new{
+                    Visits=new[]{new{Id=66,Page=2,Total=8,Furthest=4,At=DateTime.UtcNow}},Favorites=new[]{66}}));
+                oldDb.Run("INSERT INTO settings VALUES(4,?)",JsonSerializer.Serialize(new{
+                    Artists=new Dictionary<int,object>{{5,new{Artist=new Tag(5,"artist","Sample artist")}}}}));
+                oldDb.Run("INSERT INTO books VALUES(66,?)",JsonSerializer.Serialize(new{Id=66,Pages=8,Title="Synthetic upgrade",Cover="galleries/72/c.jpg"}));
+            }
+            var service=new Upgrade.UpgradeService(DataRoot,Owner,session.Token);
+            var plan=service.Preview(source);
+            Check(plan.History==1 && plan.Favorites==1 && plan.Artists==1 && history.Count==1,"legacy preview no writes");
+            await service.ImportAsync(plan,Owner,[]);
+            ReloadImportedShelf();
+            var imported=history.Single(b=>b.Id==66);
+            Check(imported.Favorite && imported.LastPage==2 && imported.Furthest==4 && authors.ContainsKey(5) && history.Contains(saved),"legacy merge refresh and existing history retained");
         }catch(Exception e){File.AppendAllText(trace,"FAIL "+e.GetType().Name+" "+(e is InvalidOperationException?e.Message:"")+"\n"+e.StackTrace);}
         finally{await StopDevices();session.Cancel();manager?.Dispose();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }

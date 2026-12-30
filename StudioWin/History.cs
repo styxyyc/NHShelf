@@ -23,6 +23,7 @@ public sealed partial class Main
             b.Furthest=entry.Furthest;
             history.Add(b);
         }
+        history.Sort((a,b)=>b.Visited.CompareTo(a.Visited));
     }
     void RecordVisit(Book book,Position p)
     {

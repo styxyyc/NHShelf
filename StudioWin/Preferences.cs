@@ -111,6 +111,10 @@ public sealed partial class Main
             PreferenceRow("清理缩略图",clear,"仅清理当前身份的磁盘缩略图，保留下载文件和阅读记录");
         }
         Section("数据与设备");
+        var upgrade=SettingButton("预览导入");
+        upgrade.IsEnabled=store!=null && library!=null;
+        upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
+        PreferenceRow("从 NHShelf 5.8 导入",upgrade,"请先退出旧版。只补充缺少的记录，不迁移账号凭据，不修改原库。");
         BackupRows();
         DeviceSettings();
     }
