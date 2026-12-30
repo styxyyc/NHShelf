@@ -25,11 +25,14 @@ public sealed partial class Main
     }
     void TileLoaded(object sender,RoutedEventArgs args){ ((Grid)sender).Tag=null; Reveal((Grid)sender,false); }
     void Recycled(FrameworkElement sender,DataContextChangedEventArgs args){sender.Tag=null; Reveal((Grid)sender,false);}
+    void PositionNotice(object sender=null,SizeChangedEventArgs args=null)=>
+        Toast.Margin=selecting?new Thickness(24,24,24,Batch.ActualHeight+32):new Thickness(24);
     bool selecting;
     void BatchState(bool active)
     {
         if(selecting==active && Batch.Visibility==(active?Visibility.Visible:Visibility.Collapsed))return;
         selecting=active;
+        PositionNotice();
         ChooseBooks.Content=active?"退出选择":"选择";
         Batch.Visibility=active?Visibility.Visible:Visibility.Collapsed;
         if(active)Appear(Batch,.45f,105);

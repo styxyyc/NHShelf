@@ -94,7 +94,7 @@ public sealed partial class Main
     }
     async Task Append()
     {
-        if(appending || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
+        if(syncFavorites!=null || appending || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
         var owner=feed;
         var token=request.Token;
         appending=true;
@@ -109,7 +109,7 @@ public sealed partial class Main
             var offset=Scroll.VerticalOffset;
             results=ResultsFor(page,query);
             Books.ItemsSource=results;
-            Heading.Text=page=="发现"?page:$"“{query}” · {results.Count}";
+            Heading.Text=page=="发现"?page:page=="收藏"?$"收藏 · {results.Count}":$"“{query}” · {results.Count}";
             UpdateMore();
             ChooseBooks.IsEnabled=results.Count>0;
             Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;

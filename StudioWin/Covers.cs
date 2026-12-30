@@ -125,6 +125,7 @@ public sealed partial class Main
     readonly HashSet<Book> failedImages=[];
     void Pump()
     {
+        if(session.IsCancellationRequested)return;
         foreach(var (book,width) in demand){
             if(decoding.Count>=4)break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;

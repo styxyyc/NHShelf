@@ -88,6 +88,7 @@
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Trending}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <TextBlock Margin="11,16,0,8" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>
+<Button x:Name="SyncSaved" Loaded="PressReady" Visibility="Collapsed" Margin="10,0,10,12" Click="SyncCollection">同步全部收藏</Button>
 <StackPanel x:Name="HistoryTools" Margin="10,0,10,12" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">
 <Button Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
 <Button Click="ClearHistory" Loaded="PressReady" Style="{StaticResource Quiet}">清除历史</Button>
@@ -105,7 +106,7 @@
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <Button x:Name="More" HorizontalAlignment="Center" Margin="0,12" Visibility="Collapsed" Click="LoadMore" Loaded="PressReady">加载更多</Button>
 </StackPanel></ScrollViewer>
-<Border Grid.Row="1" x:Name="Batch" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
+<Border Grid.Row="1" x:Name="Batch" SizeChanged="PositionNotice" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
 <local:TagPanel><TextBlock Margin="6,0,10,0" VerticalAlignment="Center" x:Name="Count"/>
 <Button Loaded="PressReady" Click="SelectLoaded">全选已加载作品</Button>
 <Button Loaded="PressReady" x:Name="SaveBatch" Click="BatchFavorite">收藏所选</Button>

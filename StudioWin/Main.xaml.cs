@@ -284,6 +284,7 @@ public sealed partial class Main : Window
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         Search.PlaceholderText=page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
         if(page=="下载")Heading.Text=$"下载请求 · {results.Count}";
+        SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
         ShowAuthors();
         if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
         HistoryTools.Visibility=page=="历史" && history.Count>0?Visibility.Visible:Visibility.Collapsed;
@@ -445,6 +446,7 @@ public sealed partial class Main : Window
     }
     void Clear(bool reset=true)
     {
+        batchEdits?.Cancel();
         foreach(var b in selection.ToArray())Mark(b,false);
         if(reset)anchor=null;
         BatchState(false);

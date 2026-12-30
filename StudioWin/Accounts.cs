@@ -18,6 +18,7 @@ public sealed partial class Main
     void UseProfile(Api.Account identity,string key)
     {
         NextNavigation();
+        demand.Clear();targets.Clear();
         session.Cancel();
         session=new();
         Clear();

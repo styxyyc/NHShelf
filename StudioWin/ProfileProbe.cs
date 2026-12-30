@@ -45,9 +45,22 @@ public sealed partial class Main
             await ChangeFavorites([b,bad],true);
             Check(b.Favorite && !bad.Favorite,"partial confirmation and rollback");
             RecordVisit(b,new(3,16));
+            await Browse(new(Api.Area.Favorites,"A"),"收藏","A");
+            await Task.Delay(360);
+            Check(page=="收藏" && results.Count==1 && query=="A","favorite search");
+            SyncCollection(null,null);
+            for(int i=0;i<30 && syncFavorites!=null;i++)await Task.Delay(50);
+            Check(query=="" && feed.Items.Count==1,"full favorites");
+            StartSelect(null,null);
+            SelectLoaded(null,null);
+            await Shot("favorite-tools-test",240);
+            Clear();
             var label=new Api.Tag(34,"artist","A");
             ToggleAuthor(label);
             Check(authors.ContainsKey(34),"follow by artist id");
+            Move("关注作者");
+            await Shot("authors-test",400);
+            Check(page=="关注作者" && Authors.TryGetElement(0)!=null,"following list");
             Vote(bad,-1);
             var ranked=online.Rank([b,bad],null,history,votes.Values);
             Check(ranked.Contains(b) && !ranked.Contains(bad),"rust rank with history favorites and negative feedback");
@@ -64,6 +77,9 @@ public sealed partial class Main
             Check(b.Edition!=new Book{Id=b.Id,Pages=b.Pages,FileName="galleries/88/t.jpg"}.Edition,"edition isolation");
             Directory.CreateDirectory(Path.Combine(ProfileRoot,"progress"));
             File.WriteAllText(ProgressPath(b.Edition),"{}");
+            Move("历史");
+            await Task.Delay(400);
+            Check(results.Contains(b) && b.Caption.Contains("16"),"history list");
             DeleteVisit(b);
             Check(store.Read<SavedBook>(Owner,"history").Count==0 && b.LastPage==0 && !File.Exists(ProgressPath(b.Edition)),"delete and reset");
             try{await Authenticate("expired-test");}catch(Api.UserError e) when(e.Kind==Api.ErrorKind.Auth){}
