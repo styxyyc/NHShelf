@@ -6,12 +6,14 @@ namespace Shelf;
 
 public sealed partial class Main
 {
+    static bool CheckProfile=>Environment.GetCommandLineArgs().Contains("--profile-check");
     static bool CheckOnline=>Environment.GetCommandLineArgs().Contains("--online-check");
-    static bool Demo=>!CheckOnline && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
-    string DataRoot=>ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
-    readonly Api.Transport http=new();
-    readonly OnlineCatalog online;
-    readonly IDownloadSubmission downloads;
+    static bool Demo=>!CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
+    readonly string checkRoot=Path.Combine(Path.GetTempPath(),"NHShelf-check-"+Guid.NewGuid().ToString("N"));
+    string DataRoot=>CheckProfile?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
+    readonly Api.Transport http=new(CheckProfile?new TestService():null);
+    OnlineCatalog online;
+    IDownloadSubmission downloads;
     sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null);
     Feed feed;
     CancellationTokenSource request=new();
@@ -27,10 +29,11 @@ public sealed partial class Main
         if(token.IsCancellationRequested)return;
         SyncNav();
         if(results.Count==0)Empty.Text=Api.UserError.Explain(e)+"  ·  请刷新重试";
-        Tip(Api.UserError.Explain(e));
+        Error(e);
     }
     async Task<Feed> FetchFeed(Api.Route route,bool refresh,CancellationToken token)
     {
+        if(route.Area==Api.Area.Favorites)return await Favorites(route,token);
         var reply=(await online.ApiClient.List(route,refresh,token)).Value;
         token.ThrowIfCancellationRequested();
         return new(route,reply.Result.Where(c=>!c.Blacklisted).Select(online.Map).DistinctBy(b=>b.Id).ToList(),[],reply.NumPages);
@@ -70,12 +73,12 @@ public sealed partial class Main
     async void LoadMore(object sender,RoutedEventArgs e)=>await Append();
     void UpdateMore()
     {
-        More.Visibility=feed!=null && feed.Route.CanAppend && feed.Route.Page<feed.Last && page!="探索"?
+        More.Visibility=feed!=null && (feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) && feed.Route.Page<feed.Last && page!="探索"?
             Visibility.Visible:Visibility.Collapsed;
     }
     async Task Append()
     {
-        if(appending || feed==null || !feed.Route.CanAppend || feed.Route.Page>=feed.Last || page=="探索")return;
+        if(appending || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
         var owner=feed;
         var token=request.Token;
         appending=true;
@@ -86,6 +89,7 @@ public sealed partial class Main
             var added=next.Items.Except(owner.Items).ToList();
             owner.Items.AddRange(added);
             feed=owner with{Route=next.Route,Last=next.Last};
+            if(page=="收藏" && query=="" && feed.Route.Page==feed.Last)Reconcile(feed.Items);
             var offset=Scroll.VerticalOffset;
             results=ResultsFor(page,query);
             Books.ItemsSource=results;
@@ -105,6 +109,7 @@ public sealed partial class Main
             if(id==0)id=await online.ApiClient.Random(ct);
             var book=await online.Detail(id,ct);
             ct.ThrowIfCancellationRequested();
+            if(account!=null && !editingFavorites && book.Data.IsFavorited is bool saved)SetFavorite(book,saved,true);
             Open(book,true,origin,keyboard);
         }catch(Exception e){Failed(e,ct);}
         finally{if(!ct.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}

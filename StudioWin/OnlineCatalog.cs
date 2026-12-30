@@ -16,15 +16,15 @@ internal sealed class OnlineCatalog : Api.ICache
         all=books;
         ApiClient=new(http,this);
     }
-    public Api.CacheItem Load(string scope,string path)=>responses.GetValueOrDefault(path);
+    public Api.CacheItem Load(string scope,string path)=>responses.GetValueOrDefault(scope+"/"+path);
     public void Save(string scope,string path,byte[] body)
     {
         if(responses.Count>=96)responses.TryRemove(responses.Keys.First(),out _);
-        responses[path]=new(DateTimeOffset.UtcNow,body);
+        responses[scope+"/"+path]=new(DateTimeOffset.UtcNow,body);
     }
     public void Invalidate(string scope,string prefix)
     {
-        foreach(var key in responses.Keys.Where(k=>k.StartsWith(prefix)).ToArray())responses.TryRemove(key,out _);
+        foreach(var key in responses.Keys.Where(k=>k.StartsWith(scope+"/"+prefix,StringComparison.Ordinal)).ToArray())responses.TryRemove(key,out _);
     }
     public async Task Hosts(CancellationToken token)
     {
@@ -44,6 +44,11 @@ internal sealed class OnlineCatalog : Api.ICache
             catch(Api.UserError e) when(i==0 && servers.Length>1 && e.Kind is Api.ErrorKind.Network or Api.ErrorKind.Missing){}
         }
     }
+    public Book Restore(SavedBook saved)
+    {
+        foreach(var tag in saved.Labels)tags[tag.Id]=tag;
+        return Map(saved.Card);
+    }
     public Book Map(Api.Card c)
     {
         if(!byId.TryGetValue(c.Id,out var b)){
@@ -51,7 +56,12 @@ internal sealed class OnlineCatalog : Api.ICache
             all.Add(b);
         }
         if(b.Data==null){
+            string previous=b.Edition;
             b.Title=c.Title;b.FileName=c.Thumbnail;b.Pages=c.NumPages;b.Likes=c.NumFavorites;
+            if(b.LastPage!=0 && previous!=b.Edition){
+                b.LastPage=b.Furthest=0;
+                b.Update(nameof(Book.Progress));b.Update(nameof(Book.Reading));
+            }
             b.TagIds=c.TagIds??[];
             Labels(b);
         }
@@ -67,7 +77,7 @@ internal sealed class OnlineCatalog : Api.ICache
             .Concat(b.TagIds.Select(Api.PublicationLanguage.Known)));
         b.Language=languages.Length>1?"multi":languages.FirstOrDefault() switch{
             "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
-        foreach(var key in new[]{"Author","Flag","Mark","PagesText","Title"})b.Update(key);
+        foreach(var key in new[]{"Author","Caption","Flag","Mark","PagesText","Title"})b.Update(key);
     }
     public async Task Enrich(List<Book> books,CancellationToken ct)
     {
@@ -81,10 +91,13 @@ internal sealed class OnlineCatalog : Api.ICache
     }
     public async Task<Book> Detail(int id,CancellationToken ct)
     {
-        var data=(await ApiClient.Details(id,false,ct)).Value;
+        var data=(await ApiClient.Details(id,ApiClient.Authorized,ct)).Value;
+        ct.ThrowIfCancellationRequested();
         foreach(var tag in data.Tags)tags[tag.Id]=tag;
         var b=Map(data.Summary);
+        string edition=b.Edition;
         b.Data=data;
+        if(b.Edition!=edition)b.LastPage=b.Furthest=0;
         b.TagIds=data.Tags.Select(t=>t.Id).ToArray();
         Labels(b);
         return b;

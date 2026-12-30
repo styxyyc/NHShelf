@@ -32,30 +32,28 @@ public sealed partial class Main
     {
         try{
             var archive=await Task.Run(()=>new Archive(path));
-            AttachReader(archive,archive.Key,null,null);
+            var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??new Book{
+                Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
+                Author="本地漫画",Language="und",Tags=[]};
+            AttachReader(archive,archive.Key,null,owner);
         }catch(Exception ex){Tip(ex.Message);}
     }
     void Reader(int start,bool reading)
     {
         if(current?.Data==null){LocalRead(null,null);return;}
-        AttachReader(new WebPages(current.Data,online),"web-"+current.Id,reading && current.LastPage==0?null:start,current);
+        AttachReader(new WebPages(current.Data,online),current.Edition,reading && current.LastPage==0?null:start,current);
     }
     void AttachReader(IPageSource source,string key,int? start,Book owner)
     {
         if(readingView!=null){source.Dispose();return;}
         try{
             NextNavigation();
-            var folder=Path.Combine(DataRoot,"progress");
+            var folder=Path.Combine(ProfileRoot,"progress");
             Directory.CreateDirectory(folder);
             var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"));
             readingView=view;
             view.ReturnRequested+=CloseReader;
-            if(owner!=null)view.ProgressChanged+=p=>{
-                owner.LastPage=p.Page;
-                owner.Update(nameof(Book.Progress));
-                owner.Update(nameof(Book.Reading));
-                if(history.FirstOrDefault()!=owner){history.Remove(owner);history.Insert(0,owner);}
-            };
+            view.ProgressChanged+=p=>RecordVisit(owner,p);
             foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=false;
             Bar.Visibility=Nav.Visibility=Visibility.Collapsed;
             SetTitleBar(null);
@@ -77,6 +75,7 @@ public sealed partial class Main
         SetTitleBar(Bar);
         foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=true;
         if(current!=null){Details();PrimaryRead.Focus(FocusState.Programmatic);}
+        if(page=="历史" && current==null)ShowList(Scroll.VerticalOffset);
         PlanImages();
     }
 }

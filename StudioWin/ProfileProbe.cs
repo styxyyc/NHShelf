@@ -1,0 +1,71 @@
+using Api=NativeShelf.Core;
+using System.Net;
+using Microsoft.UI.Xaml;
+
+namespace Shelf;
+
+public sealed partial class Main
+{
+    // No network adapter beneath this handler. Never uses the normal profile root.
+    sealed class TestService : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
+        {
+            var path=req.RequestUri.AbsolutePath;
+            var key=req.Headers.Authorization?.Parameter;
+            var status=key=="expired-test"?HttpStatusCode.Unauthorized:HttpStatusCode.OK;
+            object payload=new {};
+            if(path.EndsWith("/user"))payload=new Api.Account(key=="first-test-secret"?12:13,"Test");
+            else if(path.EndsWith("/favorites"))payload=new Api.Listing([new Api.Card(55,"A",Thumbnail:"galleries/55/t.jpg",NumPages:20)],1,1);
+            else if(path.Contains("/66/favorite"))status=HttpStatusCode.BadRequest;
+            else if(path.EndsWith("/favorite"))payload=new Api.Favorite(req.Method==HttpMethod.Post,12);
+            else status=HttpStatusCode.NotFound;
+            return Task.FromResult(new HttpResponseMessage(status){Content=new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(payload,Api.Codec.Json))});
+        }
+    }
+    async Task VerifyProfiles()
+    {
+        Directory.CreateDirectory(output);
+        var trace=Path.Combine(output,"profile.txt");
+        File.WriteAllText(trace,"");
+        void Check(bool passed,string test){
+            if(!passed)throw new InvalidOperationException(test);
+            File.AppendAllText(trace,test+" OK\n");
+        }
+        try{
+            store=new(checkRoot);
+            await Authenticate("first-test-secret");
+            Check(Owner==12 && store.Active==12,"verified account");
+            var first=await Favorites(new(Api.Area.Favorites),session.Token);
+            var b=first.Items.Single();
+            Check(b.Favorite,"website list");
+            await ChangeFavorites([b],false);
+            Check(!b.Favorite,"confirmed delete");
+            var bad=online.Map(new(66,"B",Thumbnail:"galleries/66/t.jpg",NumPages:20));
+            await ChangeFavorites([b,bad],true);
+            Check(b.Favorite && !bad.Favorite,"partial confirmation and rollback");
+            RecordVisit(b,new(3,16));
+            var label=new Api.Tag(34,"artist","A");
+            store.Put(Owner,"artist","34",label);
+            await Authenticate("second-test-secret");
+            Check(Owner==13 && history.Count==0 && authors.Count==0 && !all.Any(x=>x.Favorite),"account isolation");
+            store.Dispose();
+            store=new(checkRoot);
+            Check(store.Active==13 && store.Accounts.Count==2 && store.Key(12)=="first-test-secret","DPAPI reopen");
+            await Authenticate(store.Key(12),12);
+            b=history.Single();
+            Check(b.LastPage==3 && b.Furthest==16 && authors.ContainsKey(34) && b.Favorite,"restored profile");
+            Check(b.Edition!=new Book{Id=b.Id,Pages=b.Pages,FileName="galleries/88/t.jpg"}.Edition,"edition isolation");
+            Directory.CreateDirectory(Path.Combine(ProfileRoot,"progress"));
+            File.WriteAllText(ProgressPath(b.Edition),"{}");
+            DeleteVisit(b);
+            Check(store.Read<SavedBook>(Owner,"history").Count==0 && b.LastPage==0 && !File.Exists(ProgressPath(b.Edition)),"delete and reset");
+            try{await Authenticate("expired-test");}catch(Api.UserError e) when(e.Kind==Api.ErrorKind.Auth){}
+            Check(Owner==12 && store.Active==12,"expired credentials rejected");
+            store.Forget(Owner);
+            UseProfile(null,null);
+            Check(Owner==0 && store.Active==0 && store.Accounts.Count==1,"logout");
+        }catch(Exception ex){File.AppendAllText(trace,ex.GetType().Name+" "+ex.Message+" "+ex.StackTrace);}
+        finally{store?.Dispose();Application.Current.Exit();}
+    }
+}

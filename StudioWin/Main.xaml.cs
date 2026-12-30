@@ -18,7 +18,7 @@ namespace Shelf;
 
 public sealed partial class Main : Window
 {
-    readonly List<Book> all;
+    List<Book> all;
     List<Book> results=[];
     readonly List<Book> history=[], queue=[];
     readonly HashSet<string> following=[];
@@ -48,8 +48,8 @@ public sealed partial class Main : Window
             all=JsonSerializer.Deserialize<List<Book>>(File.ReadAllText(Path.Combine(Book.Folder,"books.json")),new JsonSerializerOptions{PropertyNameCaseInsensitive=true});
         }
         online=new(http,all);
-        downloads=new DownloadInbox(Demo || ProbeMode?null:Path.Combine(DataRoot,"downloads.json"));
-        foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
+        downloads=new DownloadInbox(null);
+
         Language.ItemsSource=Book.Names;
         Language.SelectedIndex=0;
         foreach(var list in new[]{Hot,Books,Related}){
@@ -70,7 +70,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
-        Closed+=(_,_)=>{readingView?.Dispose();http.Dispose();};
+        Closed+=(_,_)=>{session.Cancel();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Root.ActualThemeChanged+=(_,_)=>Caption();
@@ -150,6 +150,12 @@ public sealed partial class Main : Window
     }
     void Move(string target,string term="")
     {
+        if(authenticating)return;
+        if(target=="收藏"){
+            if(account==null){SyncNav();_=Accounts();return;}
+            _=Browse(new(NativeShelf.Core.Area.Favorites,term),target,term);
+            return;
+        }
         if(!Demo && target is "发现" or "探索" or "搜索结果" or "今日热门"){
             _=Browse(target switch{"搜索结果"=>new(NativeShelf.Core.Area.Search,term),"今日热门"=>new(NativeShelf.Core.Area.Hot),_=>new()},target,term);
             return;
@@ -181,12 +187,19 @@ public sealed partial class Main : Window
     async void Navigate(NavigationView sender,NavigationViewItemInvokedEventArgs e)
     {
         var name=e.InvokedItem.ToString();
-        if(name is "设置" or "账户"){
+        if(e.InvokedItemContainer==AccountItem){
             SyncNav();
-            var theme=new ComboBox{ItemsSource=new[]{"跟随系统","浅色","深色"},SelectedIndex=(int)Root.RequestedTheme};
+            await Accounts();
+        }else if(name=="设置"){
+            SyncNav();
+            var theme=new ComboBox{Header="外观",ItemsSource=new[]{"跟随系统","浅色","深色"},SelectedIndex=(int)Root.RequestedTheme};
             theme.SelectionChanged+=(_,_)=>Root.RequestedTheme=(ElementTheme)theme.SelectedIndex;
-            var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title=name=="设置"?"外观模式":"账户",Content=name=="设置"?theme:"当前为匿名浏览，收藏仅在本次运行中保留。",CloseButtonText="完成",RequestedTheme=Root.RequestedTheme};
+            var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="设置",Content=theme,
+                PrimaryButtonText=account==null?"登录账户":"管理账户 · "+account.Username,CloseButtonText="完成",RequestedTheme=Root.RequestedTheme};
+            bool manage=false;
+            dialog.PrimaryButtonClick+=(_,_)=>manage=true;
             await Present(dialog);
+            if(manage)await Accounts();
         }else SelectPage(name);
     }
     void SelectPage(string name)
@@ -210,12 +223,14 @@ public sealed partial class Main : Window
     bool Matches(Book b,string q)=>b.Id.ToString()==q || (b.Title+" "+b.Author+" "+string.Join(" ",b.Tags)).Contains(q,StringComparison.OrdinalIgnoreCase);
     void Suggest(AutoSuggestBox box,AutoSuggestBoxTextChangedEventArgs e)
     {
-        if(e.Reason==AutoSuggestionBoxTextChangeReason.UserInput)
+        if(e.Reason==AutoSuggestionBoxTextChangeReason.UserInput && page!="收藏")
             box.ItemsSource=box.Text.Length==0?null:all.Where(b=>Matches(b,box.Text)).Select(b=>b.Title).Distinct().Take(6).ToArray();
     }
     void Submit(AutoSuggestBox box,AutoSuggestBoxQuerySubmittedEventArgs e)
     {
+        if(authenticating)return;
         var q=(e.ChosenSuggestion?.ToString()??e.QueryText).Trim();
+        if(page=="收藏" && current==null){Move("收藏",q);return;}
         if(!Demo && q.Length>0){
             try{
                 var route=NativeShelf.Core.Route.FromInput(q);
@@ -250,7 +265,7 @@ public sealed partial class Main : Window
     List<Book> ResultsFor(string page,string query,int? filter=null)
     {
         IEnumerable<Book> source=page switch{
-            "收藏"=>all.Where(b=>b.Favorite),"历史"=>history,"下载"=>queue,"书库"=>Array.Empty<Book>(),
+            "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,"书库"=>Array.Empty<Book>(),
             "关注作者"=>all.Where(b=>following.Contains(b.Author)),
             "今日热门"=>all.OrderByDescending(b=>b.Likes),
             "探索"=>all.OrderBy(b=>b.Id*137%481),
@@ -268,7 +283,9 @@ public sealed partial class Main : Window
         if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
+        Search.PlaceholderText=page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
         if(page=="下载")Heading.Text=$"下载请求 · {results.Count}";
+        HistoryTools.Visibility=page=="历史" && history.Count>0?Visibility.Visible:Visibility.Collapsed;
         DownloadNotice.Visibility=page=="下载" && results.Count>0?Visibility.Visible:Visibility.Collapsed;
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
@@ -296,6 +313,7 @@ public sealed partial class Main : Window
         if(all==null)return;
         Search.Width=Math.Clamp(Root.ActualWidth-500,108,460);
         Search.PlaceholderText=Search.Width<285?"搜索作品":"搜索作品、作者、标签或编号";
+        if(page=="收藏")Search.PlaceholderText="搜索我的收藏";
         bool compact=Scroll.ActualWidth<880;
         Grid.SetRow(Shortcuts,compact?1:0);
         Grid.SetColumn(Shortcuts,compact?0:1);
@@ -387,6 +405,7 @@ public sealed partial class Main : Window
     {
         var b=(Book)((Button)sender).DataContext;
         var button=(Button)sender;
+        if(b.LocalPath!=null){_=OpenArchive(b.LocalPath);return;}
         if(current!=null||(!Down(VirtualKey.Control)&&!Down(VirtualKey.Shift)&&!selecting))Open(b,origin:(Grid)button.Parent,keyboard:button.FocusState==FocusState.Keyboard);
         else Select(b,Down(VirtualKey.Shift),Down(VirtualKey.Control),((Grid)button.Parent).Name=="Ranked");
     }
@@ -406,13 +425,13 @@ public sealed partial class Main : Window
     }
     void SelectLoaded(object sender,RoutedEventArgs e)
     {
-        foreach(var book in results.Concat(Hot.ItemsSource as List<Book> ?? []).Distinct())Mark(book,true);
+        foreach(var book in results.Concat(Hot.ItemsSource as List<Book> ?? []).Where(b=>b.LocalPath==null).Distinct())Mark(book,true);
         UpdateSelection();
     }
     void UpdateSelection()
     {
         Count.Text=$"已选 {selection.Count} 本";
-        SubmitBatch.IsEnabled=selection.Count>0;
+        SubmitBatch.IsEnabled=SaveBatch.IsEnabled=UnsaveBatch.IsEnabled=selection.Count>0;
         BatchState(true);
     }
     void Mark(Book b,bool value)
@@ -429,21 +448,6 @@ public sealed partial class Main : Window
         BatchState(false);
     }
     void Cancel(object sender,RoutedEventArgs e)=>Clear();
-    void Love(object sender,RoutedEventArgs e)
-    {
-        var b=(Book)((Button)sender).DataContext;
-        b.Favorite=!b.Favorite;
-        if(((Button)sender).Content is FontIcon heart)Appear(heart,.32f,100);
-        b.Update(nameof(Book.Glyph));
-        b.Update(nameof(Book.Ink));
-        b.Update(nameof(Book.Hint));
-        b.Update(nameof(Book.Saved));
-        foreach(var repeater in new[]{Books,Hot,Related}){
-            if(repeater.ItemsSource is List<Book> source && source.IndexOf(b) is int i && i>=0 && repeater.TryGetElement(i) is Grid tile)
-                Reveal(tile,tile.Tag is true || HasFocus(tile));
-        }
-        if(current==null && page=="收藏")ShowList(Scroll.VerticalOffset);
-    }
     void Download(object sender,RoutedEventArgs e)=>Enqueue(current==null?selection:new[]{current});
     void Enqueue(IEnumerable<Book> items)
     {
@@ -461,6 +465,12 @@ public sealed partial class Main : Window
         var card=(Grid)sender;
         var b=(Book)card.DataContext;
         var menu=new MenuFlyout();
+        if(page=="历史" && current==null){
+            var remove=new MenuFlyoutItem{Text="删除阅读记录"};
+            remove.Click+=(_,_)=>{DeleteVisit(b);ShowList(Scroll.VerticalOffset);};
+            menu.Items.Add(remove);
+            if(b.LocalPath!=null){menu.ShowAt(card,e.GetPosition(card));return;}
+        }
         var favorite=new MenuFlyoutItem{Text=b.Hint};
         favorite.Click+=(_,_)=>Love(card.Children[1],null);
         menu.Items.Add(favorite);
@@ -530,7 +540,7 @@ public sealed partial class Main : Window
     void Details()
     {
         Stats.Text=$"{current.Lang}     ·     {current.PagesText}     ·     {current.Likes:N0} 人收藏";
-        bool resume=current.LastPage>0 || File.Exists(Path.Combine(DataRoot,"progress","web-"+current.Id+".json"));
+        bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
         ReadLabel.Text=Demo?"打开本地漫画":resume?"继续阅读":"开始阅读";
         DownloadLabel.Text=queue.Contains(current)?"已入队":"下载";
         Follow.IsEnabled=current.Author!="未知作者";

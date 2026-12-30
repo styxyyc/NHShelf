@@ -56,8 +56,22 @@ public class Book : INotifyPropertyChanged
         1=>Windows.UI.Color.FromArgb(43,64,160,190),
         2=>Windows.UI.Color.FromArgb(42,140,115,208),
         _=>Windows.UI.Color.FromArgb(38,237,112,79)});
-    public int LastPage;
-    public double Progress=>LastPage*100d/Pages;
+    public int LastPage,Furthest;
+    internal string LocalPath,LocalKey;
+    internal DateTimeOffset Visited;
+    // Same identity as 5.8 ShelfFiles.SiteEdition, plus the site ID.
+    internal string Edition {
+        get {
+            if(LocalKey!=null)return LocalKey;
+            var path=(Data?.Cover.Path??FileName??"").TrimStart('/').Split('/');
+            string media=path is ["galleries",var code,_] && code.Length is >0 and <=64 && code.All(char.IsAsciiDigit)?"media-"+code+"-":"";
+            return $"web-{Id}-{media}pages-{Pages}";
+        }
+    }
+    public string Caption=>LastPage==0?Author:
+        $"{(Furthest>=Pages?"已读完":"继续阅读")} · 第 {LastPage} 页 · 最远 {Furthest} 页";
+    public Visibility WebActions=>LocalPath==null?Visibility.Visible:Visibility.Collapsed;
+    public double Progress=>Pages>0?LastPage*100d/Pages:0;
     public Visibility Reading=>LastPage>0?Visibility.Visible:Visibility.Collapsed;
     public string PagesText=>$"{Pages} 页";
     public Visibility Saved=>Favorite?Visibility.Visible:Visibility.Collapsed;
