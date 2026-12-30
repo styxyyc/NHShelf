@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog,syncReview;
+    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog,seriesDialog,syncReview,historyDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -96,6 +96,59 @@ public sealed partial class Main
                 for(int i=1;i<=5;i++)zip.CreateEntryFromFile(Path.Combine(AppContext.BaseDirectory,"Native.png"),i+".png");
             foreach(var path in paths.Skip(1))File.Copy(paths[0],path);
             var pristine=File.ReadAllBytes(paths[0]);
+            if(Environment.GetCommandLineArgs().Contains("--history-stats")){
+                void Summary(int count,int done,string label){
+                    page="历史";
+                    ShowList();
+                    Check(readingStates.Count==count && HistorySummary.Text==$"全部版本   ·   有阅读记录 {count}     已读 {done}     在读 {count-done}",label);
+                }
+                Summary(0,0,"empty profile");
+                var info=new NativeShelf.Core.Book(71,new("测试","测试","测试"),new("galleries/1/c.jpg"),new("galleries/1/t.jpg"),
+                    [],1,0,[new(1,"galleries/1/1.jpg",1,1,"galleries/1/1t.jpg")]);
+                var onlineBook=online.Map(info.Summary);
+                onlineBook.Data=info;
+                Open(onlineBook);
+                await Task.Delay(300);
+                Back();
+                await Until(()=>current==null && !returning);
+                Summary(0,0,"detail without reader ignored");
+                for(int i=0;i<2;i++){
+                    await OpenArchive(paths[i]);
+                    await Task.Delay(350);
+                    await readingView.Show(i==0?5:3);
+                    CloseReader();
+                }
+                Summary(2,1,"two archives, one finished");
+                await OpenArchive(paths[0]);
+                await Task.Delay(350);
+                await readingView.Show(2);
+                CloseReader();
+                Summary(2,1,"revisit and backtrack preserve completion");
+                Check(Detail.Visibility==Visibility.Collapsed && HistorySummary.ActualWidth>0,"summary visible on reader return");
+                await Shot("history-wide",450);
+                Login(13);
+                Summary(0,0,"profile isolated");
+                Login(12);
+                Summary(2,1,"reload counts");
+                AppWindow.ResizeClient(new((int)(420*Root.XamlRoot.RasterizationScale),(int)(690*Root.XamlRoot.RasterizationScale)));
+                await Shot("history-compact",520);
+                DeleteVisit(history.Single(b=>b.LocalPath==paths[1]));
+                Summary(1,1,"remove one record");
+                for(int i=0;i<2;i++){
+                    var item=new SavedBook(new NativeShelf.Core.Card(72,"在线版本",Thumbnail:$"galleries/{81+i}/t.jpg",NumPages:10),[],DateTimeOffset.UtcNow,
+                        Page:3,Furthest:i==0?10:3,Edition:$"web-72-media-{81+i}-pages-10");
+                    store.Put(Owner,"history",item.Edition,item);
+                }
+                Login(12);
+                Summary(3,2,"online editions share work ID but not progress");
+                ClearHistory(null,null);
+                await Task.Delay(420);
+                await InvokeDialog(historyDialog);
+                Login(12);
+                Summary(0,0,"clear survives reload");
+                Check(paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)) && store.Read<SavedBook>(Owner,"history").Count==0,"files preserved and account history empty");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--series")){
                 foreach(int number in new[]{3,1}){
                     var title="星の海 Vol. "+number;

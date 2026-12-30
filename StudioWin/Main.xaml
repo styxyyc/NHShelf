@@ -147,10 +147,14 @@
 </MenuFlyout></DropDownButton.Flyout>
 </DropDownButton>
 </local:TagPanel>
-<StackPanel x:Name="HistoryTools" Margin="10,0,10,12" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">
-<Button Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
+<local:TagPanel x:Name="HistoryTools" Margin="10,0,10,12" Visibility="Collapsed">
+<TextBlock x:Name="HistorySummary" VerticalAlignment="Center" Margin="0,7,14,7" TextWrapping="Wrap"
+    ToolTipService.ToolTip="按当前账号的全部版本统计，不随语言筛选变化。最远读到末页即计为已读。"/>
+<StackPanel x:Name="HistoryActions" Orientation="Horizontal" Spacing="8">
+<Button x:Name="ResumeHistory" Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
 <Button Click="ClearHistory" Loaded="PressReady" Style="{StaticResource Quiet}">清除历史</Button>
 </StackPanel>
+</local:TagPanel>
 <ItemsRepeater x:Name="Authors" Margin="10,0,10,14" Visibility="Collapsed">
 <ItemsRepeater.ItemTemplate><DataTemplate>
 <Grid Margin="0,4" ColumnDefinitions="*,Auto" ColumnSpacing="12">

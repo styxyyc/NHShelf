@@ -7,9 +7,26 @@ namespace Shelf;
 public sealed partial class Main
 {
     string ProgressPath(string key)=>Path.Combine(ProfileRoot,"progress",key+".json");
+    // Online cards are shared by site ID. Count saved editions before the list collapses them.
+    readonly Dictionary<string,bool> readingStates=new(StringComparer.Ordinal);
+    void TrackReading(string edition,int page,int high,int total){
+        if(string.IsNullOrEmpty(edition) || page<=0 && high<=0)return;
+        readingStates[edition]=total>0 && Math.Max(page,high)>=total;
+    }
+    void ShowReadingSummary(){
+        Heading.Text="历史";
+        int finished=readingStates.Values.Count(done=>done);
+        HistorySummary.Text=$"全部版本   ·   有阅读记录 {readingStates.Count}     已读 {finished}     在读 {readingStates.Count-finished}";
+        HistoryActions.Visibility=readingStates.Count>0?Visibility.Visible:Visibility.Collapsed;
+        ResumeHistory.IsEnabled=history.Any(b=>b.LastPage>0);
+    }
     void RestoreHistory()
     {
+        readingStates.Clear();
         foreach(var entry in store.Read<SavedBook>(Owner,"history")){
+            if(entry.LocalPath==null && entry.Edition!=$"web-{entry.Card.Id}-{Backup.Envelope.SiteEdition(entry.Card.Thumbnail,entry.Card.NumPages)}")continue;
+            TrackReading(entry.Edition,entry.Page,entry.Furthest,entry.Card.NumPages);
+            if(entry.Page<=0)continue;
             Book b;
             if(entry.LocalPath!=null)b=new Book{Id=entry.Card.Id,Title=entry.Card.Title,Pages=entry.Card.NumPages,Tags=[],Author="本地漫画",
                 Language="und",LocalPath=entry.LocalPath,LocalKey=entry.Edition};
@@ -35,6 +52,7 @@ public sealed partial class Main
         history.Remove(book);
         history.Insert(0,book);
         store?.Put(Owner,"history",book.Edition,SavedBook.From(book));
+        TrackReading(book.Edition,p.Page,p.Furthest,book.Pages);
     }
     static void NotifyProgress(Book b)
     {
@@ -46,6 +64,7 @@ public sealed partial class Main
     {
         if(File.Exists(ProgressPath(book.Edition)))File.Delete(ProgressPath(book.Edition));
         store.Remove(Owner,"history",book.Edition);
+        readingStates.Remove(book.Edition);
         history.Remove(book);
         book.LastPage=book.Furthest=0;
         NotifyProgress(book);
@@ -56,6 +75,9 @@ public sealed partial class Main
             Content="清除此身份的阅读记录和进度，保留本地漫画文件。",PrimaryButtonText="清除",CloseButtonText="取消"};
         bool yes=false;
         confirm.PrimaryButtonClick+=(_,_)=>yes=true;
+#if SHELF_CHECKS
+        historyDialog=confirm;
+#endif
         await Present(confirm);
         if(!yes || store==null)return;
         foreach(var record in store.Read<SavedBook>(Owner,"history")){
@@ -64,11 +86,12 @@ public sealed partial class Main
         }
         foreach(var book in history){book.LastPage=book.Furthest=0;NotifyProgress(book);}
         history.Clear();
+        readingStates.Clear();
         ShowList();
     }
     async void ContinueReading(object sender,RoutedEventArgs args)
     {
-        if(history.FirstOrDefault() is not Book book)return;
+        if(history.FirstOrDefault(b=>b.LastPage>0) is not Book book)return;
         if(book.LocalPath!=null){await OpenArchive(book.LocalPath);return;}
         if(book.Data==null)await OpenOnline(book.Id);
         else Open(book);
