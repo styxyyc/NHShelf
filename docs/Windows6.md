@@ -15,3 +15,19 @@
 ## 数据与恢复
 
 在设置中按账号导出加密书架备份。恢复前请核对账号和预览。恢复只合并本机书架，不会代替你向网站写入收藏。缺少元数据的旧备份只能恢复本机可识别的作品。备份不替代漫画文件，请保留原件。
+
+## 从 5.8 升级
+
+先退出旧程序，在设置中预览旧书库，核对当前身份并确认导入。旧库无法逐条识别账号。访客不导入收藏，登录后网站同步以官网为准。只处理确认选中的漫画文件。旧版账号密钥、未完成任务、缓存、分组和设置不会自动迁移，请先在旧版完成需要的下载。导入保留旧库。
+
+## English
+
+Extract the entire archive before starting NHShelf.exe. Use Select for batch downloads or Ctrl/Shift to select titles. Download all and Pause all act on the whole queue. In Settings, preview the old library and confirm the destination account before importing. Keep a separate backup of your original files and recovery code. Credentials and pending tasks are not imported.
+
+## 日本語
+
+ZIP はすべて展開し、NHShelf.exe を起動してください。複数選択には Ctrl / Shift が使えます。一括ダウンロードと一時停止はキュー全体に適用されます。旧版からの移行時は、設定画面で対象アカウントと内容を確認してください。認証情報と未完了のタスクは移行されません。原本と復旧コードは別に保管してください。
+
+## 设备同步
+
+在设置的设备管理中手动开启。配对和同步使用未加密 HTTP，仅限可信私人局域网。关闭应用或切换账号后停止共享。
