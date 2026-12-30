@@ -255,10 +255,11 @@ public sealed partial class Main : Window
         var next=prepared??ResultsFor(page,query);
         if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
+        FitHeading();
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         LibraryTools.Visibility=page=="书库" && library!=null?Visibility.Visible:Visibility.Collapsed;
         if(page=="书库")Search.ItemsSource=null;
-        Search.PlaceholderText=page=="书库"?"搜索书库、作者或编号":page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
+        SearchHint();
         ShowDownloads();
         ShowPreferences();
         SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
@@ -272,7 +273,7 @@ public sealed partial class Main : Window
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
-        Empty.Text=page switch{"书库" when activeShelf.Id!="all" || query.Length>0=>"此书架中没有符合条件的作品","书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
+        Empty.Text=page switch{"书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
         ArrangeCards();
         Frame(()=>{
@@ -287,12 +288,31 @@ public sealed partial class Main : Window
         ArrangeCards();
         Frame(()=>Restore(state,null));
     }
+    void FitHeading()=>Heading.MaxWidth=Math.Clamp(Scroll.ActualWidth-(page=="书库"?224:346),92,320);
+    void SearchHint(){
+        bool brief=Search.Width<285;
+        Search.PlaceholderText=page switch{
+            "书库"=>brief?"搜索书库":"搜索书库、作者或编号",
+            "收藏"=>"搜索我的收藏",
+            _=>brief?"搜索作品":"搜索作品、作者、标签或编号"
+        };
+    }
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
-        Search.Width=Math.Clamp(Root.ActualWidth-500,108,460);
-        Search.PlaceholderText=Search.Width<285?"搜索作品":"搜索作品、作者、标签或编号";
-        if(page=="收藏")Search.PlaceholderText="搜索我的收藏";
+        bool narrow=Root.ActualWidth<720;
+        var slot=narrow?NarrowSearch:WideSearch;
+        if(slot.Children.Count==0){
+            (narrow?WideSearch:NarrowSearch).Children.Remove(Search);
+            slot.Children.Add(Search);
+        }
+        Search.Margin=narrow?new Thickness(16,0,16,10):new Thickness(0);
+        Search.Width=narrow?double.NaN:Math.Clamp(Root.ActualWidth-550,150,460);
+        SearchHint();
+        bool slim=Scroll.ActualWidth<565;
+        ImportFiles.Visibility=ImportFolder.Visibility=slim?Visibility.Collapsed:Visibility.Visible;
+        ImportMenu.Visibility=slim?Visibility.Visible:Visibility.Collapsed;
+        ShelfPicker.MaxWidth=Math.Clamp(Scroll.ActualWidth-235,124,224);
         bool compact=Scroll.ActualWidth<880;
         Grid.SetRow(Shortcuts,compact?1:0);
         Grid.SetColumn(Shortcuts,compact?0:1);
@@ -310,7 +330,7 @@ public sealed partial class Main : Window
         PlanImages();
         Landscape.Visibility=Scroll.ActualWidth>=865?Visibility.Visible:Visibility.Collapsed;
         Landscape.Width=Math.Min(640,Scroll.ActualWidth*.48);
-        Heading.MaxWidth=Math.Clamp(Scroll.ActualWidth-346,92,320);
+        FitHeading();
         Meta.Margin=Landscape.Visibility==Visibility.Visible?new Thickness(0,0,Scroll.ActualWidth*.17,0):new Thickness(0);
         if(current!=null)RenderPages();
         DownloadLabel.Visibility=Scroll.ActualWidth<510?Visibility.Collapsed:Visibility.Visible;

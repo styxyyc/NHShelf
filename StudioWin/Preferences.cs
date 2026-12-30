@@ -79,6 +79,8 @@ public sealed partial class Main
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
         PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
+        var webLink=new HyperlinkButton{Content="WebDAV 备份与同步",Padding=new(0,4,0,4)};
+        PreferencesPane.Children.Add(webLink);
         Section("外观");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
         int[] sizes=[126,146,158,204];
@@ -115,7 +117,11 @@ public sealed partial class Main
         upgrade.IsEnabled=store!=null && library!=null;
         upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
         PreferenceRow("从 NHShelf 5.8 导入",upgrade,"请先退出旧版。只补充缺少的记录，不迁移账号凭据，不修改原库。");
-        BackupRows();
+        var webButton=BackupRows();
+        webLink.Click+=(_,_)=>{
+            if(webButton.IsEnabled && webLink.FocusState==FocusState.Keyboard)webButton.Focus(FocusState.Keyboard);
+            webButton.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=.3});
+        };
         DeviceSettings();
     }
 }
