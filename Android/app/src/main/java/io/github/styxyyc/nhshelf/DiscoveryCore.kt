@@ -7,6 +7,13 @@ internal object DiscoveryCore {
     private fun call(request:JSONObject):String =
         checkNotNull(CorePage.discovery(request.toString().encodeToByteArray())).decodeToString()
 
+    fun smart(books: List<Book>, rule: ShelfRule): List<Book> {
+        check(CorePage.available)
+        val ids = JSONArray(call(rule.request(books)))
+        val byId = books.associateBy { it.id }
+        return List(ids.length()) { byId.getValue(ids.getString(it)) }
+    }
+
     fun window(first:Int,last:Int,total:Int,reverse:Boolean=false,explore:Boolean=false):Pair<List<Int>,Boolean> {
         if(first<0 || last !in first until total) return emptyList<Int>() to false
         if(!CorePage.available) return coverWindow(first,last,total,2,!reverse) to false

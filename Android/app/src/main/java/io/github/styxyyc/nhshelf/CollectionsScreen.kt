@@ -50,9 +50,14 @@ internal fun PersonalLibrary(model: ShelfModel, initial: String, back: () -> Uni
         else back()
     }
     BackHandler(onBack = ::goBack)
+    if (custom == null && mode == "智能筛选") {
+        SmartShelf(model, ::goBack, detail)
+        return
+    }
     if (custom == null && mode == "书单") {
         ToolScreen("我的书单",::goBack) {
             Panel("智能书单") {
+                MenuItem("智能筛选",Glyph.Layers,Plum,"阅读状态、作者与页数") { mode = "智能筛选" }
                 listOf("收藏未读","搁置超过两周","已隐藏续读").forEach { name ->
                     MenuItem(name,Glyph.Layers,Plum,books.count { it.inSmartList(name,now) }.toString()) { mode = name }
                 }

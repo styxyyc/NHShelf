@@ -43,7 +43,7 @@ class BackupTest {
             assertEquals(book,it.books.last())
             assertArrayEquals(file.readBytes(),it.files.getValue(book.id).readBytes())
         }
-        assertFalse(output.folder.exists())
+        assertFalse(requireNotNull(output.folder).exists())
         assertTrue(file.isFile)
     }
 
