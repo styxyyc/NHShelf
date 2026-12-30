@@ -48,6 +48,7 @@ public sealed partial class Main : Window
         }
         online=new(http,all);
         downloads=new DownloadInbox(null);
+        InitializeDownloads();
 
         Language.ItemsSource=Book.Names;
         Language.SelectedIndex=0;
@@ -69,7 +70,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
-        Closed+=(_,_)=>{session.Cancel();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
+        Closed+=(_,_)=>{downloadClock.Stop();manager?.Dispose();session.Cancel();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Root.ActualThemeChanged+=(_,_)=>Caption();
@@ -283,12 +284,11 @@ public sealed partial class Main : Window
         if(!results.SequenceEqual(next))results=next;
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         Search.PlaceholderText=page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
-        if(page=="下载")Heading.Text=$"下载请求 · {results.Count}";
+        ShowDownloads();
         SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
         ShowAuthors();
         if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
         HistoryTools.Visibility=page=="历史" && history.Count>0?Visibility.Visible:Visibility.Collapsed;
-        DownloadNotice.Visibility=page=="下载" && results.Count>0?Visibility.Visible:Visibility.Collapsed;
         if(page=="探索" && feed?.Seed==null && account!=null)Heading.Text="为你探索";
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
@@ -457,11 +457,11 @@ public sealed partial class Main : Window
     {
         var books=items.DistinctBy(b=>b.Id).Where(b=>!queue.Contains(b)).ToArray();
         int before=queue.Count;
-        try{downloads.Submit(books.Select(b=>new DownloadRequest(b.Id,b.Title,b.FileName,b.Pages,true)).ToArray());}
+        try{downloads.Submit(books.Select(b=>new DownloadRequest(b.Id,b.Title,b.FileName,b.Pages,true,b.Author)).ToArray());}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){Tip("无法保存下载请求，请检查目录权限和磁盘空间");return;}
         queue.AddRange(books);
         Clear();
-        Tip(before==queue.Count?"已在下载队列中":$"已保存 {queue.Count-before} 个下载请求 · 等待下载引擎");
+        Tip(before==queue.Count?"已在下载队列中":$"已加入 {queue.Count-before} 个下载任务");
         if(current!=null){Details();Appear(DownloadLabel,.45f,110);}
     }
     void Context(object sender,RightTappedRoutedEventArgs e)

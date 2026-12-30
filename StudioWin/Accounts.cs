@@ -19,6 +19,7 @@ public sealed partial class Main
     {
         NextNavigation();
         demand.Clear();targets.Clear();
+        DisconnectDownloads();
         session.Cancel();
         session=new();
         Clear();
@@ -54,7 +55,7 @@ public sealed partial class Main
             b.Favorite=true;
         }
         RestoreHistory();
-        downloads=new DownloadInbox(ProbeMode?null:Path.Combine(Owner==0?DataRoot:ProfileRoot,"downloads.json"));
+        downloads=ConnectDownloads();
         foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
         ShowList(prepared:[]);
         Empty.Text="正在加载最新作品…";

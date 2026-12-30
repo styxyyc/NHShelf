@@ -8,12 +8,19 @@ internal sealed class DownloadAccess(Api.Catalog api,int owner,CancellationToken
 {
     internal int Owner=>owner;
     internal TimeSpan Wait=>api.Http.Rates.DownloadWait;
-    internal async Task Transfer(int gallery,Stream destination,Action<long,long?> report,CancellationToken cancel)
+    internal async Task<string> Transfer(Job job,Options options,OnlineCatalog catalog,CancellationToken cancel)
     {
-        if(owner==0 || !api.Authorized)throw new Api.UserError("请先登录网站账户。",Api.ErrorKind.Auth);
         using var linked=CancellationTokenSource.CreateLinkedTokenSource(session,cancel);
-        linked.Token.ThrowIfCancellationRequested();
-        var location=await api.Download(gallery,linked.Token);
-        await api.Http.StreamFile(location,destination,report,linked.Token);
+        var ct=linked.Token;
+        ct.ThrowIfCancellationRequested();
+        using var scope=Api.NetworkScope.Enter(Api.Feature.Download);
+        var data=(await api.Details(job.Request.Id,false,ct)).Value;
+        async Task<Uri> Grant(CancellationToken token){
+            var wait=Wait;
+            if(wait>TimeSpan.Zero)await Task.Delay(wait,token);
+            return await api.Download(data.Id,token);
+        }
+        return await new NativeShelf.Bookshelf.Engine().Fetch(job,options,data,
+            (path,t)=>catalog.Media(path,false,t),owner!=0 && api.Authorized?Grant:null,ct);
     }
 }

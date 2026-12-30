@@ -9,10 +9,10 @@ public sealed partial class Main
     static bool CheckImages=>Environment.GetCommandLineArgs().Contains("--images-check");
     static bool CheckProfile=>Environment.GetCommandLineArgs().Contains("--profile-check");
     static bool CheckOnline=>Environment.GetCommandLineArgs().Contains("--online-check");
-    static bool Demo=>!CheckImages && !CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
+    static bool Demo=>!DownloadProbe && !MergeProbe && !CheckImages && !CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
     readonly string checkRoot=Path.Combine(Path.GetTempPath(),"NHShelf-check-"+Guid.NewGuid().ToString("N"));
-    string DataRoot=>CheckProfile || CheckImages?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
-    readonly Api.Transport http=new(CheckProfile?new TestService():null);
+    string DataRoot=>MergeProbe || DownloadProbe || CheckProfile || CheckImages?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
+    readonly Api.Transport http=new(MergeProbe?new SyntheticDownloads():CheckProfile?new TestService():null);
     OnlineCatalog online;
     IDownloadSubmission downloads;
     sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null);

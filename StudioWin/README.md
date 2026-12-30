@@ -15,7 +15,7 @@
 - 工具栏“选择”可进入零选中状态。全选范围是已加载且符合筛选的列表和热门行，按作品编号去重。Ctrl 点选、Shift 范围选择、Esc 退出、右键下载保留。
 - 在“相似作品”右侧使用“以此探索”。Alt+左或返回按钮恢复原详情及滚动位置。
 - 标题栏文件按钮打开 CBZ/ZIP。阅读和预览图点击均进入独立阅读视图并更新进度。阅读器支持单页、双页、连续、缩放、跳页和方向切换。Esc 返回。
-- 下载接口及边界见 DOWNLOAD-HANDOFF.md，本包只保存下载请求。
+- 下载接口及边界见 DOWNLOAD-HANDOFF.md，已接入逐页打包和授权整包下载。
 - 仅显式 --demo 和离线测试模式依赖 UI-Reference/Samples。--online-check 在离屏窗口匿名访问目录并检查正式阅读链路，仅写程序旁 test，另需工作区的 Preview/WinUI3-Reader/Voyage.cbz。--controls-check 使用合成样本验证选择栏和本地阅读界面。
 
 --profile-check 使用随机临时目录、合成身份和完全隔离的 HTTP 处理器测试账号与书架，不发站点请求。--images-check 仅匿名访问一页目录和四张缩略图，不打开个人数据目录。两者均使用不激活的离屏窗口，日志在程序旁 test。
@@ -28,7 +28,6 @@ Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。运行 Native/Build.ps1 
 
 - 阅读器独立分支继续维护 StudioWin/Reader 下的 Archive.cs、Formats.cs、ReaderView.cs。此三份文件按 4c16f0f 原样接入。Reader/READER-HANDOFF.md 记录当时的独立版，示例 Host.cs、sample.py 不参与集成。后续阅读器只交付核心增量，入口变更请在交接中说明。
 - prototype/winui3 维护 ReaderHost.cs、Main.xaml、Main.xaml.cs、Navigation.cs、Preview.cs、Probe.cs、工程文件和在线数据源。ReaderHost 负责 AppWindow、IPageSource、1 起始的页码、ProgressChanged、ReturnRequested、Dispose 和主窗口快捷键。勿从独立分支整文件覆盖公共入口。
-- 下载会话可在独立目录实现 IDownloadSubmission，替换 DownloadInbox 并接管持久化意图。以站点 ID 去重，AutoStart 默认开启。接入时先确认引擎接收再移除意图，下载页统一订阅状态并提供开始、暂停、继续和失败重试。所有入口共用 Main.Enqueue。
 - 后续体验项包括实际网络下首帧封面和详情进入、退出时序，暂不继续调动画参数。
 
 ## 品牌与切页验证
