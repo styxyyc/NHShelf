@@ -81,7 +81,7 @@ public sealed partial class Main
         store.Remember(verified,key);
         UseProfile(verified,key);
     }
-    async Task StartSession()
+    async Task StartSession(string[] args)
     {
         store=new(DataRoot);
         int saved=store.Active;
@@ -95,7 +95,7 @@ public sealed partial class Main
             UseProfile(null,null);
             Tip("账号验证失败，暂以访客浏览。请在账户中重试。"+Api.UserError.Explain(e));
         }finally{authenticating=false;}
-        if(LaunchArchive(Environment.GetCommandLineArgs()) is string path){
+        if(LaunchArchive(args) is string path){
             NextNavigation();
             page="书库";
             ShowList();

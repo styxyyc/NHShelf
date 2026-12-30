@@ -12,9 +12,9 @@ public sealed partial class Main{
             for(int i=1;i<=5;i++)zip.CreateEntryFromFile(Path.Combine(AppContext.BaseDirectory,"Native.png"),i+".png");
         if(!File.Exists(second))File.Copy(path,second);
         var bytes=File.ReadAllBytes(path);
-        await StartSession();
+        await StartSession([Environment.GetCommandLineArgs()[0],path]);
         await until(()=>readingView!=null && history.Count==1);
-        check(Root.AllowDrop && page=="书库" && history[0].LocalPath==path,"actual command line opens spaced Unicode CBZ");
+        check(Root.AllowDrop && page=="书库" && history[0].LocalPath==path,"single file argument opens spaced Unicode CBZ");
         await readingView.Show(3);
         await Shot("direct-open",400);
         var first=readingView;

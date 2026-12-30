@@ -41,7 +41,7 @@ public sealed partial class Main
         if(DownloadProbe){downloads=ConnectDownloads();await CheckDownloadControls();return;}
         if(CheckProfile){await VerifyProfiles();return;}
 #endif
-        await StartSession();
+        await StartSession(Environment.GetCommandLineArgs());
     }
     OnlineCatalog online;
     IDownloadSubmission downloads;
