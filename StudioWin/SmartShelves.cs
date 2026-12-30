@@ -39,15 +39,14 @@ public sealed partial class Main
         ShowList();
     }
 
-    HashSet<string> MatchingEditions(List<LibraryEntry[]> groups,Dictionary<string,Book> visited,string search){
+    HashSet<string> MatchingEditions(List<LibraryEntry[]> groups,string search){
         var items=new List<SmartItem>();
         foreach(var group in groups)
             foreach(var entry in group){
                 if(search.Length>0 && !LocalLibrary.Matches(entry,search))continue;
-                visited.TryGetValue(entry.LocalKey,out var visit);
-                int high=visit?.Furthest??0;
+                readingStates.TryGetValue(entry.LocalKey,out var progress);
                 items.Add(new(entry.LocalKey,entry.Title,entry.Author,entry.Language,entry.Pages,
-                    visit?.LastPage??0,high,entry.Pages>0 && high>=entry.Pages,group.Length>1));
+                    progress.Current,progress.Furthest,progress.Finished,group.Length>1));
             }
         return SmartRules.Filter(items.ToArray(),activeShelf.Rule).ToHashSet(StringComparer.Ordinal);
     }

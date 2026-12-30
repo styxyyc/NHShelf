@@ -38,7 +38,7 @@ public sealed partial class Main
         if(library==null)return [];
         var visited=history.Where(b=>b.LocalKey!=null).ToDictionary(b=>b.LocalKey);
         var groups=library.Editions();
-        var matching=MatchingEditions(groups,visited,term.Trim());
+        var matching=MatchingEditions(groups,term.Trim());
         var cards=new List<Book>();
         foreach(var editions in groups){
             var entry=editions.FirstOrDefault(e=>matching.Contains(e.LocalKey));

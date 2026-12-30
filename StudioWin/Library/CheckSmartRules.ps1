@@ -58,6 +58,20 @@ Check(new("finished",Language:"ja"),"again");
 Check(new("reading",Language:"zh"),"active");
 Check(new("unread",Language:"multi"),"both");
 Check(new("unread",Language:"und"),"none");
+// History counts editions even when there is no page to resume.
+SmartItem FromProgress(string id,EditionReading p) =>
+    new(id,id,"","und",p.Total,p.Current,p.Furthest,p.Finished,false);
+items = [
+    FromProgress("reread",new(2,12,12)),
+    FromProgress("current",new(12,0,12)),
+    FromProgress("high-only",new(0,12,12)),
+    FromProgress("started",new(0,6,12)),
+    FromProgress("unknown-total",new(2,4,0)),
+    FromProgress("new",default)
+];
+Check(new("finished"),"reread","current","high-only");
+Check(new("reading"),"started","unknown-total");
+Check(new("unread"),"new");
 if(SmartRules.Filter([],new()).Length!=0)throw new Exception("empty input");
 if(!RustCore.Ahead(0,2,20,false).indices.Any())throw new Exception("existing prefetch failed");
 Console.WriteLine("PASS empty input + existing prefetch");

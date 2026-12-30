@@ -2,6 +2,11 @@ using NativeShelf.Core;
 
 namespace Shelf.Library;
 
+internal readonly record struct EditionReading(int Current, int Furthest, int Total)
+{
+    internal bool Finished => Total > 0 && Math.Max(Current, Furthest) >= Total;
+}
+
 internal sealed record SmartItem(string Id, string Title, string Author, string Language, int Pages,
     int Current, int Furthest, bool Finished, bool Multi);
 

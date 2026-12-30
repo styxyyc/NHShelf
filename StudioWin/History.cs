@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Shelf.Reading;
+using Shelf.Library;
 
 namespace Shelf;
 
@@ -8,14 +9,14 @@ public sealed partial class Main
 {
     string ProgressPath(string key)=>Path.Combine(ProfileRoot,"progress",key+".json");
     // Online cards are shared by site ID. Count saved editions before the list collapses them.
-    readonly Dictionary<string,bool> readingStates=new(StringComparer.Ordinal);
+    readonly Dictionary<string,EditionReading> readingStates=new(StringComparer.Ordinal);
     void TrackReading(string edition,int page,int high,int total){
         if(string.IsNullOrEmpty(edition) || page<=0 && high<=0)return;
-        readingStates[edition]=total>0 && Math.Max(page,high)>=total;
+        readingStates[edition]=new(page,high,total);
     }
     void ShowReadingSummary(){
         Heading.Text="历史";
-        int finished=readingStates.Values.Count(done=>done);
+        int finished=readingStates.Values.Count(state=>state.Finished);
         HistorySummary.Text=$"全部版本   ·   有阅读记录 {readingStates.Count}     已读 {finished}     在读 {readingStates.Count-finished}";
         HistoryActions.Visibility=readingStates.Count>0?Visibility.Visible:Visibility.Collapsed;
         ResumeHistory.IsEnabled=history.Any(b=>b.LastPage>0);
