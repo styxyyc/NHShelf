@@ -37,3 +37,35 @@ assert.deepEqual(smartBooks(restored, restored.smartRules[0].rule, calculate).ma
 assert.throws(() => decodeShelf(text, 'user-102'))
 assert.equal(decodeShelf(JSON.stringify(new Shelf()), 'guest').smartRules, undefined)
 console.log('PASS 9 smart shelf checks including owner isolation and snapshot restore')
+
+// Same four editions as Android ShelfRuleTest and CheckSmartRules.ps1.
+const mapped = new Shelf()
+for (const [id,title,names] of [
+  ['again','A',['translated','Japanese']], ['active','B',['中文','zh-CN']],
+  ['both','C',['English','korean']], ['none','D',['translated']]
+]) {
+  mapped.titles[id] = Object.assign(new Book(), {id,title,count:12,
+    tags:names.map(name => new Tag(0,'language',name))})
+}
+mapped.records.again = Object.assign(new ReadingRecord('again'), {page:2,furthestPage:12,finishedAt:9})
+mapped.records.active = Object.assign(new ReadingRecord('active'), {page:2,furthestPage:6})
+function matches(state, language) {
+  const filter = Object.assign(new SmartRule(), {state,language})
+  const result = smartBooks(mapped,filter,calculate).map(book => book.id)
+  assert.equal(filter.language,language)
+  return result
+}
+assert.deepEqual(matches('finished','ja'), ['again'])
+assert.deepEqual(matches('reading','zh'), ['active'])
+assert.deepEqual(matches('unread','multi'), ['both'])
+assert.deepEqual(matches('unread','und'), ['none'])
+assert.deepEqual(matches('finished',' 日文 '), ['again'])
+mapped.records.again.finishedAt = 0
+assert.deepEqual(matches('reading','ja'), ['again']) // Cleared completion, still has high-water page.
+mapped.records.again.completedRun = true
+assert.deepEqual(matches('finished','ja'), ['again'])
+mapped.titles.none.tagIds = [12227]
+assert.deepEqual(matches('unread','en'), ['none'])
+mapped.titles.none.tags.push(new Tag(0,'language','Mystery'))
+assert.deepEqual(matches('unread','multi'), ['both'])
+console.log('PASS 9 completion and language checks')

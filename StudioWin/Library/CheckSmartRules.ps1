@@ -46,6 +46,18 @@ Check(new(Query:" ｍｏｏｎ # "),"42","02","10");
 Check(new(Query:"森",Language:"JA",MinPages:12),"42","三");
 Check(new("reading","青森","ja",12,true),"42");
 Check(new("finished",MultiOnly:true));
+// Same four editions as Android ShelfRuleTest and HarmonyOS tests/smart.mjs.
+// WinUI receives canonical language codes from LocalLibrary.
+items = [
+    new("again","A","","ja",12,2,12,true,false),
+    new("active","B","","zh",12,2,6,false,false),
+    new("both","C","","multi",12,0,0,false,false),
+    new("none","D","","und",12,0,0,false,false)
+];
+Check(new("finished",Language:"ja"),"again");
+Check(new("reading",Language:"zh"),"active");
+Check(new("unread",Language:"multi"),"both");
+Check(new("unread",Language:"und"),"none");
 if(SmartRules.Filter([],new()).Length!=0)throw new Exception("empty input");
 if(!RustCore.Ahead(0,2,20,false).indices.Any())throw new Exception("existing prefetch failed");
 Console.WriteLine("PASS empty input + existing prefetch");
