@@ -3,13 +3,8 @@ using NativeShelf.Core;
 namespace NativeShelf.Bookshelf;
 // Verification subset of App/Core/Packages and ArchiveReader without WPF.
 internal static class ArchiveCheck
-{    static readonly HashSet<string> extensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif" };
-    static readonly uint[] crcTable = Enumerable.Range(0, 256).Select(i =>
-    {
-        uint n = (uint)i;
-        for (int bit = 0; bit < 8; bit++) n = (n & 1) == 1 ? 0xedb88320u ^ (n >> 1) : n >> 1;
-        return n;
-    }).ToArray();
+{
+    static readonly HashSet<string> extensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif" };
     static ZipArchiveEntry[] Entries(ZipArchive zip, int count)
     {
         if (zip.Entries.Count > 21000) throw new UserError("压缩包条目过多。", ErrorKind.Format);
@@ -29,17 +24,15 @@ internal static class ArchiveCheck
         using var file = entry.Open();
         byte[] buffer = new byte[(int)entry.Length];
         int used = 0;
-        uint crc = uint.MaxValue;
+        if (!RustCore.Available) throw new InvalidDataException("无法加载 Rust 核心，已停止归档校验");
         while (used < buffer.Length)
         {
             ct.ThrowIfCancellationRequested();
             int n = file.Read(buffer, used, Math.Min(buffer.Length - used, 65536));
             if (n == 0) break;
-            if (!RustCore.Available)
-                for (int j = used; j < used + n; j++) crc = crcTable[(crc ^ buffer[j]) & 255] ^ (crc >> 8);
             used += n;
         }
-        var actual = RustCore.Available ? RustCore.nh_crc32(0, buffer, (nuint)used) : ~crc;
+        var actual = RustCore.nh_crc32(0, buffer, (nuint)used);
         if (used != buffer.Length || file.ReadByte() != -1 || actual != entry.Crc32) throw new UserError("CBZ 页文件不完整，校验失败。", ErrorKind.Format);
         return buffer;
     }
@@ -53,4 +46,3 @@ internal static class ArchiveCheck
         return entries.Length;
     }
 }
-

@@ -1,6 +1,6 @@
 namespace Shelf;
 
-// The engine owns transfer state, retry, pause and resume. This inbox only records intent.
+// Shared shell contract. DownloadInbox reads pre-engine requests and backs demo probes.
 internal record DownloadRequest(int Id,string Title,string Thumbnail,int Pages,bool AutoStart,string Author="");
 internal interface IDownloadSubmission
 {
@@ -23,4 +23,3 @@ internal sealed class DownloadInbox(string path) : IDownloadSubmission
         Pending=next;
     }
 }
-

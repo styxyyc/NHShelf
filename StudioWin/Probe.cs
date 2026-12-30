@@ -15,7 +15,7 @@ using Windows.Storage.Streams;
 namespace Shelf;
 public sealed partial class Main
 {
-    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--controls-check" or "--online-check" or "--visual" or "--probe" or "--press-probe" or "--motion" or "--record");
+    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--download-check" or "--controls-check" or "--online-check" or "--visual" or "--probe" or "--press-probe" or "--motion" or "--record");
     readonly string output=Path.Combine(AppContext.BaseDirectory,"test");
     static double Elapsed=>(DateTime.Now-Process.GetCurrentProcess().StartTime).TotalMilliseconds;
     void Log(string stage)=>File.AppendAllText(Path.Combine(output,"log.txt"),
@@ -150,6 +150,7 @@ public sealed partial class Main
 
     async void Loaded(object sender,RoutedEventArgs e)
     {
+        if(DownloadProbe){await CheckDownloadControls();return;}
         double dpi=Root.XamlRoot.RasterizationScale;
         var actual=AppWindow.Size;
         AppWindow.Resize(new(actual.Width+(int)Math.Round((1280-Root.ActualWidth)*dpi),actual.Height+(int)Math.Round((800-Root.ActualHeight)*dpi)));

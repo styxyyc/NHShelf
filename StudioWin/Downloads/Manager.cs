@@ -12,15 +12,18 @@ public sealed partial class Main
     readonly DispatcherTimer downloadClock=new(){Interval=TimeSpan.FromMilliseconds(500)};
     IDownloadSubmission ConnectDownloads()
     {
-        if(Demo||ProbeMode)return new DownloadInbox(null);
-        var root=Path.Combine(DataRoot,"Downloads6");
+        if(!DownloadProbe && (Demo||ProbeMode))return new DownloadInbox(null);
+        var root=DownloadProbe?Directory.CreateTempSubdirectory("NHShelfUI").FullName:Path.Combine(DataRoot,"Downloads6");
+        var dispatcher=DispatcherQueue;
+        bool import=!DownloadProbe&&!File.Exists(Path.Combine(root,"queue.json"));
         manager=new(root,async (job,opt,ct)=>{
+            if(DownloadProbe)await Task.Delay(Timeout.Infinite,ct);
             var data=(await online.ApiClient.Details(job.Request.Id,false,ct)).Value;
             return await new Engine().Fetch(job,opt,data,(path,t)=>online.Media(path,false,t),
                 online.ApiClient.Authorized?t=>online.ApiClient.Download(data.Id,t):null,ct);
         });
-        manager.Completed+=r=>DispatcherQueue.TryEnqueue(()=>Tip("下载完成 · "+Path.GetFileName(r.Path)));
-        manager.Warning+=s=>DispatcherQueue.TryEnqueue(()=>Tip(s));
+        manager.Completed+=r=>dispatcher.TryEnqueue(()=>Tip("下载完成 · "+Path.GetFileName(r.Path)));
+        manager.Warning+=s=>dispatcher.TryEnqueue(()=>Tip(s));
         Closed+=(_,_)=>{downloadClock.Stop();manager.Dispose();};
         downloadClock.Tick+=(_,_)=>RefreshJobs();
         JobFilter.ItemsSource=new[]{"全部","下载中","等待中","已暂停","已完成","失败"};
@@ -33,6 +36,10 @@ public sealed partial class Main
         ClearDownloads.Click+=(_,_)=>Apply(Phase.Removing,manager.Jobs.Where(j=>j.State==Phase.Completed).ToArray());
         DownloadFolder.Click+=(_,_)=>OpenOutput(manager.Settings.Folder,true);
         DownloadOptions.Click+=(_,_)=>EditDownloads();
+        if(import){
+            var inbox=new DownloadInbox(Path.Combine(DataRoot,"downloads.json"));
+            manager.Submit(inbox.Pending.Select(r=>r with{AutoStart=false}).ToArray());
+        }
         manager.Pump();
         return manager;
     }
@@ -145,6 +152,7 @@ public sealed partial class Main
                 JobList.Items.Insert(i,row.Item);
             }
             var state=j.State;
+            if(state!=Phase.Running)row.Speed="";
             if(row.Previous!=state){
                 changed=true;row.Previous=state;row.Actions.Children.Clear();
                 foreach(var c in Commands([j]).Where(c=>c.Name!="所在目录"))

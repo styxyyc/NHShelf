@@ -7,7 +7,7 @@ namespace Shelf;
 public sealed partial class Main
 {
     static bool CheckOnline=>Environment.GetCommandLineArgs().Contains("--online-check");
-    static bool Demo=>!CheckOnline && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
+    static bool Demo=>!DownloadProbe && !CheckOnline && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
     string DataRoot=>ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
     readonly Api.Transport http=new();
     readonly OnlineCatalog online;

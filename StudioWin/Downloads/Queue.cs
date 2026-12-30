@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Api=NativeShelf.Core;
 namespace Shelf;
 
@@ -14,7 +13,7 @@ internal sealed class Job
     public string Error {get;set;}
     public string Author {get;set;}
     public Api.Book Metadata {get;set;}
-    internal int Done;
+    [System.Text.Json.Serialization.JsonInclude] public int Done;
     internal long Bytes,Last,Tick;
     internal string Note;
     internal CancellationTokenSource Stop;
@@ -23,7 +22,8 @@ internal sealed class Job
 internal record DownloadResult(string Path,Api.Book Metadata);
 internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
 {
-    record Store(Options Settings,List<Job> Jobs);
+    record Store(Options Settings,List<Job> Jobs,bool Hold=false);
+    bool hold;
     readonly string path;
     readonly object gate=new();
     readonly List<Job> jobs;
@@ -43,6 +43,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
         var saved=File.Exists(path)?JsonSerializer.Deserialize<Store>(File.ReadAllBytes(path)):null;
         Settings=saved?.Settings??new(Path.Combine(root,"Files"));
         jobs=saved?.Jobs??[];
+        hold=saved?.Hold??false;
         jobs.RemoveAll(j=>j.State==Phase.Removing);
         foreach(var j in jobs){
             if(j.State==Phase.Running)j.State=Phase.Waiting;
@@ -50,15 +51,15 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
         }
     }
     void Save(){
-        File.WriteAllBytes(path+".tmp",JsonSerializer.SerializeToUtf8Bytes(new Store(Settings,jobs)));
+        File.WriteAllBytes(path+".tmp",JsonSerializer.SerializeToUtf8Bytes(new Store(Settings,jobs,hold)));
         File.Move(path+".tmp",path,true);
     }
     public void Submit(IReadOnlyList<DownloadRequest> requests){
         lock(gate){
             int before=jobs.Count;
             foreach(var r in requests)
-                if(!jobs.Any(j=>j.Request.Id==r.Id))jobs.Add(new(){Request=r,Author=r.Author,
-                    State=r.AutoStart&&Settings.Auto?Phase.Waiting:Phase.Paused});
+                if(!jobs.Any(j=>j.Request.Id==r.Id&&j.State!=Phase.Removing))jobs.Add(new(){Request=r,Author=r.Author,
+                    State=r.AutoStart&&Settings.Auto&&!hold?Phase.Waiting:Phase.Paused});
             try{Save();}catch{jobs.RemoveRange(before,jobs.Count-before);throw;}
             Pump();
         }
@@ -68,6 +69,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
     }
     internal void Change(Phase target,IEnumerable<Job> selected=null,bool retry=false){
         lock(gate){
+            if(selected==null&&!retry)hold=target==Phase.Paused;
             foreach(var j in selected??jobs.ToArray()){
                 if(target==Phase.Waiting){
                     if(j.State==(retry?Phase.Failed:Phase.Paused))j.State=Phase.Waiting;
@@ -77,6 +79,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
                     if(target==Phase.Removing&&j.Stop==null)jobs.Remove(j);
                 }
             }
+            if(!jobs.Any(j=>j.State==Phase.Paused))hold=false;
             Save();Pump();
         }
     }

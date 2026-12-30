@@ -33,4 +33,3 @@
   <Copy SourceFiles="$(TargetDir)Main.xbf;$(TargetDir)App.xbf;$(TargetDir)NHShelf.pri" DestinationFolder="$(PublishDir)" />
 </Target>
 </Project>
-

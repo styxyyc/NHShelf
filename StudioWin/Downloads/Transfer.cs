@@ -39,9 +39,7 @@ partial class Engine
         Func<string,CancellationToken,Task<byte[]>> media, Func<CancellationToken,Task<Uri>> grant, CancellationToken ct)
     {
         int id=job.Request.Id;
-        var pages=data.Pages.OrderBy(p=>p.Number).ToArray();
-        if(data.Id!=id || pages.Length!=data.NumPages || pages.Length is <1 or >20000 ||
-            pages.Where((p,i)=>p.Number!=i+1).Any())throw new InvalidDataException("作品编号或页数不匹配");
+        var pages=data.Validate(id).Pages;
         job.Metadata=data;
         var author=string.Join("、",data.Tags.Where(t=>t.Type=="artist").Select(t=>t.Name));
         if(author.Length>0)job.Author=author;
@@ -67,7 +65,7 @@ partial class Engine
             }else{
                 await Parallel.ForEachAsync(pages,new ParallelOptions{CancellationToken=ct,MaxDegreeOfParallelism=opt.Images},async (page,token)=>{
                     var path=page.Path.TrimStart('/');
-                    if(!Api.MediaAddress.ValidPath(path))throw new InvalidDataException("图片路径异常");
+
                     string stem=page.Number.ToString("D5");
                     string file=Path.Combine(folder,stem+"-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(path)))[..16]+".page");
                     var ext=File.Exists(file)?Format(await File.ReadAllBytesAsync(file,token)):null;

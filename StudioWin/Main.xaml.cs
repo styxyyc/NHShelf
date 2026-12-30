@@ -576,4 +576,3 @@ public sealed partial class Main : Window
     void Similar(object sender,RoutedEventArgs e)=>Explore(current);
     void Read(object sender,RoutedEventArgs e)=>Reader(Math.Max(1,current.LastPage),true);
 }
-
