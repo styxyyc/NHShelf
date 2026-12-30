@@ -14,9 +14,10 @@ public sealed partial class Main
         readonly CancellationTokenSource lifetime=new();
         public string Title=>book.Summary.Title;
         public int Count=>book.Pages.Length;
-        public async Task<byte[]> ReadAsync(int page){
+        public async Task<byte[]> ReadAsync(int page,CancellationToken token=default){
+            using var linked=CancellationTokenSource.CreateLinkedTokenSource(token,lifetime.Token);
             using var scope=Api.NetworkScope.Enter(Api.Feature.Reader);
-            return await catalog.Media(book.Pages[page-1].Path,false,lifetime.Token);
+            return await catalog.Media(book.Pages[page-1].Path,false,linked.Token);
         }
         public async Task<byte[]> PreviewAsync(int page,CancellationToken token){
             var image=book.Pages[page-1];

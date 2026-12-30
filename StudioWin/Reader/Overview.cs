@@ -31,6 +31,7 @@ internal sealed partial class ReaderView
 
     void OpenOverview(){
         if(disposed || overview!=null)return;
+        StopMotion();
         restoreTools=top.Visibility==Visibility.Visible;
         Tools(false);
         cursor=Current;

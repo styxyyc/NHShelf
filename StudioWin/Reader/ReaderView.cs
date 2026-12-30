@@ -94,11 +94,10 @@ internal sealed partial class ReaderView : Grid, IDisposable
         view.SizeChanged += (_, _) => { if (view.ActualHeight > 0) _ = Show(target, tops[2] > 0 || visible.Count > 0); };
         view.ViewChanged += (_, _) =>
         {
-            if (overview!=null || !Strip || updating || disposed || tops[2] == 0 || target != Current) return;
-            int p = Current;
-            while (p < source.Count && tops[p + 1] <= view.VerticalOffset + 2) p++;
-            while (p > 1 && tops[p] > view.VerticalOffset + 2) p--;
-            if (p != Current) _ = Show(p, true);
+            if(overview!=null || !Strip || updating || disposed || tops[2]==0)return;
+            int p=PageAt(view.VerticalOffset);
+            if(p!=target || (p==Current && stripLast<p+8 && PageAt(view.VerticalOffset+view.ActualHeight)>stripLast))
+                _=Render(p,true,true);
         };
         sheet.AddHandler(PointerWheelChangedEvent, new PointerEventHandler(Wheel), true);
         sheet.PointerPressed += Start;
@@ -110,10 +109,13 @@ internal sealed partial class ReaderView : Grid, IDisposable
         };
         KeyDown += Key;
     }
-    public void Mode(int m) { state = state with { Mode = m }; zoom = 1; _ = Show(target); }
-    public void Jump(int p) => _ = Show(Math.Clamp(p, 1, source.Count));
-    public void Turn(int sign) => Jump(target + sign * Step);
-    public void Zoom(double factor) { zoom = factor == 0 ? 1 : Math.Clamp(zoom * factor, .4, 5); _ = Show(target, true); }
+    public void Mode(int m) { StopMotion(); state = state with { Mode = m }; zoom = 1; _ = Show(target); }
+    public void Jump(int p) { StopMotion(); _ = Show(Math.Clamp(p,1,source.Count)); }
+    public void Turn(int sign) {
+        int next=Math.Clamp(target+sign*Step,1,source.Count);
+        if(next!=target)Jump(next);
+    }
+    public void Zoom(double factor)=>ZoomAt(factor,new(view.ActualWidth/2,view.ActualHeight/2));
     public void Tools(bool show)
     {
         top.Visibility = bottom.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -131,7 +133,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         var p = e.GetCurrentPoint(view);
         if (p.Properties.IsXButton1Pressed) { Exit(); e.Handled = true; return; }
         if (!p.Properties.IsLeftButtonPressed) return;
-        Focus(FocusState.Pointer); origin = p.Position; ox = view.HorizontalOffset; oy = view.VerticalOffset; dragging = false;
+        StopMotion(); Focus(FocusState.Pointer); origin = p.Position; ox = view.HorizontalOffset; oy = view.VerticalOffset; dragging = false;
         sheet.CapturePointer(e.Pointer); e.Handled = true;
     }
     void Move(object s, PointerRoutedEventArgs e)
@@ -156,14 +158,11 @@ internal sealed partial class ReaderView : Grid, IDisposable
     }
     void Wheel(object s, PointerRoutedEventArgs e)
     {
-        if (e.OriginalSource is Slider) return; e.Handled = true; var delta = e.GetCurrentPoint(view).Properties.MouseWheelDelta;
-        ScrollWheel(delta, InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down));
-    }
-    internal void ScrollWheel(int delta, bool control = false)
-    {
-        if (control) Zoom(delta > 0 ? 1.2 : 1 / 1.2);
-        else if (Strip || (delta < 0 ? view.VerticalOffset + 1 < view.ScrollableHeight : view.VerticalOffset > 1)) view.ChangeView(null, view.VerticalOffset - delta * 1.2, null, true);
-        else Turn(delta < 0 ? 1 : -1);
+        var point=e.GetCurrentPoint(view);
+        if(point.Properties.IsHorizontalMouseWheel)return;
+        e.Handled=true;
+        ScrollWheel(point.Properties.MouseWheelDelta,InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down),point.Position);
     }
     void Key(object s, KeyRoutedEventArgs e)
     {
@@ -180,7 +179,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
             case VirtualKey.Right: Turn(state.RTL ? -1 : 1); break;
             case VirtualKey.PageDown: case VirtualKey.Space: Turn(1); break;
             case VirtualKey.PageUp: Turn(-1); break;
-            case VirtualKey.Up: case VirtualKey.Down: view.ChangeView(null, view.VerticalOffset + (key == VirtualKey.Up ? -112 : 112), null, true); break;
+            case VirtualKey.Up: case VirtualKey.Down: ScrollBy(key==VirtualKey.Up?-112:112); break;
             case VirtualKey.Home: Jump(1); break;
             case VirtualKey.End: Jump(source.Count); break;
             case VirtualKey.Add: case (VirtualKey)187: Zoom(1.25); break;
@@ -197,102 +196,161 @@ internal sealed partial class ReaderView : Grid, IDisposable
         return true;
     }
     readonly System.Runtime.CompilerServices.ConditionalWeakTable<SoftwareBitmapSource, Windows.Graphics.Imaging.SoftwareBitmap> bitmaps = new();
-    Task<SoftwareBitmapSource> Fetch(int p)
-    {
-        if (!cache.TryGetValue(p, out var task)) cache[p] = task = LoadPage(p);
-        return task;
-    }
-    async Task<SoftwareBitmapSource> LoadPage(int p)
-    {
-        await decoding.WaitAsync();
-        try
-        {
-            if (disposed || Math.Abs(target - p) > (Strip ? 11 : 5)) throw new OperationCanceledException();
-            var data = await source.ReadAsync(p);
-            var pixels = await Task.Run(() => Pixels.Decode(data));
-            ratios[p] = (double)pixels.PixelHeight / pixels.PixelWidth;
-            if (disposed) { pixels.Dispose(); throw new OperationCanceledException(); }
-            var image = new SoftwareBitmapSource(); await image.SetBitmapAsync(pixels);
-            bitmaps.Add(image, pixels); return image;
+    readonly Dictionary<int,CancellationTokenSource> pending=new();
+    int direction=1,stripLast;
+    bool geometryDirty=true;
+    double layoutWidth,layoutHeight,layoutZoom;
+    bool layoutWide;
+
+    void Trim(int first,int last){
+        foreach(int n in cache.Keys.Where(n=>n<first || n>last).ToArray()){
+            cache.Remove(n);
+            if(pending.Remove(n,out var stop))stop.Cancel();
         }
-        finally { decoding.Release(); }
     }
-    async Task Warm(int p, int token)
-    {
-        if (token != revision || p < 1 || p > source.Count) return;
-        try { await Fetch(p); } catch { if (token == revision) cache.Remove(p); }
+    Task<SoftwareBitmapSource> Fetch(int p){
+        if(cache.TryGetValue(p,out var task) && !task.IsFaulted && !task.IsCanceled)return task;
+        var stop=pending[p]=new();
+        return cache[p]=LoadPage(p,stop);
     }
-    public async Task Show(int p, bool keep = false)
-    {
-        if (disposed || view.ActualWidth < 1) return;
-        target = p; int token = ++revision;
-        foreach (int n in cache.Keys.Where(n => Math.Abs(n - p) > (Strip ? 11 : 5) && !visible.ContainsKey(n)).ToArray()) cache.Remove(n);
-        int last = Math.Min(source.Count, p + Step - 1);
-        double vw = view.ActualWidth, vh = view.ActualHeight;
-        double Width(int n) => Math.Max(1, zoom * (state.Wide ? vw : Math.Min(vw, vh / ratios[n])));
-        double offset = keep ? Math.Max(0, view.VerticalOffset - (Strip ? tops[p] : 0)) : 0;
-        try
-        {
-            if (Strip)
-            {
-                double filled = 0;
-                for (int i = p; i <= source.Count && i <= p + 8 && filled < vh + Width(p) * ratios[p] + 4; i++)
-                {
-                    try { await Fetch(i); } catch when (i > p) { break; }
-                    if (token != revision) return;
-                    last = i; filled += Width(i) * ratios[i] + 4;
-                }
-            }
-            else await Task.WhenAll(Enumerable.Range(p, last - p + 1).Select(Fetch));
-            if (token != revision) return;
-            int first = Strip ? Math.Max(1, p - 1) : p;
-            if (first < p) { try { await Fetch(first); } catch { first = p; } }
-            if (token != revision) return;
-            var ids = Enumerable.Range(first, last - first + 1).ToArray();
-            double width = vw, height = vh;
-            double Single(int i) => Math.Max(1, zoom * (state.Wide ? (vw - 4 * (ids.Length - 1)) / ids.Length : Math.Min((vw - 4 * (ids.Length - 1)) / ids.Length, vh / ratios[i])));
-            if (Strip)
-            {
-                double y = 0;
-                for (int i = 1; i <= source.Count; i++) { tops[i] = y; y += Width(i) * ratios[i] + 4; }
-                height = Math.Max(vh, y + Math.Max(0, vh - Width(source.Count) * ratios[source.Count] - 4)); width = Math.Max(vw, ids.Max(Width));
-            }
-            else
-            {
-                width = Math.Max(vw, ids.Sum(Single) + 4 * (ids.Length - 1));
-                height = Math.Max(vh, ids.Max(i => Single(i) * ratios[i]));
-            }
-            updating = true;
-            sheet.Width = width; sheet.Height = height;
-            foreach (var i in visible.Keys.Except(ids).ToArray()) { sheet.Children.Remove(visible[i]); visible.Remove(i); }
-            double x = (width - ids.Sum(Single) - 4 * (ids.Length - 1)) / 2;
-            foreach (int i in state.RTL && !Strip ? ids.Reverse() : ids)
-            {
-                if (!visible.TryGetValue(i, out var image))
-                {
-                    image = new Image { Source = cache[i].Result, Stretch = Stretch.Fill }; sheet.Children.Add(image); visible[i] = image;
-                }
-                image.Width = Strip ? Width(i) : Single(i); image.Height = image.Width * ratios[i];
-                Canvas.SetLeft(image, Strip ? (width - image.Width) / 2 : x); Canvas.SetTop(image, Strip ? tops[i] : (height - image.Height) / 2);
-                x += image.Width + 4;
-            }
-            view.UpdateLayout();
-            view.ChangeView(keep ? view.HorizontalOffset : (width - vw) / 2, (Strip ? tops[p] : 0) + offset, null, true);
-            state = state with { Page = p, Furthest = Archive.nh_progress(Current, state.Furthest, Current, p, source.Count) };
-            number.Text = p.ToString(); progress.Value = p; status.Text = "";
-            mode.Content = new[] { "单页", "双页", "连续" }[state.Mode] + "  ·  M";
-            fit.Content = state.Wide ? "切换适合窗口" : "切换适合宽度";
-            updating = false;
-            ProgressChanged?.Invoke(state);
-            save.Stop(); save.Start();
-            foreach (int i in cache.Keys.Where(i => i < first - state.Ahead || i > last + state.Ahead).ToArray()) cache.Remove(i);
-            for (int d = 1; d <= state.Ahead && token == revision; d++) await Task.WhenAll(Warm(last + d, token), Warm(first - d, token));
+    async Task<SoftwareBitmapSource> LoadPage(int p,CancellationTokenSource stop){
+        var ct=stop.Token;
+        try{
+            await decoding.WaitAsync(ct);
+            try{
+                var data=await source.ReadAsync(p,ct);
+                var pixels=await Task.Run(()=>Pixels.Decode(data),ct);
+                try{
+                    ct.ThrowIfCancellationRequested();
+                    var image=new SoftwareBitmapSource();
+                    await image.SetBitmapAsync(pixels);
+                    ct.ThrowIfCancellationRequested();
+                    var ratio=(double)pixels.PixelHeight/pixels.PixelWidth;
+                    if(ratios[p]!=ratio){ratios[p]=ratio;geometryDirty=true;}
+                    bitmaps.Add(image,pixels);
+                    return image;
+                }catch{pixels.Dispose();throw;}
+            }finally{decoding.Release();}
+        }finally{
+            if(pending.GetValueOrDefault(p)==stop)pending.Remove(p);
+            stop.Dispose();
         }
-        catch (Exception e)
-        {
-            if (token != revision) return;
-            updating = false; status.Text = "无法显示第 " + p + " 页 · " + e.Message;
-            foreach (int i in cache.Keys.Where(i => cache[i].IsFaulted || cache[i].IsCanceled).ToArray()) cache.Remove(i);
+    }
+    async Task Warm(int p){
+        if(p<1 || p>source.Count)return;
+        try{await Fetch(p);}
+        catch(Exception){ /* A visible request retries a failed speculative page. */ }
+    }
+    int PageAt(double offset){
+        int i=Array.BinarySearch(tops,1,source.Count,offset+.5);
+        return Math.Clamp(i<0?~i-1:i,1,source.Count);
+    }
+    double Width(int i,int count=1)=>Math.Max(1,zoom*(state.Wide?view.ActualWidth:
+        Math.Min((view.ActualWidth-4*(count-1))/count,view.ActualHeight/ratios[i])));
+    void LayoutStrip(){
+        if(!geometryDirty && layoutWidth==view.ActualWidth && layoutHeight==view.ActualHeight &&
+            layoutZoom==zoom && layoutWide==state.Wide)return;
+        layoutWidth=view.ActualWidth;layoutHeight=view.ActualHeight;layoutZoom=zoom;layoutWide=state.Wide;
+        geometryDirty=false;
+        double y=0;
+        for(int i=1;i<=source.Count;i++){
+            tops[i]=y;
+            y+=Math.Max(1,zoom*(state.Wide?layoutWidth:Math.Min(layoutWidth,layoutHeight/ratios[i])))*ratios[i]+4;
+        }
+        tops[source.Count+1]=y;
+        sheet.Height=Math.Max(y,tops[source.Count]+layoutHeight);
+    }
+    public Task Show(int p,bool keep=false)=>Render(p,keep,false);
+    async Task Render(int p,bool keep,bool scrolling,Pin? pin=null){
+        if(disposed || view.ActualWidth<1 || view.ActualHeight<1)return;
+        if(p!=target)direction=Math.Sign(p-target);
+        target=p;
+        int token=++revision;
+        int trailing=Math.Min(Step,state.Ahead);
+        int before=direction<0?state.Ahead:trailing;
+        int after=direction>0?state.Ahead:trailing;
+        int first=p,last=Math.Min(source.Count,p+Step-1);
+        Trim(p-before,Strip?p+8+after:last+after);
+        try{
+            var required=new List<Task>();
+            if(Strip){
+                await Fetch(p);
+                if(token!=revision)return;
+                updating=true;
+                double offset=keep && tops[2]>0?view.VerticalOffset-tops[p]:0;
+                LayoutStrip();
+                double y=Math.Max(0,tops[p]+offset);
+                last=Math.Min(p+8,PageAt(y+view.ActualHeight));
+                last=Math.Max(p,last);
+                stripLast=last;
+                for(int i=p+1;i<=last;i++){
+                    var next=Fetch(i);
+                    if(!next.IsCompletedSuccessfully)required.Add(next);
+                }
+                if(before>0 && p>1 && cache.GetValueOrDefault(p-1)?.IsCompletedSuccessfully==true)first--;
+                int bottom=last;
+                if(after>0 && last<source.Count && cache.GetValueOrDefault(last+1)?.IsCompletedSuccessfully==true)bottom++;
+                var ids=Enumerable.Range(first,bottom-first+1).Where(i=>cache[i].IsCompletedSuccessfully).ToArray();
+                sheet.Width=Math.Max(view.ActualWidth,ids.Max(i=>Width(i)));
+                Place(ids);
+                if(!scrolling || Math.Abs(y-view.VerticalOffset)>.5){
+                    view.UpdateLayout();
+                    double correction=y-view.VerticalOffset;
+                    PositionView(keep?view.HorizontalOffset:(sheet.Width-view.ActualWidth)/2,y,pin);
+                    if(moving){goal+=correction;position+=correction;}
+                }
+            }else{
+                await Task.WhenAll(Enumerable.Range(p,last-p+1).Select(Fetch));
+                if(token!=revision)return;
+                updating=true;
+                geometryDirty=true;
+                var ids=Enumerable.Range(p,last-p+1).ToArray();
+                sheet.Width=Math.Max(view.ActualWidth,ids.Sum(i=>Width(i,ids.Length))+4*(ids.Length-1));
+                sheet.Height=Math.Max(view.ActualHeight,ids.Max(i=>Width(i,ids.Length)*ratios[i]));
+                Place(ids);
+                view.UpdateLayout();
+                PositionView(keep?view.HorizontalOffset:(sheet.Width-view.ActualWidth)/2,keep?view.VerticalOffset:0,pin);
+            }
+            bool changed=Current!=p;
+            state=state with{Page=p,Furthest=Archive.nh_progress(Current,state.Furthest,Current,p,source.Count)};
+            number.Text=p.ToString();progress.Value=p;status.Text="";
+            mode.Content=new[]{"单页","双页","连续"}[state.Mode]+"  ·  M";
+            fit.Content=state.Wide?"切换适合窗口":"切换适合宽度";
+            updating=false;
+            if(!scrolling || changed){
+                ProgressChanged?.Invoke(state);
+                save.Stop();save.Start();
+            }
+            Trim(p-before,last+after);
+            var warm=new List<Task>();
+            for(int distance=1;distance<=state.Ahead;distance++)
+                warm.Add(Warm(direction>0?last+distance:p-distance));
+            for(int distance=1;distance<=trailing;distance++)
+                warm.Add(Warm(direction>0?p-distance:last+distance));
+            if(required.Count>0){
+                try{await Task.WhenAll(required);}
+                catch(Exception){if(token==revision)status.Text="部分内页加载失败";return;}
+                if(token==revision)await Render(p,true,true);
+            }
+            await Task.WhenAll(warm);
+        }catch(Exception e){
+            if(token!=revision)return;
+            updating=false;status.Text="无法显示第 "+p+" 页 · "+e.Message;
+        }
+    }
+    void Place(int[] ids){
+        foreach(int i in visible.Keys.Except(ids).ToArray()){sheet.Children.Remove(visible[i]);visible.Remove(i);}
+        double x=Strip?0:(sheet.Width-ids.Sum(i=>Width(i,ids.Length))-4*(ids.Length-1))/2;
+        foreach(int i in state.RTL && !Strip?ids.Reverse():ids){
+            if(!visible.TryGetValue(i,out var image)){
+                image=new Image{Source=cache[i].Result,Stretch=Stretch.Fill};
+                sheet.Children.Add(image);visible[i]=image;
+            }
+            image.Width=Width(i,Strip?1:ids.Length);
+            image.Height=image.Width*ratios[i];
+            Canvas.SetLeft(image,Strip?(sheet.Width-image.Width)/2:x);
+            Canvas.SetTop(image,Strip?tops[i]:(sheet.Height-image.Height)/2);
+            x+=image.Width+4;
         }
     }
     readonly DispatcherTimer save = new() { Interval = TimeSpan.FromMilliseconds(500) };
@@ -306,6 +364,6 @@ internal sealed partial class ReaderView : Grid, IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        disposed = true; CloseOverview(); revision++; Save(); cache.Clear(); visible.Clear(); sheet.Children.Clear(); source.Dispose();
+        disposed = true; StopMotion(); CloseOverview(); revision++; Save(); Trim(1,0); visible.Clear(); sheet.Children.Clear(); source.Dispose();
     }
 }

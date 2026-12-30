@@ -14,7 +14,7 @@ internal interface IPageSource : IDisposable
 {
     string Title { get; }
     int Count { get; }
-    Task<byte[]> ReadAsync(int page);
+    Task<byte[]> ReadAsync(int page,CancellationToken token=default);
     Task<byte[]> PreviewAsync(int page,CancellationToken token);
 }
 
@@ -41,7 +41,7 @@ internal sealed class Archive : IPageSource
         Count = (int)nh_count(book);
         if (Count == 0) { Dispose(); throw new InvalidDataException("归档中没有支持的图片。"); }
     }
-    public Task<byte[]> ReadAsync(int page) => ReadEntry(page,default);
+    public Task<byte[]> ReadAsync(int page,CancellationToken token=default) => ReadEntry(page,token);
     public Task<byte[]> PreviewAsync(int page,CancellationToken token) => ReadEntry(page,token);
     Task<byte[]> ReadEntry(int page,CancellationToken token) => Task.Run(() =>
     {
