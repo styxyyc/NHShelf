@@ -22,7 +22,11 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new Main();
-        window.Activate();
+        if(Array.Exists(Environment.GetCommandLineArgs(), a=>a is "--visual" or "--probe" or "--press-probe")){
+            window.AppWindow.IsShownInSwitchers=false;
+            window.AppWindow.Move(new(-24000,-24000));
+            window.AppWindow.Show(false);
+        }else window.Activate();
     }
 }
 
@@ -56,6 +60,7 @@ public class Book : INotifyPropertyChanged
     public double Progress=>LastPage*100d/Pages;
     public Visibility Reading=>LastPage>0?Visibility.Visible:Visibility.Collapsed;
     public string PagesText=>$"{Pages} 页";
+    public Visibility Saved=>Favorite?Visibility.Visible:Visibility.Collapsed;
     public string Hint=>Favorite?"取消收藏":"加入收藏";
     public string Glyph=>Favorite?"\uEB52":"\uEB51";
     public SolidColorBrush Ink=>new(Favorite?Windows.UI.Color.FromArgb(255,220,39,74):Microsoft.UI.Colors.Black);

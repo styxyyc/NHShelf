@@ -31,7 +31,7 @@ public sealed partial class Main
         if(tile.Children.Count<3 || tile.DataContext is not Book book)return;
         for(int i=1;i<=2;i++){
             var action=(Button)tile.Children[i];
-            var visible=show || (i==1 && book.Favorite);
+            var visible=show || (i==1 && book.Favorite && tile.Name=="Ranked");
             action.Opacity=visible?1:0;
             action.IsHitTestVisible=visible;
         }
@@ -48,4 +48,3 @@ public sealed partial class Main
         visual.StartAnimation("Opacity",fade);
     }
 }
-

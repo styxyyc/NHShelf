@@ -87,11 +87,70 @@ public sealed partial class Main
             $"animations={preferences.AnimationsEnabled} favorite={favoriteOK} detail={current==book} follow={following.Contains(book.Author)}");
     }
 
+    async Task DesignReview(double scale)
+    {
+        Directory.CreateDirectory(output);
+        Root.RequestedTheme=ElementTheme.Light;
+        await Shot("01-home");
+        var tile=(Grid)Books.TryGetElement(1);
+        var card=(Button)tile.Children[0];
+        VisualStateManager.GoToState(card,"PointerOver",true);
+        Reveal(tile,true);
+        await Shot("02-hover",240);
+        Love(tile.Children[1],null);
+        VisualStateManager.GoToState(card,"Normal",true);
+        Reveal(tile,false);
+        await Shot("03-saved",260);
+        if(!results[1].Favorite)throw new InvalidOperationException("Favorite not updated");
+        Open(results[1]);
+        await Shot("04-detail");
+        Back();
+        Move("搜索结果","星野");
+        await Shot("05-search");
+        Select(results[1],false,true);
+        Select(results[4],true,false);
+        await Shot("06-selection",320);
+        if(selection.Count!=4)throw new InvalidOperationException("Unexpected range");
+        Back();
+        Root.RequestedTheme=ElementTheme.Dark;
+        await Shot("07-dark");
+        Open(results[0]);
+        await Shot("08-dark-detail");
+        Back();
+        Root.RequestedTheme=ElementTheme.Light;
+        Nav.IsPaneOpen=false;
+        await Shot("09-compact");
+        Scroll.ChangeView(null,2800,null,true);
+        await Task.Delay(450);
+        var offset=Scroll.VerticalOffset;
+        var range=VisibleRange();
+        Open(results[range.first+columns]);
+        await Task.Delay(400);
+        int before=Book.Requests;
+        Back();
+        await Task.Delay(400);
+        File.WriteAllText(Path.Combine(output,"visual.txt"),
+            $"DPI {96*Root.XamlRoot.RasterizationScale}, viewport {Root.ActualWidth} x {Root.ActualHeight}, favorite OK, range selection OK, return {offset} -> {Scroll.VerticalOffset}, visible {range} -> {VisibleRange()}, extra images {Book.Requests-before}, Rust calls {Core.Calls}");
+        Scroll.ChangeView(null,0,null,true);
+        await Task.Delay(300);
+        AppWindow.Resize(new((int)(724*scale),(int)(776*scale)));
+        await Shot("10-narrow");
+        Open(results[105]);
+        await Shot("11-narrow-detail");
+        Reader(2,false);
+        await Shot("12-reader",760);
+    }
+
     async void Loaded(object sender,RoutedEventArgs e)
     {
         double dpi=Root.XamlRoot.RasterizationScale;
         var actual=AppWindow.Size;
         AppWindow.Resize(new(actual.Width+(int)Math.Round((1280-Root.ActualWidth)*dpi),actual.Height+(int)Math.Round((800-Root.ActualHeight)*dpi)));
+        if(Environment.GetCommandLineArgs().Contains("--visual")){
+            await DesignReview(dpi);
+            Application.Current.Exit();
+            return;
+        }
         if(Environment.GetCommandLineArgs().Contains("--press-probe")){
             await PressProbe();
             Close();
