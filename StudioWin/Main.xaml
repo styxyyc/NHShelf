@@ -15,6 +15,7 @@
 <Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
 <Grid Height="{Binding Height}" CornerRadius="7">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
+<Image x:Name="HoverPage" IsHitTestVisible="False" Opacity="0" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{Binding Lang}">
 <Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
@@ -39,6 +40,7 @@
 <Grid Background="{Binding Tint}" CornerRadius="12" ColumnDefinitions="Auto,*" Padding="12" ColumnSpacing="15" BorderBrush="{Binding Outline}" BorderThickness="2">
 <Grid Width="98" Height="140" CornerRadius="7">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
+<Image x:Name="HoverPage" IsHitTestVisible="False" Opacity="0" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" CornerRadius="3" Background="#C917171E" ToolTipService.ToolTip="{Binding Lang}"><Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White"/><Image Width="22" Height="15" Source="{Binding Flag}" Stretch="Fill"/></Grid></Border>
 <Border Background="#65000000" Visibility="{Binding Check}"><FontIcon Glyph="&#xE73E;" Foreground="White"/></Border>
 </Grid>
@@ -68,6 +70,7 @@
 <Grid x:Name="NarrowSearch" Visibility="{Binding Visibility, ElementName=Bar}" IsHitTestVisible="{Binding IsHitTestVisible, ElementName=Bar}"/>
 </StackPanel>
 <NavigationView Grid.Row="1" x:Name="Nav" OpenPaneLength="188" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsTitleBarAutoPaddingEnabled="False" ItemInvoked="Navigate" ExpandedModeThresholdWidth="1000" CompactModeThresholdWidth="600">
+<NavigationView.Resources><Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness></NavigationView.Resources>
 <NavigationView.MenuItems>
 <NavigationViewItemHeader Content="浏览" Margin="0,4,0,4"/>
 <NavigationViewItem Margin="3,2" Loaded="PressReady" Content="发现"><NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;"/></NavigationViewItem.Icon></NavigationViewItem>

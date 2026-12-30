@@ -13,6 +13,10 @@ public sealed partial class Main
         check(NativeShelf.Core.RustCore.Available,"trusted DLL");
         check(Core.Ahead(8,15,24,false).SequenceEqual(Enumerable.Range(16,8)) &&
             Core.Ahead(3,8,24,true).SequenceEqual(new[]{2,1,0}),"forward and reverse prefetch");
+        var initialWindow=Core.WindowPlan(0,7,25,false);
+        var nearEnd=Core.WindowPlan(8,15,25,false);
+        check(!initialWindow.more && initialWindow.indices.SequenceEqual(Enumerable.Range(8,12)) &&
+            nearEnd.more && nearEnd.indices.SequenceEqual(Enumerable.Range(16,9)),"discovery prefetch and page threshold");
         // Copy Core/samples/smart/{request,cases}.json alongside the check executable.
         JsonElement Read(string name)=>JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,name+".json")));
         var sample=Read("request");

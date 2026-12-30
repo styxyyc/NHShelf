@@ -28,7 +28,8 @@ public sealed partial class Main
     readonly LinkedList<Book> lru=new();
     readonly Dictionary<Book,CancellationTokenSource> decoding=[];
     int canceledImages;
-    Book preloading;
+    readonly HashSet<Book> preloading=[];
+    readonly HashSet<Book> missedAhead=[];
     readonly HashSet<Image> mounted=[];
     readonly Dictionary<Book,int> demand=[];
     readonly Dictionary<Book,List<Image>> targets=[];
@@ -62,6 +63,7 @@ public sealed partial class Main
     void ClearTile(ItemsRepeater sender,ItemsRepeaterElementClearingEventArgs args)
     {
         if(args.Element is not Grid tile)return;
+        StopHover(tile,true);
         tile.Tag=null;
         Reveal(tile,false);
         if(Picture(tile) is Image cover)cover.Source=null;
@@ -104,8 +106,12 @@ public sealed partial class Main
                 foreach(var upcoming in results.Skip(feed.Deck.Position+1).Take(2))
                     Want(upcoming,Band(316),null);
             }
-            else if(current==null && plan.list==results)
-                foreach(int i in ahead.Take(6))Want(results[i],Band(Book.CardHeight/1.39),null);
+            if(current==null && page=="发现")Prefetch(plan.reverse);
+            if(current==null && page!="探索" && plan.list==results)
+                foreach(int i in ahead.Take(page=="发现"?24:6))
+                    if(i<results.Count && !targets.ContainsKey(results[i]))
+                        Want(results[i],Band(Book.CardHeight/1.39),null);
+            missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
             foreach(var (book,job) in decoding.ToArray())
                 if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
             Pump();
@@ -143,9 +149,15 @@ public sealed partial class Main
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
             if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
             bool speculative=!targets.ContainsKey(book);
-            if(speculative && (preloading!=null || decoding.Count>=2))continue;
-            if(speculative)preloading=book;
-            var job=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+            if(speculative){
+                bool discovery=current==null && page=="发现";
+                if(discovery && Loading.Visibility==Visibility.Visible)continue;
+                if(missedAhead.Contains(book) || preloading.Count>=(discovery?2:1) || decoding.Count>=(discovery?3:2))continue;
+                preloading.Add(book);
+            }
+            var job=speculative && current==null && page=="发现"
+                ?CancellationTokenSource.CreateLinkedTokenSource(session.Token,request.Token)
+                :CancellationTokenSource.CreateLinkedTokenSource(session.Token);
             decoding[book]=job;
             Decode(book,width,job,speculative);
         }
@@ -192,10 +204,14 @@ public sealed partial class Main
         }catch(OperationCanceledException){canceledImages++;}
         catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
             if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
-            if(!token.IsCancellationRequested)failedImages.Add(b);
+            if(!token.IsCancellationRequested){
+                if(speculative)missedAhead.Add(b);
+                else failedImages.Add(b);
+            }
         }finally{
             decoding.Remove(b);
-            if(preloading==b)preloading=null;
+            preloading.Remove(b);
+            if(targets.ContainsKey(b))missedAhead.Remove(b);
             job.Dispose();
             Pump();
         }

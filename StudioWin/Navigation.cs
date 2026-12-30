@@ -19,7 +19,7 @@ public sealed partial class Main
 
     Grid Tile(ItemsRepeater repeater,Book book)
     {
-        if(book==null || repeater.ItemsSource is not List<Book> items)return null;
+        if(book==null || repeater.ItemsSource is not IList<Book> items)return null;
         int i=items.IndexOf(book);
         return i>=0 && repeater.TryGetElement(i) is Grid tile && tile.DataContext==book ? tile:null;
     }
@@ -42,7 +42,10 @@ public sealed partial class Main
         Failure.IsOpen=false;
         retryRequest=null;
         pendingExplore=default;
+        StopHover();
         request.Cancel();
+        appending=null;
+        More.IsEnabled=true;
         request=new();
         Loading.Visibility=Visibility.Collapsed;
         if(Still.Source!=null)DropStill();
