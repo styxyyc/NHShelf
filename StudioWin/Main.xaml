@@ -197,26 +197,35 @@
 </StackPanel>
 
 </Grid>
-<Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-<HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author" MaxWidth="180"/>
-<Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="7" Padding="14,4" FontSize="13"/>
-</Grid>
-<StackPanel Orientation="Horizontal" Spacing="9"><Image Source="{Binding Flag}" Width="23" Height="15" Stretch="Fill" x:Name="DetailFlag"/><TextBlock x:Name="Stats" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/></StackPanel>
-<local:TagPanel x:Name="Tags" XYFocusKeyboardNavigation="Enabled"/>
 <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,4,0,0">
 <Button x:Name="PrimaryRead" Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" CornerRadius="7" Height="42" Padding="20,0" Click="Read"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8F1;" FontSize="17"/><TextBlock x:Name="ReadLabel" FontWeight="SemiBold"/></StackPanel></Button>
 <Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
 <Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
 <Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="更多类似作品" Tag="1" Click="Rate"/><MenuFlyoutItem Text="不感兴趣" Tag="-1" Click="Rate"/><MenuFlyoutItem Text="撤销推荐反馈" Tag="0" Click="Rate"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
 </StackPanel>
+<Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+<HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author" MaxWidth="180"/>
+<Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="7" Padding="14,4" FontSize="13"/>
+</Grid>
+<StackPanel Orientation="Horizontal" Spacing="9"><Image Source="{Binding Flag}" Width="23" Height="15" Stretch="Fill" x:Name="DetailFlag"/><TextBlock x:Name="Stats" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/></StackPanel>
+<local:TagPanel x:Name="Tags" XYFocusKeyboardNavigation="Enabled"/>
 </StackPanel></Grid></Grid>
 <Grid Margin="28,20,28,12" ColumnDefinitions="Auto,*">
 <TextBlock Text="页面预览" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 <TextBlock Grid.Column="1" Margin="12,0,0,2" x:Name="PreviewHint" FontSize="12" VerticalAlignment="Bottom" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<Button Grid.Column="1" HorizontalAlignment="Right" x:Name="ExpandPages" Content="展开全部" Click="TogglePages" Loaded="PressReady"/>
 </Grid>
 <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Margin="26,0,22,0" x:Name="PreviewScroll">
 <StackPanel x:Name="Pages" Orientation="Horizontal" Spacing="10"/>
 </ScrollViewer>
+<ItemsRepeater x:Name="AllPages" Margin="28,0" Visibility="Collapsed" ElementPrepared="PreparePreview" ElementClearing="ClearPreview">
+<ItemsRepeater.Layout><UniformGridLayout MinItemWidth="104" MinItemHeight="158" MinRowSpacing="10" MinColumnSpacing="10" ItemsStretch="Uniform"/></ItemsRepeater.Layout>
+<ItemsRepeater.ItemTemplate><DataTemplate>
+<Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Padding="1" CornerRadius="6" Click="OpenPreview">
+<Grid><Image Stretch="UniformToFill"/><Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#B0000000" CornerRadius="4" Margin="5" Padding="6,2"><TextBlock Foreground="White" FontSize="12" Text="{Binding}"/></Border></Grid>
+</Button>
+</DataTemplate></ItemsRepeater.ItemTemplate>
+</ItemsRepeater>
 <Grid Margin="28,19,26,8" ColumnDefinitions="*,Auto">
 <TextBlock Text="相似作品" VerticalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 <Button Grid.Column="1" Loaded="PressReady" Style="{StaticResource Quiet}" Click="Similar">以此探索  ›</Button></Grid>

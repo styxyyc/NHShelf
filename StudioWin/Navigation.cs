@@ -159,6 +159,7 @@ public sealed partial class Main
             Poster.Source=Art.ImageSource=null;
             Related.ItemsSource=null;
             foreach(Button page in Pages.Children)page.Content=null;
+            AllPages.ItemsSource=null;
             Pages.Tag=null;
         }
         if(tile!=null && keyboard)((Button)tile.Children[0]).Focus(FocusState.Keyboard);
