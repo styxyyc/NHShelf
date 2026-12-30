@@ -21,6 +21,8 @@ public sealed partial class Main
         demand.Clear();targets.Clear();
         DisconnectDownloads();
         session.Cancel();
+        ReleaseLibrary();
+        Toast.Visibility=Visibility.Collapsed;
         session=new();
         Clear();
         PrepareList();
@@ -55,6 +57,7 @@ public sealed partial class Main
             b.Favorite=true;
         }
         RestoreHistory();
+        library=new(ProfileRoot);
         downloads=ConnectDownloads();
         foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
         ShowList(prepared:[]);

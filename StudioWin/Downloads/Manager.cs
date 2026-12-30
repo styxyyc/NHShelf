@@ -30,10 +30,6 @@ public sealed partial class Main
         rows.Clear();
         JobFilter.SelectedIndex=0;
     }
-    // Library integration drains these per-owner receipts via AddDownloadAsync.
-    void RegisterDownload(DownloadResult result){
-        store.Put(Owner,"download-ready",result.Path,result);
-    }
     IDownloadSubmission ConnectDownloads(){
         if(!DownloadProbe && !MergeProbe && (Demo||ProbeMode))return new DownloadInbox(null);
         var home=Owner==0?DataRoot:ProfileRoot;
@@ -55,7 +51,7 @@ public sealed partial class Main
             Tip("下载完成 · "+Path.GetFileName(r.Path));
         });
         bound.Warning+=s=>dispatcher.TryEnqueue(()=>{if(manager==bound && !token.IsCancellationRequested)Tip(s);});
-        foreach(var job in bound.Jobs.Where(j=>j.State==Phase.Completed && j.Metadata!=null && File.Exists(j.File)))
+        foreach(var job in bound.Jobs.Where(j=>j.State==Phase.Completed && !j.Indexed && j.Metadata!=null && File.Exists(j.File)))
             RegisterDownload(new(job.File,job.Metadata));
         if(import){
             var inbox=new DownloadInbox(Path.Combine(home,"downloads.json"));
@@ -67,7 +63,8 @@ public sealed partial class Main
     void ShowDownloads(){
         bool show=page=="下载"&&manager!=null;
         DownloadPane.Visibility=show?Visibility.Visible:Visibility.Collapsed;
-        Scroll.Visibility=Language.Visibility=ChooseBooks.Visibility=show?Visibility.Collapsed:Visibility.Visible;
+        Scroll.Visibility=show?Visibility.Collapsed:Visibility.Visible;
+        Language.Visibility=ChooseBooks.Visibility=show || page=="书库"?Visibility.Collapsed:Visibility.Visible;
         if(show){RefreshJobs();downloadClock.Start();}else downloadClock.Stop();
     }
     void Apply(Phase target,Job[] jobs=null,bool retry=false){

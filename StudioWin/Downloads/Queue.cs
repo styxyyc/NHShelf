@@ -9,6 +9,7 @@ internal sealed class Job
     public DownloadRequest Request {get;init;}
     public string Key {get;init;}=Guid.NewGuid().ToString("N");
     public Phase State {get;set;}
+    public bool Indexed {get;set;}
     public string File {get;set;}
     public string Error {get;set;}
     public string Author {get;set;}
@@ -62,6 +63,14 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
                     State=r.AutoStart&&Settings.Auto&&!hold?Phase.Waiting:Phase.Paused});
             try{Save();}catch{jobs.RemoveRange(before,jobs.Count-before);throw;}
             Pump();
+        }
+    }
+    internal void MarkIndexed(string file){
+        lock(gate){
+            var job=jobs.Find(j=>j.File==file && j.State==Phase.Completed);
+            if(job==null || closed)return;
+            job.Indexed=true;
+            Save();
         }
     }
     internal void Configure(Options value){

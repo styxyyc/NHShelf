@@ -7,3 +7,5 @@ Accounts.UseProfile 先销毁旧调度器并取消会话，再绑定新 Download
 逐页模式通过当前 Catalog 请求详情，并发获取媒体，保留校验过的分片。授权整包使用 Catalog.Download 取得临时地址，交给 PackageStream 处理传输中断和 If-Range。不会保存密钥或临时地址。整包中断恢复不等于跨进程保存整包分片。
 
 完成事件提供 DownloadResult(Path, Metadata)。在下载页点击打开时直接使用正式阅读器。
+
+LibraryHost.RegisterDownload 在当前身份调用 LocalLibrary.AddDownloadAsync。登记成功后持久化 Job.Indexed，重启只补登尚未登记的完成任务。移出索引不会删除文件。用户若在入库失败后清除下载记录，可通过书库手动添加文件。

@@ -30,8 +30,10 @@ public sealed partial class Main
     }
     async Task OpenArchive(string path)
     {
+        var token=session.Token;
         try{
             var archive=await Task.Run(()=>new Archive(path));
+            if(token.IsCancellationRequested){archive.Dispose();return;}
             var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??new Book{
                 Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
                 Author="本地漫画",Language="und",Tags=[]};
@@ -75,7 +77,7 @@ public sealed partial class Main
         SetTitleBar(Bar);
         foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=true;
         if(current!=null){Details();PrimaryRead.Focus(FocusState.Programmatic);}
-        if(page=="历史" && current==null)ShowList(Scroll.VerticalOffset);
+        if(current==null && page is "历史" or "书库")ShowList(Scroll.VerticalOffset);
         PlanImages();
     }
 }

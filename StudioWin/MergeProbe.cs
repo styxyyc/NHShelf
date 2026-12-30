@@ -58,7 +58,7 @@ public sealed partial class Main
             await Until(()=>SyntheticDownloads.started>0);
             UseProfile(new(13,"B"),"synthetic-B");
             await Until(()=>SyntheticDownloads.canceled>0);
-            Check(manager.Jobs.Length==0 && store.Read<DownloadResult>(13,"download-ready").Count==0,"account switch cancels old HTTP and isolates queue");
+            Check(manager.Jobs.Length==0 && library.Search().Count==0,"account switch cancels old HTTP and isolates queue");
             Login();
             Check(manager.Jobs.Single().Request.Id==201,"single restored");
             Enqueue([Make(202),Make(203)]);
@@ -68,9 +68,12 @@ public sealed partial class Main
             Login();
             Check(manager.Jobs.Length==3 && manager.Jobs.All(j=>j.State==Phase.Paused),"batch pause persisted");
             Apply(Phase.Waiting);
-            await Until(()=>store.Read<DownloadResult>(12,"download-ready").Count==3);
-            var items=store.Read<DownloadResult>(12,"download-ready");
-            Check(items.All(i=>File.Exists(i.Path)&&i.Metadata.Pages.Length==5&&i.Path.StartsWith(ProfileRoot)),"3 CBZ and library handoff metadata");
+            await Until(()=>library.Search().Count==3);
+            var items=library.Search();
+            Check(items.All(i=>File.Exists(i.Path)&&i.Pages==5 && i.SiteId>0&&i.Path.StartsWith(ProfileRoot)),"3 CBZ automatically indexed under owner");
+            page="书库";
+            ShowList();
+            Check(results.Count==3 && LocalBooks("#201").Count==1 && LibraryTools.Visibility==Visibility.Visible,"library view and ID search");
             var file=items[0].Path;
             await OpenArchive(file);
             await Task.Delay(450);
@@ -82,8 +85,14 @@ public sealed partial class Main
             await Task.Delay(450);
             Check(readingView.Current==2 && readingView.Stats.EndsWith("error="),"reader restored 2 "+readingView.Stats);
             CloseReader();
-            Check(store.Read<DownloadResult>(12,"download-ready").Count==3,"idempotent completion replay");
+            RemoveLocal(LocalBooks("").First(b=>b.LocalPath==file));
+            UseProfile(new(13,"B"),"synthetic-B");
+            Check(library.Search().Count==0,"other owner library empty");
+            Login();
+            Check(library.Search().Count==2 && File.Exists(file),"removed index stays removed on reopen, file retained");
+            var report=await Track(library.ImportAsync([file,Path.GetDirectoryName(file)],session.Token));
+            Check(library.Search().Count==3 && report.Issues.Count==0,"file and directory import deduplicated");
         }catch(Exception e){File.AppendAllText(trace,e.ToString());}
-        finally{manager?.Dispose();store?.Dispose();Application.Current.Exit();}
+        finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }
 }

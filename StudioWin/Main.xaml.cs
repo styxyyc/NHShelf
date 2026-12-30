@@ -70,7 +70,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
-        Closed+=(_,_)=>{downloadClock.Stop();manager?.Dispose();session.Cancel();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
+        Closed+=(_,_)=>{downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Root.ActualThemeChanged+=(_,_)=>Caption();
@@ -223,14 +223,14 @@ public sealed partial class Main : Window
     bool Matches(Book b,string q)=>b.Id.ToString()==q || (b.Title+" "+b.Author+" "+string.Join(" ",b.Tags)).Contains(q,StringComparison.OrdinalIgnoreCase);
     void Suggest(AutoSuggestBox box,AutoSuggestBoxTextChangedEventArgs e)
     {
-        if(e.Reason==AutoSuggestionBoxTextChangeReason.UserInput && page!="收藏")
+        if(e.Reason==AutoSuggestionBoxTextChangeReason.UserInput && page is not ("收藏" or "书库"))
             box.ItemsSource=box.Text.Length==0?null:all.Where(b=>Matches(b,box.Text)).Select(b=>b.Title).Distinct().Take(6).ToArray();
     }
     void Submit(AutoSuggestBox box,AutoSuggestBoxQuerySubmittedEventArgs e)
     {
         if(authenticating)return;
         var q=(e.ChosenSuggestion?.ToString()??e.QueryText).Trim();
-        if(page=="收藏" && current==null){Move("收藏",q);return;}
+        if(current==null && page is "收藏" or "书库"){Move(page,q);return;}
         if(!Demo && q.Length>0){
             try{
                 var route=NativeShelf.Core.Route.FromInput(q);
@@ -264,8 +264,9 @@ public sealed partial class Main : Window
     }
     List<Book> ResultsFor(string page,string query,int? filter=null)
     {
+        if(page=="书库")return LocalBooks(query);
         IEnumerable<Book> source=page switch{
-            "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,"书库"=>Array.Empty<Book>(),
+            "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,
             "关注作者"=>Array.Empty<Book>(),
             "今日热门"=>all.OrderByDescending(b=>b.Likes),
             "探索"=>all.OrderBy(b=>b.Id*137%481),
@@ -283,7 +284,9 @@ public sealed partial class Main : Window
         if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
-        Search.PlaceholderText=page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
+        LibraryTools.Visibility=page=="书库" && library!=null?Visibility.Visible:Visibility.Collapsed;
+        if(page=="书库")Search.ItemsSource=null;
+        Search.PlaceholderText=page=="书库"?"搜索书库、作者或编号":page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
         ShowDownloads();
         SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
         ShowAuthors();
@@ -474,6 +477,13 @@ public sealed partial class Main : Window
             remove.Click+=(_,_)=>{DeleteVisit(b);ShowList(Scroll.VerticalOffset);};
             menu.Items.Add(remove);
             if(b.LocalPath!=null){menu.ShowAt(card,e.GetPosition(card));return;}
+        }
+        if(page=="书库" && b.LocalPath!=null){
+            var source=library;
+            menu.Items.Add(MenuCommand("移出书库",()=>{if(source==library)RemoveLocal(b);}));
+            menu.ShowAt(card,e.GetPosition(card));
+            e.Handled=true;
+            return;
         }
         if(!Demo && page=="探索")AddFeedback(menu,b);
         var favorite=new MenuFlyoutItem{Text=b.Hint};
