@@ -1,0 +1,21 @@
+[
+  {"name":"combined","expected":["007","本地🌙"]},
+  {"name":"defaults","rule":{},"expected":["007","end","本地🌙","9007199254740993","A","B","C"]},
+  {"name":"unread","rule":{"state":"unread"},"expected":["9007199254740993"]},
+  {"name":"reading","rule":{"state":"reading"},"expected":["007","本地🌙","A","B"]},
+  {"name":"finished-flag","rule":{"state":"finished"},"expected":["end","C"]},
+  {"name":"title-or-author","rule":{"query":"moon"},"expected":["007","end","9007199254740993"]},
+  {"name":"nfkc","rule":{"query":"ｍｏｏｎ #1"},"expected":["007"]},
+  {"name":"literal-punctuation","rule":{"query":"Moon 1"},"expected":[]},
+  {"name":"no-cross-field-match","rule":{"query":"夜空青森"},"expected":[]},
+  {"name":"language-is-a-code","rule":{"language":" ja "},"expected":["007","本地🌙","A","B"]},
+  {"name":"no-locale-fallback","rule":{"language":"ja-JP"},"expected":[]},
+  {"name":"minimum-inclusive","rule":{"minPages":24},"expected":["end","本地🌙"]},
+  {"name":"multi","rule":{"multiOnly":true},"expected":["007","本地🌙","9007199254740993","A","C"]},
+  {"name":"duplicate-ids-retained","items":[
+    {"id":"x","title":"A","author":"","language":"und","pages":1,"current":0,"furthest":0,"finished":false,"multi":false},
+    {"id":"x","title":"B","author":"","language":"und","pages":2,"current":1,"furthest":1,"finished":false,"multi":false}
+  ],"rule":{},"expected":["x","x"]},
+  {"name":"empty-input","items":[],"rule":{},"expected":[]},
+  {"name":"invalid-state","rule":{"state":"unknown"},"expected":null}
+]
