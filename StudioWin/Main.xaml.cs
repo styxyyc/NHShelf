@@ -48,7 +48,7 @@ public sealed partial class Main : Window
             all=JsonSerializer.Deserialize<List<Book>>(File.ReadAllText(Path.Combine(Book.Folder,"books.json")),new JsonSerializerOptions{PropertyNameCaseInsensitive=true});
         }
         online=new(http,all);
-        downloads=new DownloadInbox(Demo || ProbeMode?null:Path.Combine(DataRoot,"downloads.json"));
+        downloads=ConnectDownloads();
         foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
         Language.ItemsSource=Book.Names;
         Language.SelectedIndex=0;
@@ -268,8 +268,7 @@ public sealed partial class Main : Window
         if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
-        if(page=="下载")Heading.Text=$"下载请求 · {results.Count}";
-        DownloadNotice.Visibility=page=="下载" && results.Count>0?Visibility.Visible:Visibility.Collapsed;
+        ShowDownloads();
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
         Home.Visibility=page=="发现"&&results.Count>0?Visibility.Visible:Visibility.Collapsed;
@@ -449,11 +448,11 @@ public sealed partial class Main : Window
     {
         var books=items.DistinctBy(b=>b.Id).Where(b=>!queue.Contains(b)).ToArray();
         int before=queue.Count;
-        try{downloads.Submit(books.Select(b=>new DownloadRequest(b.Id,b.Title,b.FileName,b.Pages,true)).ToArray());}
+        try{downloads.Submit(books.Select(b=>new DownloadRequest(b.Id,b.Title,b.FileName,b.Pages,true,b.Author)).ToArray());}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){Tip("无法保存下载请求，请检查目录权限和磁盘空间");return;}
         queue.AddRange(books);
         Clear();
-        Tip(before==queue.Count?"已在下载队列中":$"已保存 {queue.Count-before} 个下载请求 · 等待下载引擎");
+        Tip(before==queue.Count?"已在下载队列中":$"已加入 {queue.Count-before} 个下载任务");
         if(current!=null){Details();Appear(DownloadLabel,.45f,110);}
     }
     void Context(object sender,RightTappedRoutedEventArgs e)
@@ -577,3 +576,4 @@ public sealed partial class Main : Window
     void Similar(object sender,RoutedEventArgs e)=>Explore(current);
     void Read(object sender,RoutedEventArgs e)=>Reader(Math.Max(1,current.LastPage),true);
 }
+

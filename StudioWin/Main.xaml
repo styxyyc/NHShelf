@@ -81,14 +81,33 @@
 <Button Loaded="PressReady" x:Name="ViewButton" Style="{StaticResource Quiet}" Grid.Column="5" Margin="8,0,0,0" ToolTipService.ToolTip="封面尺寸"><FontIcon Glyph="&#xECA5;" FontSize="16"/>
 <Button.Flyout><MenuFlyout><MenuFlyoutItem Text="紧凑" Tag="126" Click="Density"/><MenuFlyoutItem Text="标准" Tag="158" Click="Density"/><MenuFlyoutItem Text="大封面" Tag="204" Click="Density"/></MenuFlyout></Button.Flyout></Button>
 </Grid>
-<ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
+<Grid Grid.Row="1" x:Name="DownloadPane" RowDefinitions="Auto,Auto,Auto,*" Margin="24,4,24,12" RowSpacing="10" Visibility="Collapsed">
+<StackPanel Orientation="Horizontal" Spacing="8">
+<Button x:Name="StartDownloads" Background="{StaticResource Ruby}" Foreground="White" Content="▶ 全部下载"/>
+<Button x:Name="PauseDownloads" Content="Ⅱ 暂停全部"/>
+<DropDownButton Content="更多操作"><DropDownButton.Flyout><MenuFlyout>
+<MenuFlyoutItem x:Name="RetryDownloads" Text="重试全部失败任务"/>
+<MenuFlyoutItem x:Name="ClearDownloads" Text="清除已完成记录"/>
+<MenuFlyoutSeparator/>
+<MenuFlyoutItem x:Name="DownloadFolder" Text="打开下载目录"/>
+<MenuFlyoutItem x:Name="DownloadOptions" Text="下载设置"/>
+</MenuFlyout></DropDownButton.Flyout></DropDownButton>
+</StackPanel>
+<StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="14">
+<ComboBox x:Name="JobFilter" MinWidth="120"/>
+<TextBlock x:Name="Remaining" VerticalAlignment="Center"/>
+</StackPanel>
+<StackPanel Grid.Row="2" x:Name="SelectedActions" Orientation="Horizontal" Spacing="6" Visibility="Collapsed"/>
+<ListView Grid.Row="3" x:Name="JobList" SelectionMode="Extended"/>
+<TextBlock Grid.Row="3" x:Name="NoDownloads" HorizontalAlignment="Center" Margin="0,72,0,0" Text="暂无下载任务" IsHitTestVisible="False"/>
+</Grid><ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
 <StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
 <StackPanel x:Name="Home">
 <Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button Loaded="PressReady" HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Trending}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <TextBlock Margin="11,16,0,8" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>
-<TextBlock x:Name="DownloadNotice" Margin="10,0,10,12" Visibility="Collapsed" TextWrapping="Wrap" Text="请求已保存。下载引擎尚未接入，文件暂未传输。"/>
+
 <TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="0,90"/>
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <Button x:Name="More" HorizontalAlignment="Center" Margin="0,12" Visibility="Collapsed" Click="LoadMore" Loaded="PressReady">加载更多</Button>
@@ -149,3 +168,4 @@
 <Border Grid.RowSpan="2" x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" CornerRadius="16" Background="#ED24242B" Padding="18,8" IsHitTestVisible="False"><TextBlock x:Name="Notice" Foreground="White" AutomationProperties.LiveSetting="Polite"/></Border>
 </Grid></NavigationView>
 </Grid></Window>
+
