@@ -33,6 +33,34 @@ internal sealed class LocalLibrary : IDisposable
         catch { db.Dispose(); throw; }
     }
 
+    static string LanguageCode(Api.Book metadata)
+    {
+        var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(metadata.Tags)
+            .Concat(metadata.Tags.Select(t=>Api.PublicationLanguage.Known(t.Id))));
+        return languages.Length>1?"multi":languages.FirstOrDefault() switch{
+            "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
+    }
+
+    // 6.0 stored language evidence in completed jobs, not the local archive index.
+    internal void RestoreDownloadLanguages(IEnumerable<(string Path,Api.Book Metadata)> completed)
+    {
+        var missing=db.Get("""
+            SELECT path,books.local_key,site_id,pages FROM books LEFT JOIN book_languages USING(local_key)
+            WHERE site_id>0 AND language IS NULL
+            """,r=>(Path:r.Text(),Key:r.Text(1),Id:(int)r.Number(2),Pages:(int)r.Number(3)));
+        if(missing.Count==0)return;
+        var jobs=completed.ToLookup(j=>j.Path,StringComparer.OrdinalIgnoreCase);
+        db.Transaction(()=>{
+            foreach(var entry in missing){
+                var matches=jobs[entry.Path];
+                if(matches.Count()!=1)continue;
+                var book=matches.Single().Metadata;
+                if(book?.Tags==null || book.Id!=entry.Id || book.NumPages!=entry.Pages)continue;
+                db.Run("INSERT OR IGNORE INTO book_languages VALUES(?,?)",entry.Key,LanguageCode(book));
+            }
+        });
+    }
+
     internal List<LibraryEntry> Search(string query = "")
     {
         var books = db.Get("SELECT path,books.local_key,title,author,pages,site_id,COALESCE(language,'und') FROM books LEFT JOIN book_languages USING(local_key) ORDER BY books.rowid DESC",
@@ -182,10 +210,7 @@ internal sealed class LocalLibrary : IDisposable
             result = new(path, archive.Key, preserve ? old.Title : title, preserve ? old.Author : author,
                 archive.Count, preserve ? old.Id : metadata?.Id ?? 0);
             if(metadata!=null){
-                var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(metadata.Tags)
-                    .Concat(metadata.Tags.Select(t=>Api.PublicationLanguage.Known(t.Id))));
-                var code=languages.Length>1?"multi":languages.FirstOrDefault() switch{
-                    "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
+                var code=LanguageCode(metadata);
                 db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",archive.Key,code);
                 result=result with{Language=code};
             }

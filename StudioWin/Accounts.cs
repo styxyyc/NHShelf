@@ -66,6 +66,8 @@ public sealed partial class Main
         library=new(ProfileRoot);
         LoadSmartShelves();
         downloads=ConnectDownloads();
+        library.RestoreDownloadLanguages(manager.Jobs.Where(j=>j.State==Phase.Completed && j.Indexed)
+            .Select(j=>(j.File,j.Metadata)));
         foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
         ShowList(prepared:[]);
         Empty.Text="正在加载最新作品…";
