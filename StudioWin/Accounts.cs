@@ -94,7 +94,19 @@ public sealed partial class Main
             UseProfile(null,null);
             Tip("账号验证失败，暂以访客浏览。请在账户中重试。"+Api.UserError.Explain(e));
         }finally{authenticating=false;}
+        if(LaunchArchive(Environment.GetCommandLineArgs()) is string path){
+            NextNavigation();
+            page="书库";
+            ShowList();
+            await OpenArchive(path);
+            return;
+        }
         await LoadHome();
+    }
+    internal static string LaunchArchive(string[] args)
+    {
+        if(args is not [_,var file] || !File.Exists(file))return null;
+        return Path.GetExtension(file).ToLowerInvariant() is ".cbz" or ".zip" ? Path.GetFullPath(file) : null;
     }
     async Task LoadHome()
     {
