@@ -32,6 +32,8 @@ internal class ShelfExchange(private val profile:String, private val device:Stri
         }
     }
 
+    fun validated(packet: String): String = merge(empty().toString(), packet)
+
     fun capture(books:List<Book>, prior:String?):String {
         val base = prior ?: empty().toString()
         val previous = rows(base)
