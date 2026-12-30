@@ -15,7 +15,7 @@ public sealed partial class Main
     int navigation;
     bool returning=>current==null && Detail.Visibility==Visibility.Visible;
     record State(string Page,string Query,int Filter,double Offset,Book Detail,double DetailOffset,
-        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed);
+        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed,Feed Prior,bool Reviewing);
 
     Grid Tile(ItemsRepeater repeater,Book book)
     {
@@ -33,7 +33,7 @@ public sealed partial class Main
             if(first<results.Count)tile=Tile(Books,results[first]);
         }
         return new(page,query,Language.SelectedIndex,Scroll.VerticalOffset,current,Detail.VerticalOffset,
-            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed);
+            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed,priorExplore,reviewExplore);
     }
 
     void NextNavigation()
@@ -41,6 +41,7 @@ public sealed partial class Main
         navigation++;
         Failure.IsOpen=false;
         retryRequest=null;
+        pendingExplore=default;
         request.Cancel();
         request=new();
         Loading.Visibility=Visibility.Collapsed;

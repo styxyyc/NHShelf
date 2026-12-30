@@ -100,7 +100,11 @@ public sealed partial class Main
             }
             foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
                 Want(item.Book,Band(item.Width),item.Target);
-            if(current==null && plan.list==results)
+            if(current==null && page=="探索" && Offered!=null){
+                foreach(var upcoming in results.Skip(feed.Deck.Position+1).Take(2))
+                    Want(upcoming,Band(316),null);
+            }
+            else if(current==null && plan.list==results)
                 foreach(int i in ahead.Take(6))Want(results[i],Band(Book.CardHeight/1.39),null);
             foreach(var (book,job) in decoding.ToArray())
                 if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();

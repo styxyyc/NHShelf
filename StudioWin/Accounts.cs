@@ -31,6 +31,7 @@ public sealed partial class Main
         PrepareList();
         RevealList();
         trail.Clear();
+        savedExplore=priorExplore=null;
         feed=null;
         page="发现";
         Search.Text=query="";
