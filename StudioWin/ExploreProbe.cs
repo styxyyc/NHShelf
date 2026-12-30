@@ -61,6 +61,30 @@ public sealed partial class Main
             await Wait(()=>page=="探索" && feed?.Deck?.Mode==mode && Offered!=null && current==null);
             var owner=feed;
             var first=Offered;
+            if(mode==ExploreMode.Daily){
+                await Wait(()=>OfferTitle.Text==first.Title && OfferRead.ActualWidth>0);
+                double Y(Microsoft.UI.Xaml.FrameworkElement item)=>item.TransformToVisual(Root).TransformPoint(default).Y;
+                var y=(Y(OfferTitle),Y(OfferInfo),Y(OfferTags),Y(OfferRead));
+                Check(BackOffer.ActualWidth==48 && ForwardOffer.ActualHeight==48 && BackOffer.CornerRadius.TopLeft==24 && OfferRead.ActualWidth>=100 && OfferHeart.ActualHeight==48,"48 DIP circular arrows and large reading controls");
+                var title=first.Title;
+                var tags=first.Tags;
+                first.Title=string.Concat(Enumerable.Repeat("长标题与系列名称的换行测试 ",12));
+                first.Tags=Enumerable.Repeat("多语言标签",12).ToArray();
+                Offer.DataContext=null;
+                ShowExplore();
+                await Shot("explore-long",320);
+                Check(OfferHeart.DataContext==first && OfferTitle.Text==first.Title && y==(Y(OfferTitle),Y(OfferInfo),Y(OfferTags),Y(OfferRead)),"long title and tags keep fixed rows "+y);
+                first.Title="短标题";
+                first.Tags=[];
+                Offer.DataContext=null;
+                ShowExplore();
+                await Shot("explore-short",300);
+                Check(OfferTitle.Text==first.Title && y==(Y(OfferTitle),Y(OfferInfo),Y(OfferTags),Y(OfferRead)),"no tags keep fixed controls");
+                first.Title=title;
+                first.Tags=tags;
+                Offer.DataContext=null;
+                ShowExplore();
+            }
             await Append();
             await MoveOffer(1);
             await MoveOffer(1);

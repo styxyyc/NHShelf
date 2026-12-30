@@ -336,6 +336,7 @@ public sealed partial class Main : Window
         Grid.SetColumnSpan(Shortcuts,compact?6:1);
         Shortcuts.Margin=compact?new Thickness(-8,6,0,0):new Thickness(16,0,0,0);
         ArrangeCards();
+        ArrangeOffer();
         bool wide=Scroll.ActualWidth>=620;
         Hero.ColumnDefinitions[0].Width=wide?GridLength.Auto:new GridLength(1,GridUnitType.Star);
         Hero.ColumnDefinitions[1].Width=wide?new GridLength(1,GridUnitType.Star):new GridLength(0);

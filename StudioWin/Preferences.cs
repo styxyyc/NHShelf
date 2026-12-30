@@ -69,7 +69,7 @@ public sealed partial class Main
         bool show=page is "设置" or "设备管理";
         ContentHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         ShelfContent.Visibility=show?Visibility.Collapsed:Visibility.Visible;
-        ViewButton.Visibility=RefreshButton.Visibility=show || page=="下载"?Visibility.Collapsed:Visibility.Visible;
+        ViewButton.Visibility=RefreshButton.Visibility=show || page is "下载" or "探索"?Visibility.Collapsed:Visibility.Visible;
         PreferencesPane.Children.Clear();
         downloadHeading=null;
         if(!show)return;

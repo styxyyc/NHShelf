@@ -71,28 +71,51 @@ public sealed partial class Main
         ShowList();
     }
 
+    void SizeOfferControls(object sender,SizeChangedEventArgs e)
+    {
+        ExploreActions.Width=Math.Min(340,e.NewSize.Width);
+        ExploreActions.ColumnSpacing=e.NewSize.Width<292?6:12;
+    }
+
+    void ArrangeOffer(){
+        bool slim=Scroll.ActualWidth<610;
+        Grid.SetColumnSpan(Offer,slim?2:1);
+        Grid.SetRow(OfferMeta,slim?1:0);
+        Grid.SetColumn(OfferMeta,slim?0:1);
+        Grid.SetColumnSpan(OfferMeta,slim?2:1);
+        Offer.Height=slim?244:392;
+    }
+
     void ShowExplore()
     {
         bool active=page=="探索" && feed?.Deck!=null;
         ExplorePanel.Visibility=active?Visibility.Visible:Visibility.Collapsed;
         Books.Visibility=active?Visibility.Collapsed:Visibility.Visible;
         if(!active){Offer.DataContext=null;return;}
+        ArrangeOffer();
         savedExplore=feed;
         ChooseBooks.Visibility=Visibility.Collapsed;
         var deck=feed.Deck;
         deck.Locate(results);
-        Heading.Text=deck.Mode switch{
-            ExploreMode.Favorites=>"探索 · 根据收藏",
+        Heading.Text="探索";
+        ExploreSource.Content=deck.Mode switch{
+            ExploreMode.Favorites=>"根据收藏",
             ExploreMode.Similar=>$"相似作品 · #{feed.Seed.Id}",
-            _=>"探索 · 今日推荐"};
+            _=>"今日推荐"};
         PreviousQueue.IsEnabled=priorExplore!=null;
-        PreviousQueue.Content=reviewExplore?"返回当前队列":"上一队列";
+        PreviousQueue.Text=reviewExplore?"返回当前批":"回看上一批";
         bool visible=results.Count>0 && !deck.Finished;
         Offer.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+        OfferText.Visibility=OfferRead.Visibility=OfferHeart.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+        OfferRead.IsEnabled=OfferHeart.IsEnabled=OfferDetailsItem.IsEnabled=SeedItem.IsEnabled=MoreOffer.IsEnabled=LessOffer.IsEnabled=visible;
+        UndoOffer.IsEnabled=false;
+        OfferPosition.Text=OfferInfo.Text=OfferTags.Text="";
         Offer.DataContext=visible?results[deck.Position]:null;
         BackOffer.IsEnabled=results.Count>0 && (deck.Position>0 || deck.Finished);
         ForwardOffer.IsEnabled=!deck.Finished && (visible || deck.More);
-        ForwardOffer.Content=deck.Finished?"已完成":!visible?"继续加载":deck.Position+1==results.Count && !deck.More?"完成探索":"下一本  →";
+        var next=deck.Finished?"已完成":!visible?"继续加载":deck.Position+1==results.Count && !deck.More?"完成探索":"下一本 (→)";
+        ToolTipService.SetToolTip(ForwardOffer,next);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ForwardOffer,next);
         Empty.Visibility=visible?Visibility.Collapsed:Visibility.Visible;
         Empty.Text=deck.Finished?"本轮探索完成，可回看上一本或换一批。":"本批没有符合条件的作品，可更换语言或换一批。";
         if(Offered is not Book book)return;
@@ -174,7 +197,7 @@ public sealed partial class Main
     void OfferVote(object sender,RoutedEventArgs e)
     {
         if(Offered is not Book book)return;
-        int value=int.Parse((string)((Button)sender).Tag);
+        int value=int.Parse((string)((FrameworkElement)sender).Tag);
         Vote(book,value);
         ShowExplore();
         if(value!=0)_=MoveOffer(1);
