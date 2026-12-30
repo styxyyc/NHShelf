@@ -15,7 +15,7 @@ using Windows.Storage.Streams;
 namespace Shelf;
 public sealed partial class Main
 {
-    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--visual" or "--probe" or "--press-probe" or "--motion" or "--record");
+    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--controls-check" or "--online-check" or "--visual" or "--probe" or "--press-probe" or "--motion" or "--record");
     readonly string output=Path.Combine(AppContext.BaseDirectory,"test");
     static double Elapsed=>(DateTime.Now-Process.GetCurrentProcess().StartTime).TotalMilliseconds;
     void Log(string stage)=>File.AppendAllText(Path.Combine(output,"log.txt"),
@@ -144,7 +144,7 @@ public sealed partial class Main
         await Shot("10-narrow");
         Open(results[105]);
         await Shot("11-narrow-detail");
-        Reader(2,false);
+        await OpenArchive(ReaderFixture());
         await Shot("12-reader",760);
     }
 
@@ -153,6 +153,25 @@ public sealed partial class Main
         double dpi=Root.XamlRoot.RasterizationScale;
         var actual=AppWindow.Size;
         AppWindow.Resize(new(actual.Width+(int)Math.Round((1280-Root.ActualWidth)*dpi),actual.Height+(int)Math.Round((800-Root.ActualHeight)*dpi)));
+        if(Environment.GetCommandLineArgs().Contains("--controls-check")){
+            Directory.CreateDirectory(output);
+            await Task.Delay(700);
+            StartSelect(null,null);
+            await Shot("selection-empty",200);
+            SelectLoaded(null,null);
+            await Shot("selection-all",220);
+            Clear();
+            await OpenArchive(ReaderFixture());
+            await Shot("local-reader",950);
+            CloseReader();
+            Application.Current.Exit();
+            return;
+        }
+        if(CheckOnline){await CheckBusiness();return;}
+        if(!Demo){
+            await Browse(new(),"发现",replace:true);
+            return;
+        }
         if(Environment.GetCommandLineArgs().Contains("--record")){
             await Record();
             Application.Current.Exit();

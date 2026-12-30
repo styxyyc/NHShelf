@@ -115,21 +115,26 @@ public sealed partial class Main
         target.Source=image;
         if(target==Poster)Art.ImageSource=image;
     }
+    readonly HashSet<Book> failedImages=[];
     void Pump()
     {
         foreach(var (book,width) in demand){
             if(decoding.Count>=4 || (decoding.Count>=2 && !targets.ContainsKey(book) && !waitingFor.Contains(book)))break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
-            if(!decoding.Add(book))continue;
+            if(failedImages.Contains(book) || !decoding.Add(book))continue;
             Decode(book,width);
         }
     }
     async void Decode(Book b,int width)
     {
+        // Online reads can fail synchronously before the first await. Leave Pump's enumeration first.
+        if(!Demo)await System.Threading.Tasks.Task.Yield();
         try{
-            var bytes=await Task.Run(()=>File.ReadAllBytes(Path.Combine(Book.Folder,b.FileName)));
+            bool full=b==current && b.Data!=null;
+            var bytes=Demo?await File.ReadAllBytesAsync(Path.Combine(Book.Folder,b.FileName)):
+                await online.Media(full?b.Data.Cover.Path:b.FileName,true,CancellationToken.None);
             if(!demand.TryGetValue(b,out var size)){discarded++;return;}
-            width=Math.Max(width,size);
+            width=full?420:Math.Max(width,size);
             using var file=new MemoryStream(bytes);
             using var stream=file.AsRandomAccessStream();
             var image=new BitmapImage{DecodePixelWidth=width};
@@ -159,6 +164,8 @@ public sealed partial class Main
                 whenReady=null;
                 resume();
             }
+        }catch(Exception ex) when(!Demo && ex is NativeShelf.Core.UserError or IOException or System.Runtime.InteropServices.COMException or ArgumentException){
+            failedImages.Add(b);
         }finally{
             decoding.Remove(b);
             Pump();

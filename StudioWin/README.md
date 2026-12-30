@@ -1,24 +1,25 @@
-# NHShelf · Windows 交互样机
+# NHShelf Windows 6.0 · 在线集成体验版
 
-在 WinUI3 工作树运行以下命令（Windows x64、.NET 10 SDK、Windows SDK 26100、Rust MSVC 及 C++ 构建工具）。
+双击 NHShelf.exe 默认匿名连接站点 v2 接口，不读取正式账户或 5.8 数据库。网络必须可用。发现、热门、关键词、编号、标签、作者、随机、详情、预览和内页来自在线服务。发现和搜索在滚动到底部时补页，也可点击“加载更多”。语言筛选针对已载入的内容。收藏、关注和历史列表只存在于本次运行。封面缓存预算 48 MiB，分页预取继续使用 nh_discovery。探索使用 rank，结合起点特征、关联作品、热门和当前列表的候选项，暂未迁移正式用户画像。
 
-    cargo build --manifest-path Core/Cargo.toml --release --locked
-    dotnet publish StudioWin -c Release -o ../../Preview/WinUI3/$(git rev-parse --short HEAD)
+## 操作与存储
 
-双击输出的 NHShelf.exe。程序向上查找 UI-Reference/Samples，需保留公共工作区目录关系。所有交互状态仅在内存内。--probe 会走固定的窗口交互流程，在程序旁 test 下写整窗 PNG 和 log.txt，随后退出。--visual 在屏幕外生成十二张界面截图及 visual.txt。测试参数不激活前台窗口。默认启动不执行测试。
+- 工具栏“选择”可进入零选中状态。全选范围是已加载且符合筛选的列表和热门行，按作品编号去重。Ctrl 点选、Shift 范围选择、Esc 退出、右键下载保留。
+- 在“相似作品”右侧使用“以此探索”。Alt+左或返回按钮恢复原详情及滚动位置。
+- 标题栏文件按钮打开 CBZ/ZIP。阅读和预览图点击均进入独立阅读视图并更新进度。阅读器支持单页、双页、连续、缩放、跳页和方向切换。Esc 返回。
+- %LOCALAPPDATA%/NHShelf.WinUI/progress 保存阅读位置。downloads.json 保存下载意图，包含编号、标题、缩略图路径、页数及 AutoStart。尚未传输文件。删除这两类数据前先关闭应用。
+- 仅显式 --demo 和离线测试模式依赖 UI-Reference/Samples。--online-check 在离屏窗口匿名访问目录并检查正式阅读链路，仅写程序旁 test，另需工作区的 Preview/WinUI3-Reader/Voyage.cbz。--controls-check 使用合成样本验证选择栏和本地阅读界面。
 
-- Ctrl+F 聚焦搜索，输入编号直达详情。Alt+左、鼠标后退键逐层返回。F5 保留查询。Ctrl 点击和 Shift 点击多选，Esc 清空。右键可直接入队。
-- 设置切换外观。详情关注作者，发现页查看关注作品。书库只表示本机副本，入队不产生副本。每本可阅读八页由 WinUI 绘制的合成样页。预览不改进度，点击“从此页开始阅读”才记录。复制链接使用样本 URI，未注册系统协议。
-- 独立 WinUI 3 控件树，复用现有旗帜资源和 Rust JSON ABI。窗口按 48 MiB 解码像素预算淘汰最久未用的位图。尺寸取实际 DIP × DPI 档位，最高为样本原宽 420。opened 为 SetSourceAsync 成功次数，hits 为已有合适位图重新赋给视图的次数。预算不含显存、控件及解码中间缓冲。Rust 返回的 more 在离线全集无需分页。
-- 迁移时应拆出正式 C# 标题解析、队列文件处理和网络层，补齐 DLL 校验、远程缓存隔离、阅读解码、真实账户及同步、下载持久化、推荐、本地导入、更新签名和辅助功能。未引用 WPF。直接 NuGet 依赖仅 Microsoft.WindowsAppSDK，运行库随程序分发，Rust 许可见 Core/NOTICE.md。
+## 构建
 
---motion 在屏幕外验证导航、返回锚点、快速切换、滚动和缓存预算，记录 test/motion.txt。handler 从卡片命令入口计到同步处理结束，rendering 到下一个 CompositionTarget.Rendering 回调，不能当作显示器呈现时间。--record 单独录制自己的离屏窗口到 test/frames，请预留 2 GB 临时空间，不用于计时。所有测试参数忽略物理 Ctrl 和 Shift 键状态。
+Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。运行 Native/Build.ps1 后把 .build/native 下的 nhshelf_core.dll 与 nhshelf_pixels.dll 放入 Core/target/release，再执行 dotnet publish StudioWin -c Release -o ../../Preview/WinUI3/<提交号>。本轮沿用当前工作树的核心 DLL 和 4c16f0f 体验包的图像解码 DLL，未改动 Rust。依赖许可见 Core/NOTICE.md 与 Native/NOTICE.md。
 
-## 独立阅读视图接入点
+## 模块交接
 
-保留 Main.xaml.cs 的 Read 和 Preview.cs 的缩略图点击入口。整合时在 Reader(int page, bool reading) 处转交独立视图，传入当前作品 ID、从 1 开始的页码、阅读或预览模式及页面数据源。Read 使用 LastPage，缩略图使用所选页码。
-
-独立视图需回传开始阅读、阅读进度和关闭事件。仅正式阅读更新对应作品的历史与 LastPage，预览不写进度。关闭时恢复原详情的滚动位置和入口焦点，保留列表返回栈。正式页数由数据源提供，勿沿用演示的 SampleCount。
+- 阅读器独立分支继续维护 StudioWin/Reader 下的 Archive.cs、Formats.cs、ReaderView.cs。此三份文件按 4c16f0f 原样接入。Reader/READER-HANDOFF.md 记录当时的独立版，示例 Host.cs、sample.py 不参与集成。后续阅读器只交付核心增量，入口变更请在交接中说明。
+- prototype/winui3 维护 ReaderHost.cs、Main.xaml、Main.xaml.cs、Navigation.cs、Preview.cs、Probe.cs、工程文件和在线数据源。ReaderHost 负责 AppWindow、IPageSource、1 起始的页码、ProgressChanged、ReturnRequested、Dispose 和主窗口快捷键。勿从独立分支整文件覆盖公共入口。
+- 下载会话可在独立目录实现 IDownloadSubmission，替换 DownloadInbox 并接管持久化意图。以站点 ID 去重，AutoStart 默认开启。接入时先确认引擎接收再移除意图，下载页统一订阅状态并提供开始、暂停、继续和失败重试。所有入口共用 Main.Enqueue。
+- 后续体验项包括实际网络下首帧封面和详情进入、退出时序，暂不继续调动画参数。
 
 ## 品牌与切页验证
 

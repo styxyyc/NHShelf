@@ -30,6 +30,7 @@ public sealed partial class Main
     {
         if(selecting==active && Batch.Visibility==(active?Visibility.Visible:Visibility.Collapsed))return;
         selecting=active;
+        ChooseBooks.Content=active?"退出选择":"选择";
         Batch.Visibility=active?Visibility.Visible:Visibility.Collapsed;
         if(active)Appear(Batch,.45f,105);
         foreach(var tile in realized.Keys)

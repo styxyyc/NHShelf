@@ -1,0 +1,107 @@
+using Api=NativeShelf.Core;
+
+namespace Shelf;
+
+internal sealed class OnlineCatalog : Api.ICache
+{
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string,Api.CacheItem> responses=new();
+    readonly Dictionary<int,Api.Tag> tags=[];
+    readonly Dictionary<int,Book> byId=[];
+    readonly List<Book> all;
+    readonly string[] kinds=["tag","character","parody","artist","group"];
+    internal readonly Api.Catalog ApiClient;
+    string[] thumbs=Api.MediaAddress.Hosts(null,true),images=Api.MediaAddress.Hosts(null,false);
+    internal OnlineCatalog(Api.Transport http,List<Book> books)
+    {
+        all=books;
+        ApiClient=new(http,this);
+    }
+    public Api.CacheItem Load(string scope,string path)=>responses.GetValueOrDefault(path);
+    public void Save(string scope,string path,byte[] body)
+    {
+        if(responses.Count>=96)responses.TryRemove(responses.Keys.First(),out _);
+        responses[path]=new(DateTimeOffset.UtcNow,body);
+    }
+    public void Invalidate(string scope,string prefix)
+    {
+        foreach(var key in responses.Keys.Where(k=>k.StartsWith(prefix)).ToArray())responses.TryRemove(key,out _);
+    }
+    public async Task Hosts(CancellationToken token)
+    {
+        try{
+            var servers=await ApiClient.Cdn(token);
+            thumbs=Api.MediaAddress.Hosts(servers.ThumbServers,true);
+            images=Api.MediaAddress.Hosts(servers.ImageServers,false);
+        }catch(Api.UserError){ /* Transport provides the standard hosts when discovery is unavailable. */ }
+    }
+    public async Task<byte[]> Media(string path,bool thumb,CancellationToken token)
+    {
+        if(!Api.MediaAddress.ValidPath(path))throw new InvalidDataException("图片地址无效");
+        var servers=thumb?thumbs:images;
+        for(int i=0;;i++){
+            var uri=new Uri(servers[i]+"/"+path.TrimStart('/'));
+            try{return await ApiClient.Http.Media(uri,token,!thumb && i==0 && servers.Length>1).ConfigureAwait(false);}
+            catch(Api.UserError e) when(i==0 && servers.Length>1 && e.Kind is Api.ErrorKind.Network or Api.ErrorKind.Missing){}
+        }
+    }
+    public Book Map(Api.Card c)
+    {
+        if(!byId.TryGetValue(c.Id,out var b)){
+            byId[c.Id]=b=new Book{Id=c.Id,Tags=[],Language="und"};
+            all.Add(b);
+        }
+        if(b.Data==null){
+            b.Title=c.Title;b.FileName=c.Thumbnail;b.Pages=c.NumPages;b.Likes=c.NumFavorites;
+            b.TagIds=c.TagIds??[];
+            Labels(b);
+        }
+        return b;
+    }
+    void Labels(Book b)
+    {
+        b.Labels=b.TagIds.Where(tags.ContainsKey).Select(i=>tags[i]).ToArray();
+        b.Tags=b.Labels.Where(t=>t.Type is "tag" or "character" or "parody").Select(t=>t.Name).Distinct().ToArray();
+        b.Author=string.Join("、",b.Labels.Where(t=>t.Type=="artist").Select(t=>t.Name));
+        if(b.Author.Length==0)b.Author=b.Labels.FirstOrDefault(t=>t.Type=="group")?.Name??"未知作者";
+        var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(b.Labels)
+            .Concat(b.TagIds.Select(Api.PublicationLanguage.Known)));
+        b.Language=languages.Length>1?"multi":languages.FirstOrDefault() switch{
+            "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
+        foreach(var key in new[]{"Author","Flag","Mark","PagesText","Title"})b.Update(key);
+    }
+    public async Task Enrich(List<Book> books,CancellationToken ct)
+    {
+        var ids=books.SelectMany(b=>b.TagIds).Distinct().Where(i=>!tags.ContainsKey(i)).ToArray();
+        if(ids.Length==0)return;
+        try{
+            foreach(var tag in await ApiClient.Tags(ids,ct))tags[tag.Id]=tag;
+            foreach(var b in books)Labels(b);
+        }catch(Api.UserError){}
+        catch(OperationCanceledException) when(ct.IsCancellationRequested){}
+    }
+    public async Task<Book> Detail(int id,CancellationToken ct)
+    {
+        var data=(await ApiClient.Details(id,false,ct)).Value;
+        foreach(var tag in data.Tags)tags[tag.Id]=tag;
+        var b=Map(data.Summary);
+        b.Data=data;
+        b.TagIds=data.Tags.Select(t=>t.Id).ToArray();
+        Labels(b);
+        return b;
+    }
+    public List<Book> Rank(IEnumerable<Book> pool,Book seed)
+    {
+        var candidates=pool.Where(b=>b!=seed).DistinctBy(b=>b.Id).ToList();
+        if(candidates.Count==0)return [];
+        string[][] Terms(Book b)=>b.Labels.Length==0?[b.Tags,[],[],[b.Author],[]]:
+            kinds.Select(k=>b.Labels.Where(t=>t.Type==k).Select(t=>t.Name).ToArray()).ToArray();
+        var related=seed?.Data?.Related?.Select(c=>c.Id).ToHashSet();
+        var picks=Api.RustCore.Discovery<JsonElement[]>(new{
+            op="rank",mode=seed==null?0:2,seed=seed==null?null:Terms(seed),
+            limit=candidates.Count,origin=seed?.Id.ToString()??"",day=DateTimeOffset.UtcNow.ToUnixTimeSeconds()/86400,
+            favorites=all.Where(b=>b.Favorite).Select(b=>new{id=b.Id.ToString(),terms=Terms(b)}),
+            rows=candidates.Select(b=>new{id=b.Id.ToString(),pages=b.Pages,likes=b.Likes,terms=Terms(b),
+                related=related?.Contains(b.Id)==true,ranks=new[]{b.Rank,0,0}})});
+        return picks.Select(p=>candidates[p.GetProperty("index").GetInt32()]).ToList();
+    }
+}

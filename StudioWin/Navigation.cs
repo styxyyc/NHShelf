@@ -17,7 +17,7 @@ public sealed partial class Main
     readonly HashSet<Book> waitingFor=[];
     Action whenReady;
     record State(string Page,string Query,int Filter,double Offset,Book Detail,double DetailOffset,
-        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin);
+        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed);
 
     Grid Tile(ItemsRepeater repeater,Book book)
     {
@@ -35,12 +35,15 @@ public sealed partial class Main
             if(first<results.Count)tile=Tile(Books,results[first]);
         }
         return new(page,query,Language.SelectedIndex,Scroll.VerticalOffset,current,Detail.VerticalOffset,
-            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked);
+            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed);
     }
 
     void NextNavigation()
     {
         navigation++;
+        request.Cancel();
+        request=new();
+        Loading.Visibility=Visibility.Collapsed;
         if(Still.Source!=null)DropStill();
         waitingFor.Clear();
         whenReady=null;
@@ -101,6 +104,7 @@ public sealed partial class Main
     // Keep the current view intact for a cold cover. Decode completion resumes only the latest request.
     bool StageCovers(IEnumerable<Book> books, Action action)
     {
+        if(!Demo)return false;
         foreach(var book in books)
             if(!cache.ContainsKey(book))waitingFor.Add(book);
         if(waitingFor.Count==0)return false;
@@ -162,7 +166,7 @@ public sealed partial class Main
     {
         if(current!=null)return;
         if(Detail.Visibility==Visibility.Visible){
-            if(Picture(tile) is Image image && image.Source==null && tile.DataContext is Book b){
+            if(Demo && Picture(tile) is Image image && image.Source==null && tile.DataContext is Book b){
                 if(!cache.TryGetValue(b,out var entry)){
                     StageCovers([b],()=>RevealList(Tile(Books,b)??Tile(Hot,b),keyboard));
                     return;

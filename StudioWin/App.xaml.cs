@@ -29,6 +29,9 @@ public partial class App : Application
 
 public class Book : INotifyPropertyChanged
 {
+    internal NativeShelf.Core.Book Data;
+    internal int[] TagIds=[];
+    internal NativeShelf.Core.Tag[] Labels=[];
     public int Id {get;set;}
     public string Title {get;set;}
     public string Author {get;set;}

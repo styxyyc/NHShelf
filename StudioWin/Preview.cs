@@ -67,6 +67,7 @@ public sealed partial class Main
 
     void RenderPages()
     {
+        PreviewHint.Text=Demo?"合成样页":$"前 {Math.Min(SampleCount,current.Pages)} 页";
         double width=Math.Clamp((Scroll.ActualWidth-52-70)/SampleCount,98,152);
         if(Pages.Children.Count==0){
             for(int i=1;i<=SampleCount;i++){
@@ -83,47 +84,27 @@ public sealed partial class Main
             var tile=(Button)Pages.Children[i];
             tile.Width=width;
             tile.Height=width*1.4;
-            if(Pages.Tag!=current)tile.Content=Sample(current,i+1);
+            tile.Visibility=i<current.Pages?Visibility.Visible:Visibility.Collapsed;
+            if(Pages.Tag==current || i>=current.Pages)continue;
+            if(Demo)tile.Content=Sample(current,i+1);
+            else {
+                var image=new Image{Stretch=Stretch.UniformToFill};
+                tile.Content=image;
+                _=Thumbnail(current.Data.Pages[i].Thumbnail,image,request.Token);
+            }
         }
         Pages.Tag=current;
     }
 
-    async void Reader(int page,bool reading)
+    async Task Thumbnail(string path,Image image,CancellationToken token)
     {
-        if(dialogOpen)return;
-        var book=current;
-        var viewer=new ContentDialog{XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,
-            CloseButtonText="关闭",PrimaryButtonText=reading?"":"从此页开始阅读"};
-        var panel=new StackPanel{Spacing=10};
-        var image=new ContentControl{Height=Math.Clamp(Root.ActualHeight-245,160,560),HorizontalAlignment=HorizontalAlignment.Center};
-        var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=18,HorizontalAlignment=HorizontalAlignment.Center};
-        var previous=new Button{Content="上一页"};
-        var next=new Button{Content="下一页"};
-        var label=new TextBlock{VerticalAlignment=VerticalAlignment.Center};
-        buttons.Children.Add(previous); buttons.Children.Add(label); buttons.Children.Add(next);
-        panel.Children.Add(image); panel.Children.Add(buttons); viewer.Content=panel;
-        void Display(int n){
-            page=Math.Clamp(n,1,SampleCount);
-            viewer.Title=book.Title+" · 合成样页";
-            image.Content=Sample(book,page);
-            Appear(image,.8f,85);
-            label.Text=$"{page} / {SampleCount}";
-            previous.IsEnabled=page>1; next.IsEnabled=page<SampleCount;
-            if(!reading)return;
-            history.Remove(book); history.Insert(0,book);
-            book.LastPage=page;
-            book.Update(nameof(Book.Progress)); book.Update(nameof(Book.Reading));
-            Details();
-        }
-        previous.Click+=(_,_)=>Display(page-1);
-        next.Click+=(_,_)=>Display(page+1);
-        viewer.PrimaryButtonClick+=(_,args)=>{args.Cancel=true;reading=true;viewer.PrimaryButtonText="";Display(page);};
-        viewer.KeyDown+=(_,args)=>{
-            if(args.Key is VirtualKey.Left or VirtualKey.Right){
-                Display(page+(args.Key==VirtualKey.Left?-1:1));args.Handled=true;
-            }
-        };
-        Display(page);
-        await Present(viewer);
+        try{
+            var bytes=await online.Media(path,true,token);
+            using var stream=new MemoryStream(bytes);
+            using var random=stream.AsRandomAccessStream();
+            var source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage{DecodePixelWidth=224};
+            await source.SetSourceAsync(random);
+            if(!token.IsCancellationRequested)image.Source=source;
+        }catch(Exception ex) when(ex is OperationCanceledException or IOException or NativeShelf.Core.UserError or System.Runtime.InteropServices.COMException){}
     }
 }
