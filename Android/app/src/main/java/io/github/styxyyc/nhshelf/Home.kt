@@ -111,6 +111,7 @@ private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String
     var panel by rememberSaveable { mutableStateOf("") }
     val close={panel=""}
     BackHandler(panel.isNotEmpty(),close)
+    if(panel=="智能筛选"){SmartShelf(model,close,detail);return}
     if(panel=="文件"){FilesScreen(model,close,detail);return}
     if(panel=="书单"){PersonalLibrary(model,"书单",close,detail,read);return}
     val pager=remember{androidx.compose.foundation.pager.PagerState(currentPage=model.ui.section){6}}
@@ -165,6 +166,7 @@ private fun Shelf(model:ShelfModel,privacy:()->Unit,pick:()->Unit,detail:(String
                 }
                 Row(verticalAlignment=Alignment.CenterVertically){
                     Hint("${books.size} 本")
+                    TextButton({panel="智能筛选"}){Text("智能筛选")}
                     Spacer(Modifier.weight(1f))
                     if(index==1 && model.signedIn)TextButton(model.favorites::sync){Text("同步收藏")}
                     val orders=listOf("最近","标题","页数","进度")
