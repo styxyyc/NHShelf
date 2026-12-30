@@ -11,19 +11,25 @@ namespace Shelf;
 public partial class App : Application
 {
     Main window;
+    internal static readonly bool StartupCheck=Environment.GetCommandLineArgs() is [_, "--startup-check"];
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_,e)=>File.WriteAllText(Path.Combine(Path.GetTempPath(),"nh-win-error.txt"),e.Exception.ToString());
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new Main();
-        if(Main.ProbeMode){
+        bool hidden=StartupCheck;
+#if SHELF_CHECKS
+        hidden|=Main.ProbeMode;
+#endif
+        if(hidden){
             window.AppWindow.IsShownInSwitchers=false;
             window.AppWindow.Move(new(-24000,-24000));
             window.AppWindow.Show(false);
-        }else window.Activate();
+            return;
+        }
+        window.Activate();
     }
 }
 
@@ -85,7 +91,6 @@ public class Book : INotifyPropertyChanged
     public double Height=>CardHeight;
     public event PropertyChangedEventHandler PropertyChanged;
     public void Update(string property)=>PropertyChanged?.Invoke(this,new(property));
-    public static string Folder;
     public static int Requests, Opened, Hits;
 }
 

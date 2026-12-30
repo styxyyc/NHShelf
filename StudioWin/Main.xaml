@@ -135,7 +135,7 @@
 </Grid>
 </DataTemplate></ItemsRepeater.ItemTemplate>
 </ItemsRepeater>
-<TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="0,90"/>
+<TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="18,64,18,24" TextWrapping="Wrap" MaxWidth="540"/>
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <Button x:Name="More" HorizontalAlignment="Center" Margin="0,12" Visibility="Collapsed" Click="LoadMore" Loaded="PressReady">加载更多</Button>
 </StackPanel></Grid></ScrollViewer>
@@ -194,6 +194,8 @@
 <ItemsRepeater Margin="17,0" x:Name="Related" ItemTemplate="{StaticResource Card}"><ItemsRepeater.Layout><UniformGridLayout x:Name="SimilarLayout" MinItemWidth="146" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 </StackPanel></ScrollViewer>
 <ProgressBar IsIndeterminate="True" x:Name="Loading" Height="3" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
+<InfoBar Grid.RowSpan="2" x:Name="Failure" Severity="Warning" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20" MaxWidth="680">
+<InfoBar.ActionButton><Button Click="RetryRequest" Content="重试" Loaded="PressReady"/></InfoBar.ActionButton></InfoBar>
 <Border Grid.RowSpan="2" x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" CornerRadius="16" Background="#ED24242B" Padding="18,8" IsHitTestVisible="False"><TextBlock x:Name="Notice" Foreground="White" AutomationProperties.LiveSetting="Polite"/></Border>
 </Grid></NavigationView>
 </Grid></Window>

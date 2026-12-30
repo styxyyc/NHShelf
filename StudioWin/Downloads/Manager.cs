@@ -31,7 +31,6 @@ public sealed partial class Main
         JobFilter.SelectedIndex=0;
     }
     IDownloadSubmission ConnectDownloads(){
-        if(!DownloadProbe && !MergeProbe && (Demo||ProbeMode))return new DownloadInbox(null);
         var home=Owner==0?DataRoot:ProfileRoot;
         var root=Path.Combine(home,"Downloads6");
         var dispatcher=DispatcherQueue;
@@ -39,12 +38,11 @@ public sealed partial class Main
         var catalog=online;
         var token=session.Token;
         bool import=!File.Exists(Path.Combine(root,"queue.json"));
-        var bound=manager=new DownloadQueue(root,(job,opt,ct)=>DownloadProbe
-            ?WaitForCancel(ct):access.Transfer(job,opt,catalog,ct));
-        static async Task<string> WaitForCancel(CancellationToken ct){
-            await Task.Delay(Timeout.Infinite,ct);
-            return null;
-        }
+        Func<Job,Options,CancellationToken,Task<string>> transfer=(job,opt,ct)=>access.Transfer(job,opt,catalog,ct);
+#if SHELF_CHECKS
+        if(DownloadProbe)transfer=async (_,_,ct)=>{await Task.Delay(Timeout.Infinite,ct);return null;};
+#endif
+        var bound=manager=new DownloadQueue(root,transfer);
         bound.Completed+=r=>dispatcher.TryEnqueue(()=>{
             if(manager!=bound || token.IsCancellationRequested)return;
             RegisterDownload(r);

@@ -43,7 +43,7 @@ public sealed partial class Main
     }
     void Reader(int start,bool reading)
     {
-        if(current?.Data==null){LocalRead(null,null);return;}
+        if(current?.Data==null){Tip("请重新加载作品详情");return;}
         AttachReader(new WebPages(current.Data,online),current.Edition,reading && current.LastPage==0?null:start,current);
     }
     void AttachReader(IPageSource source,string key,int? start,Book owner)

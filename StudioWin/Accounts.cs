@@ -19,6 +19,7 @@ public sealed partial class Main
     {
         NextNavigation();
         demand.Clear();targets.Clear();
+        _=StopDevices();
         DisconnectDownloads();
         session.Cancel();
         ReleaseLibrary();
@@ -57,7 +58,7 @@ public sealed partial class Main
             votes[record.Card.Id]=record;
             online.Restore(record);
         }
-        if(identity!=null)foreach(var saved in store.Read<SavedBook>(Owner,"favorite")){
+        foreach(var saved in store.Read<SavedBook>(Owner,"favorite")){
             var b=online.Restore(saved);
             b.Favorite=true;
         }
@@ -99,7 +100,6 @@ public sealed partial class Main
     }
     async Task Accounts()
     {
-        if(Demo){Tip("离线样本模式不连接账户");return;}
         if(dialogOpen || authenticating || editingFavorites){Tip("请等待当前账号操作完成");return;}
         var panel=new StackPanel{Spacing=12,MinWidth=300};
         var saved=new ComboBox{Header="切换账户",HorizontalAlignment=HorizontalAlignment.Stretch};

@@ -64,7 +64,9 @@ public sealed partial class Main
         return toggle;
     }
     void ShowPreferences(){
-        bool show=page=="设置";
+        deviceClock.Stop();
+        showPeers=null;
+        bool show=page is "设置" or "设备管理";
         ContentHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         ShelfContent.Visibility=show?Visibility.Collapsed:Visibility.Visible;
         ViewButton.Visibility=RefreshButton.Visibility=show?Visibility.Collapsed:Visibility.Visible;
@@ -73,10 +75,10 @@ public sealed partial class Main
         if(!show)return;
         Heading.Text="设置";
         ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
+        if(page=="设备管理"){DevicePage();return;}
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
-        PreferenceRow(account?.Username??"访客",manage,Demo?"离线样本模式":"更改自动保存到当前身份");
-        manage.IsEnabled=!Demo;
+        PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
         Section("外观");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
         int[] sizes=[126,146,158,204];
@@ -110,6 +112,6 @@ public sealed partial class Main
         }
         Section("数据与设备");
         BackupRows();
-        PreferenceRow("设备管理",new TextBlock{Text="暂未开放",Opacity=.65});
+        DeviceSettings();
     }
 }

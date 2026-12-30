@@ -1,6 +1,6 @@
 namespace Shelf;
 
-// Shared shell contract. DownloadInbox reads pre-engine requests and backs demo probes.
+// Shared shell contract. DownloadInbox reads pre-engine requests.
 internal record DownloadRequest(int Id,string Title,string Thumbnail,int Pages,bool AutoStart,string Author="");
 internal interface IDownloadSubmission
 {

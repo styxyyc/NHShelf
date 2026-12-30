@@ -88,7 +88,6 @@ public sealed partial class Main
             // Replace unstarted work, including stale Rust suggestions, on every change of viewport.
             demand.Clear();
             targets.Clear();
-            foreach(var book in waitingFor)Want(book,Band(Book.CardHeight/1.39),null);
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
             var visible=new List<(Book Book,Image Target,double Width,Windows.Foundation.Point Point)>();
             foreach(var img in mounted){
@@ -102,7 +101,7 @@ public sealed partial class Main
             foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
                 Want(item.Book,Band(item.Width),item.Target);
             if(current==null && plan.list==results)
-                foreach(int i in ahead.Take(Demo?ahead.Length:6))Want(results[i],Band(Book.CardHeight/1.39),null);
+                foreach(int i in ahead.Take(6))Want(results[i],Band(Book.CardHeight/1.39),null);
             foreach(var (book,job) in decoding.ToArray())
                 if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
             Pump();
@@ -139,7 +138,7 @@ public sealed partial class Main
             if(decoding.Count>=4)break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
             if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
-            bool speculative=!targets.ContainsKey(book) && !waitingFor.Contains(book);
+            bool speculative=!targets.ContainsKey(book);
             if(speculative && (preloading!=null || decoding.Count>=2))continue;
             if(speculative)preloading=book;
             var job=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
@@ -163,8 +162,7 @@ public sealed partial class Main
             if(b.LocalPath!=null){
                 using var archive=await Task.Run(()=>new Reading.Archive(b.LocalPath),token);
                 bytes=await archive.ReadAsync(1);
-            }else bytes=Demo?await File.ReadAllBytesAsync(Path.Combine(Book.Folder,path),token):
-                await source.Media(path,true,token);
+            }else bytes=await source.Media(path,true,token);
             token.ThrowIfCancellationRequested();
             if(!demand.TryGetValue(b,out var size)){discarded++;return;}
             width=full?420:Math.Max(width,size);
@@ -187,13 +185,8 @@ public sealed partial class Main
                 foreach(var target in views)
                     if(target==Poster?current==b:mounted.Contains(target)&&target.DataContext==b)
                         Assign(target,image);
-            if(waitingFor.Remove(b) && waitingFor.Count==0){
-                var resume=whenReady;
-                whenReady=null;
-                resume();
-            }
         }catch(OperationCanceledException){canceledImages++;}
-        catch(Exception ex) when(!Demo && ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
+        catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
             if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
             if(!token.IsCancellationRequested)failedImages.Add(b);
         }finally{
