@@ -21,7 +21,7 @@
 
 | 対応 OS | バージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/GUIDE.en.md) |
+| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
@@ -58,13 +58,13 @@ CBZ や画像 ZIP を開き、表紙から探して前回のページに戻れ�
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">スクリーンショット一覧</a></p>
 
-Windows のオフラインデモは `Demo.cmd` から起動できます。更新前に本棚と原本を保存し、復旧コードは別に保管してください。モバイル版の上書きには同じアプリ ID と互換性のある署名が必要です。
+更新前に本棚と原本を保存し、復旧コードは別に保管してください。モバイル版の上書きには同じアプリ ID と互換性のある署名が必要です。
 
 ## コンテンツの提供元と利用上の注意
 
 **NHShelf は閲覧とライブラリ管理のための非公式クライアントです。** nHentai の運営、作品の制作、投稿、審査、配信には関与していません。サイトや作者を代表するものではなく、提携関係もありません。
 
-- **ローカル閲覧**　手元の CBZ や画像 ZIP を直接開けます。Windows 配布版に外部サイトの作品は含まれません。デモにはプログラムで生成したサンプル画像を使用しています。
+- **ローカル閲覧**　手元の CBZ や画像 ZIP を直接開けます。Windows 配布版に外部サイトの作品は含まれません。
 - **オンライン閲覧**　操作や設定に応じて nHentai にデータを要求します。カタログ、作品、表紙、コメントは外部サイトが管理しています。本プロジェクトは公開ライブラリやミラーサイトを運営していません。
 - **家庭内ネットワーク**　共有を有効にした場合に限り、ペアリングした端末から PC のライブラリにアクセスできます。
 

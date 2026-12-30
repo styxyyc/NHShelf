@@ -21,7 +21,7 @@
 
 | 系统 | 版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/GUIDE.zh-CN.md) |
+| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
@@ -58,13 +58,13 @@ Android 14 及以上通常安装上表的标准 APK。1.3.13 的历史兼容包�
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">完整图册</a></p>
 
-首次使用 Windows 版可运行 `Demo.cmd` 体验离线书库。升级前备份书库和原文件，单独保存恢复码。移动端覆盖安装请沿用原应用标识和兼容签名。
+升级前备份书库和原文件，单独保存恢复码。移动端覆盖安装请沿用原应用标识和兼容签名。
 
 ## 工具用途与内容来源
 
 **NHShelf 仅提供阅读和书库管理功能。项目不运营 nHentai，不参与站内作品的制作、上传、审核或发行，也不代表该网站或作品作者。**
 
-- **本地阅读**　可以直接打开自己的 CBZ 和图片 ZIP。Windows 发布包不含第三方站点作品，离线演示使用程序生成的示例图。
+- **本地阅读**　可以直接打开自己的 CBZ 和图片 ZIP。Windows 发布包不含第三方站点作品。
 - **在线浏览**　作为非官方客户端，NHShelf 按用户操作和设置向 nHentai 请求数据。在线目录、作品、封面和评论由第三方网站提供并管理。项目不运行公共漫画库或站点镜像。
 - **局域网阅读**　仅在用户主动开启后，由用户自己的电脑向配对设备提供书库访问。
 

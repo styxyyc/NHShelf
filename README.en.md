@@ -21,7 +21,7 @@ Platforms ship independently. Select a version to open its release page and choo
 
 | System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | [5.8.0](https://github.com/styxyyc/NHShelf/releases/tag/v5.8.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/GUIDE.en.md) |
+| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | APK without `compat` | [Guide](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
@@ -58,13 +58,13 @@ Open a CBZ or image ZIP, browse by cover and resume at your last page. On Window
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">Full gallery</a></p>
 
-Try the offline Windows library with `Demo.cmd`. Back up your library and original files before upgrading. Keep recovery codes separate and retain the mobile app ID and compatible signing identity.
+Back up your library and original files before upgrading. Keep recovery codes separate and retain the mobile app ID and compatible signing identity.
 
 ## What the software does and where content comes from
 
 **NHShelf is an independent reading and library management tool. The project does not operate nHentai, create, upload, moderate or publish its works, or represent the website or its creators.**
 
-- **Local reading**  Open your own CBZ and image ZIP files. The Windows package contains no works from third-party sites. The app generates the offline demo illustrations locally.
+- **Local reading**  Open your own CBZ and image ZIP files. The Windows package contains no works from third-party sites.
 - **Online browsing**  As an unofficial client, NHShelf requests data from nHentai according to user actions and settings. The third-party site provides and manages its catalog, works, covers and comments. This project runs no public comic library or mirror.
 - **LAN access**  When explicitly enabled, the user's own PC serves the library to paired devices.
 
