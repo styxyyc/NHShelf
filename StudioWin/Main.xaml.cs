@@ -21,7 +21,6 @@ public sealed partial class Main : Window
     List<Book> all;
     List<Book> results=[];
     readonly List<Book> history=[], queue=[];
-    readonly HashSet<string> following=[];
     readonly HashSet<Book> selection=[];
     readonly Stack<State> trail=[];
     string page="发现", query="";
@@ -266,7 +265,7 @@ public sealed partial class Main : Window
     {
         IEnumerable<Book> source=page switch{
             "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,"书库"=>Array.Empty<Book>(),
-            "关注作者"=>all.Where(b=>following.Contains(b.Author)),
+            "关注作者"=>Array.Empty<Book>(),
             "今日热门"=>all.OrderByDescending(b=>b.Likes),
             "探索"=>all.OrderBy(b=>b.Id*137%481),
             "搜索结果"=>all.Where(b=>Matches(b,query)),_=>all};
@@ -285,12 +284,15 @@ public sealed partial class Main : Window
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         Search.PlaceholderText=page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
         if(page=="下载")Heading.Text=$"下载请求 · {results.Count}";
+        ShowAuthors();
+        if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
         HistoryTools.Visibility=page=="历史" && history.Count>0?Visibility.Visible:Visibility.Collapsed;
         DownloadNotice.Visibility=page=="下载" && results.Count>0?Visibility.Visible:Visibility.Collapsed;
+        if(page=="探索" && feed?.Seed==null && account!=null)Heading.Text="为你探索";
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
         Home.Visibility=page=="发现"&&results.Count>0?Visibility.Visible:Visibility.Collapsed;
-        Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;
+        Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
         Empty.Text=page switch{"书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
@@ -471,6 +473,7 @@ public sealed partial class Main : Window
             menu.Items.Add(remove);
             if(b.LocalPath!=null){menu.ShowAt(card,e.GetPosition(card));return;}
         }
+        if(!Demo && page=="探索")AddFeedback(menu,b);
         var favorite=new MenuFlyoutItem{Text=b.Hint};
         favorite.Click+=(_,_)=>Love(card.Children[1],null);
         menu.Items.Add(favorite);
@@ -543,14 +546,9 @@ public sealed partial class Main : Window
         bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
         ReadLabel.Text=Demo?"打开本地漫画":resume?"继续阅读":"开始阅读";
         DownloadLabel.Text=queue.Contains(current)?"已入队":"下载";
-        Follow.IsEnabled=current.Author!="未知作者";
-        Follow.Content=following.Contains(current.Author)?"已关注":"+ 关注";
-    }
-    void Subscribe(object sender,RoutedEventArgs e)
-    {
-        if(!following.Add(current.Author))following.Remove(current.Author);
-        Details();
-        Appear(Follow,.52f,110);
+        var artists=current.Labels.Where(t=>t.Type=="artist").ToList();
+        Follow.IsEnabled=artists.Count>0;
+        Follow.Content=artists.Count>1?"管理关注":artists.Count==1 && authors.ContainsKey(artists[0].Id)?"已关注":"+ 关注";
     }
     void Author(object sender,RoutedEventArgs e)
     {

@@ -7,6 +7,7 @@ namespace Shelf;
 public sealed partial class Main
 {
     UserStore store;
+    DownloadAccess downloadAccess;
     Api.Account account;
     int Owner=>account?.Id??0;
     string ProfileRoot=>Path.Combine(DataRoot,Owner==0?"guest":"account-"+Owner);
@@ -41,6 +42,7 @@ public sealed partial class Main
         cache.Clear();lru.Clear();resident=0;failedImages.Clear();
         online=new(http,all);
         online.ApiClient.UseKey(key);
+        downloadAccess=new(online.ApiClient,Owner,session.Token);
         foreach(var label in store.Read<Api.Tag>(Owner,"artist"))authors[label.Id]=label;
         foreach(var record in store.Read<SavedBook>(Owner,"vote")){
             votes[record.Card.Id]=record;
@@ -136,7 +138,7 @@ public sealed partial class Main
     void Error(Exception error)
     {
         if(account!=null && error is Api.UserError{Kind:Api.ErrorKind.Auth})
-            Tip("登录已失效或权限不足，请从左下角账户重新登录。");
+            {AccountItem.Content="重新登录";Tip("登录已失效或权限不足，请从左下角账户重新登录。");}
         else Tip(Api.UserError.Explain(error));
     }
 }

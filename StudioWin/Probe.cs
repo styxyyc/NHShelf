@@ -90,7 +90,7 @@ public sealed partial class Main
         Invoke(Follow);
         await Shot("press-8-release",200);
         File.WriteAllText(Path.Combine(output,"press.txt"),
-            $"animations={preferences.AnimationsEnabled} favorite={favoriteOK} detail={current==book} follow={following.Contains(book.Author)}");
+            $"animations={preferences.AnimationsEnabled} favorite={favoriteOK} detail={current==book} follow={book.Labels.Any(t=>authors.ContainsKey(t.Id))}");
     }
 
     async Task DesignReview(double scale)

@@ -92,6 +92,14 @@
 <Button Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
 <Button Click="ClearHistory" Loaded="PressReady" Style="{StaticResource Quiet}">清除历史</Button>
 </StackPanel>
+<ItemsRepeater x:Name="Authors" Margin="10,0,10,14" Visibility="Collapsed">
+<ItemsRepeater.ItemTemplate><DataTemplate>
+<Grid Margin="0,4" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+<Button Click="VisitAuthor" Loaded="PressReady" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Style="{StaticResource Quiet}"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/></Button>
+<Button Grid.Column="1" Click="Unfollow" Loaded="PressReady">取消关注</Button>
+</Grid>
+</DataTemplate></ItemsRepeater.ItemTemplate>
+</ItemsRepeater>
 <TextBlock x:Name="DownloadNotice" Margin="10,0,10,12" Visibility="Collapsed" TextWrapping="Wrap" Text="请求已保存。下载引擎尚未接入，文件暂未传输。"/>
 <TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="0,90"/>
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
@@ -136,7 +144,7 @@
 <Button x:Name="PrimaryRead" Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" CornerRadius="7" Height="42" Padding="20,0" Click="Read"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8F1;" FontSize="17"/><TextBlock x:Name="ReadLabel" FontWeight="SemiBold"/></StackPanel></Button>
 <Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
 <Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
-<Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
+<Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="更多类似作品" Tag="1" Click="Rate"/><MenuFlyoutItem Text="不感兴趣" Tag="-1" Click="Rate"/><MenuFlyoutItem Text="撤销推荐反馈" Tag="0" Click="Rate"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
 </StackPanel>
 </StackPanel></Grid></Grid>
 <Grid Margin="28,20,28,12" ColumnDefinitions="Auto,*">

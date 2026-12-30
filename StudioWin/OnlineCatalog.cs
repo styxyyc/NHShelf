@@ -102,17 +102,25 @@ internal sealed class OnlineCatalog : Api.ICache
         Labels(b);
         return b;
     }
-    public List<Book> Rank(IEnumerable<Book> pool,Book seed)
+    public List<Book> Rank(IEnumerable<Book> pool,Book seed,IEnumerable<Book> recent=null,IEnumerable<SavedBook> feedback=null)
     {
-        var candidates=pool.Where(b=>b!=seed).DistinctBy(b=>b.Id).ToList();
+        var votes=(feedback??[]).OrderByDescending(x=>x.At).ToList();
+        var hidden=votes.Where(x=>x.Value<0).Select(x=>x.Card.Id).ToHashSet();
+        var candidates=pool.Where(b=>b!=seed && b.LocalPath==null && !hidden.Contains(b.Id)).DistinctBy(b=>b.Id).ToList();
         if(candidates.Count==0)return [];
         string[][] Terms(Book b)=>b.Labels.Length==0?[b.Tags,[],[],[b.Author],[]]:
             kinds.Select(k=>b.Labels.Where(t=>t.Type==k).Select(t=>t.Name).ToArray()).ToArray();
         var related=seed?.Data?.Related?.Select(c=>c.Id).ToHashSet();
+        var favorites=all.Where(b=>b.Favorite && !hidden.Contains(b.Id)).ToList();
+        var visits=(recent??[]).Where(b=>b.LocalPath==null && b.Pages>0 && b.LastPage>=b.Pages*.25 && !hidden.Contains(b.Id)).Take(40);
+        var now=DateTimeOffset.UtcNow;
         var picks=Api.RustCore.Discovery<JsonElement[]>(new{
-            op="rank",mode=seed==null?0:2,seed=seed==null?null:Terms(seed),
+            op="rank",mode=seed!=null?2:favorites.Count>0?1:0,seed=seed==null?null:Terms(seed),
             limit=candidates.Count,origin=seed?.Id.ToString()??"",day=DateTimeOffset.UtcNow.ToUnixTimeSeconds()/86400,
-            favorites=all.Where(b=>b.Favorite).Select(b=>new{id=b.Id.ToString(),terms=Terms(b)}),
+            favorites=favorites.Select(b=>new{id=b.Id.ToString(),terms=Terms(b)}),
+            reading=visits.Select(b=>new{terms=Terms(b),pages=b.Pages,coverage=(double)b.LastPage/b.Pages,days=(now-b.Visited).TotalDays}),
+            votes=votes.Take(80).Where(x=>byId.ContainsKey(x.Card.Id)).Select(x=>new{
+                terms=Terms(byId[x.Card.Id]),weight=x.Value,days=(now-x.At).TotalDays}),
             rows=candidates.Select(b=>new{id=b.Id.ToString(),pages=b.Pages,likes=b.Likes,terms=Terms(b),
                 related=related?.Contains(b.Id)==true,ranks=new[]{b.Rank,0,0}})});
         return picks.Select(p=>candidates[p.GetProperty("index").GetInt32()]).ToList();

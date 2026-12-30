@@ -54,7 +54,7 @@ public sealed partial class Main
             if(target=="探索"){
                 var pool=next.Items.Concat(next.Hot).Concat(feed?.Items??[]).DistinctBy(b=>b.Id).Take(120).ToList();
                 await online.Enrich(pool,token);
-                next=next with{Items=online.Rank(pool,seed),Seed=seed};
+                next=next with{Items=online.Rank(pool,seed,history,votes.Values),Seed=seed};
             }
             token.ThrowIfCancellationRequested();
             SwitchList(()=>{

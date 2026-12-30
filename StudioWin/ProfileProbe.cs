@@ -46,7 +46,11 @@ public sealed partial class Main
             Check(b.Favorite && !bad.Favorite,"partial confirmation and rollback");
             RecordVisit(b,new(3,16));
             var label=new Api.Tag(34,"artist","A");
-            store.Put(Owner,"artist","34",label);
+            ToggleAuthor(label);
+            Check(authors.ContainsKey(34),"follow by artist id");
+            Vote(bad,-1);
+            var ranked=online.Rank([b,bad],null,history,votes.Values);
+            Check(ranked.Contains(b) && !ranked.Contains(bad),"rust rank with history favorites and negative feedback");
             await Authenticate("second-test-secret");
             Check(Owner==13 && history.Count==0 && authors.Count==0 && !all.Any(x=>x.Favorite),"account isolation");
             store.Dispose();
@@ -55,6 +59,8 @@ public sealed partial class Main
             await Authenticate(store.Key(12),12);
             b=history.Single();
             Check(b.LastPage==3 && b.Furthest==16 && authors.ContainsKey(34) && b.Favorite,"restored profile");
+            ToggleAuthor(label);
+            Check(!authors.ContainsKey(34) && votes[66].Value==-1,"unfollow and restored vote");
             Check(b.Edition!=new Book{Id=b.Id,Pages=b.Pages,FileName="galleries/88/t.jpg"}.Edition,"edition isolation");
             Directory.CreateDirectory(Path.Combine(ProfileRoot,"progress"));
             File.WriteAllText(ProgressPath(b.Edition),"{}");
