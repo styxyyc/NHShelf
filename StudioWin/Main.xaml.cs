@@ -50,7 +50,7 @@ public sealed partial class Main : Window
             list.ItemTransitionProvider=null;
             list.ElementClearing+=ClearTile;
             list.ElementPrepared+=(_,e)=>{
-                if(e.Element is Grid tile && Picture(tile) is Image image && list.ItemsSource is List<Book> items)
+                if(e.Element is Grid tile && Picture(tile) is Image image && list.ItemsSource is IList<Book> items)
                     image.Source=cache.GetValueOrDefault(items[e.Index])?.Image;
                 PlanImages();
             };
@@ -275,7 +275,10 @@ public sealed partial class Main : Window
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
         Empty.Text=page switch{"历史" when readingStates.Count==0=>"开始阅读后，进度会显示在这里。","书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
-        if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
+        if(page=="发现"){
+            if(Books.ItemsSource is not System.Collections.ObjectModel.ObservableCollection<Book> rows || !rows.SequenceEqual(results))
+                Books.ItemsSource=new System.Collections.ObjectModel.ObservableCollection<Book>(results);
+        }else if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
         ArrangeCards();
         Frame(()=>{
             if(Math.Abs(Scroll.VerticalOffset-offset)>.5)Scroll.ChangeView(null,offset,null,true);
@@ -359,6 +362,7 @@ public sealed partial class Main : Window
             Scroll.Focus(FocusState.Programmatic);
             Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         }
+        StopHover();
         Prefetch(Scroll.VerticalOffset<prior);
         prior=Scroll.VerticalOffset;
         if(current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
@@ -381,7 +385,13 @@ public sealed partial class Main : Window
         var (first,last)=VisibleRange();
         if(plan==(results,first,last,reverse))return;
         plan=(results,first,last,reverse);
-        ahead=last>=0 && last<results.Count?Core.Ahead(first,last,results.Count,reverse):[];
+        ahead=[];
+        if(last>=0 && last<results.Count){
+            var window=Core.WindowPlan(first,last,results.Count,reverse);
+            ahead=window.indices;
+            if(page=="发现" && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
+                _=Append();
+        }
         PlanImages();
     }
     void Shortcut(object sender,RoutedEventArgs e)

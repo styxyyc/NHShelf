@@ -102,14 +102,15 @@ static class Core
     [DllImport("nhshelf_core.dll")] static extern nint nh_discovery(byte[] data,nuint length);
     [DllImport("nhshelf_core.dll")] static extern void nh_text_free(nint text);
     public static int Calls;
-    public static int[] Ahead(int first,int last,int total,bool reverse)
+    public static int[] Ahead(int first,int last,int total,bool reverse)=>WindowPlan(first,last,total,reverse).indices;
+    public static (int[] indices,bool more) WindowPlan(int first,int last,int total,bool reverse)
     {
         var data=JsonSerializer.SerializeToUtf8Bytes(new {op="prefetch",first,last,total,reverse,explore=false});
         var ptr=nh_discovery(data,(nuint)data.Length);
         try {
             Calls++;
             using var doc=JsonDocument.Parse(Marshal.PtrToStringUTF8(ptr));
-            return doc.RootElement.GetProperty("indices").Deserialize<int[]>();
+            return (doc.RootElement.GetProperty("indices").Deserialize<int[]>(),doc.RootElement.GetProperty("more").GetBoolean());
         } finally { nh_text_free(ptr); }
     }
 }

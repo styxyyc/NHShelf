@@ -48,7 +48,7 @@ public sealed partial class Main
     sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null);
     Feed feed;
     CancellationTokenSource request=new();
-    bool appending;
+    Feed appending;
     CancellationToken BeginRequest()
     {
         NextNavigation();
@@ -129,10 +129,10 @@ public sealed partial class Main
     }
     async Task Append()
     {
-        if(syncFavorites!=null || appending || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
+        if((page=="发现" && Loading.Visibility==Visibility.Visible) || syncFavorites!=null || appending!=null || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
         var owner=feed;
         var token=request.Token;
-        appending=true;
+        appending=owner;
         More.IsEnabled=false;
         try{
             var next=await FetchFeed(owner.Route with{Page=owner.Route.Page+1},false,token);
@@ -142,16 +142,34 @@ public sealed partial class Main
             feed=owner with{Route=next.Route,Last=next.Last};
             if(page=="收藏" && query=="" && feed.Route.Page==feed.Last)Reconcile(feed.Items);
             var offset=Scroll.VerticalOffset;
-            results=ResultsFor(page,query);
-            Books.ItemsSource=results;
+            var updated=ResultsFor(page,query);
+            // Append in place so the repeater keeps its anchor and mounted covers.
+            bool incremental=false;
+            if(page=="发现" && Books.ItemsSource is System.Collections.ObjectModel.ObservableCollection<Book> rows &&
+               updated.Count>=rows.Count && rows.SequenceEqual(updated.Take(rows.Count))){
+                incremental=true;
+                if(updated.Count>rows.Count){
+                    results=updated;
+                    for(int i=rows.Count;i<updated.Count;i++)rows.Add(updated[i]);
+                }
+            }else{
+                results=updated;
+                Books.ItemsSource=results;
+            }
             Heading.Text=page=="发现"?page:page=="收藏"?$"收藏 · {results.Count}":$"“{query}” · {results.Count}";
             UpdateMore();
             ChooseBooks.IsEnabled=results.Count>0;
             Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;
-            Frame(()=>{Scroll.ChangeView(null,offset,null,true);PlanImages();});
+            var appended=feed;
+            Frame(()=>{
+                if(token.IsCancellationRequested || !ReferenceEquals(feed,appended) || current!=null)return;
+                if(!incremental)Scroll.ChangeView(null,offset,null,true);
+                if(!incremental || !plan.reverse)Prefetch(false);
+                PlanImages();
+            });
             _=online.Enrich(added,token);
         }catch(Exception ex){Failed(ex,token,()=>_=Append());}
-        finally{appending=false;More.IsEnabled=true;}
+        finally{if(ReferenceEquals(appending,owner) && !token.IsCancellationRequested){appending=null;More.IsEnabled=true;}}
     }
     async Task OpenOnline(int id,Grid origin=null,bool keyboard=false)
     {
