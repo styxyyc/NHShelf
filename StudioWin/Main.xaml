@@ -124,7 +124,10 @@
 <TextBlock Margin="11,16,0,8" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>
 <Button x:Name="SyncSaved" Loaded="PressReady" Visibility="Collapsed" Margin="10,0,10,12" Click="SyncCollection">同步全部收藏</Button>
-<StackPanel x:Name="LibraryTools" Visibility="Collapsed" Margin="10,0,10,12" Orientation="Horizontal" Spacing="10">
+<local:TagPanel x:Name="LibraryTools" Visibility="Collapsed" Margin="10,0,10,12">
+<DropDownButton x:Name="ShelfPicker" Loaded="PressReady" MinWidth="124" MaxWidth="224" Content="全部作品" AutomationProperties.Name="智能书架">
+<DropDownButton.Flyout><MenuFlyout x:Name="ShelfMenu" Opening="OpenShelfMenu"/></DropDownButton.Flyout>
+</DropDownButton>
 <Button Click="ImportLocal" Loaded="PressReady">添加文件</Button>
 <Button x:Name="ImportFolder" Click="ImportLocal" Loaded="PressReady">添加文件夹</Button>
 <DropDownButton Content="更多" Loaded="PressReady" AutomationProperties.Name="书库更多操作">
@@ -132,7 +135,7 @@
 <MenuFlyoutItem Text="检查重复文件" Click="CheckDuplicates"/>
 </MenuFlyout></DropDownButton.Flyout>
 </DropDownButton>
-</StackPanel>
+</local:TagPanel>
 <StackPanel x:Name="HistoryTools" Margin="10,0,10,12" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">
 <Button Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
 <Button Click="ClearHistory" Loaded="PressReady" Style="{StaticResource Quiet}">清除历史</Button>

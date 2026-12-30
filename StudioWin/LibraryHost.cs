@@ -37,13 +37,18 @@ public sealed partial class Main
     List<Book> LocalBooks(string term){
         if(library==null)return [];
         var visited=history.Where(b=>b.LocalKey!=null).ToDictionary(b=>b.LocalKey);
-        return library.Editions(term).Select((editions,i)=>{
-            var entry=editions[0];
+        var groups=library.Editions();
+        var matching=MatchingEditions(groups,visited,term.Trim());
+        var cards=new List<Book>();
+        foreach(var editions in groups){
+            var entry=editions.FirstOrDefault(e=>matching.Contains(e.LocalKey));
+            if(entry==null)continue;
             visited.TryGetValue(entry.LocalKey,out var previous);
-            return new Book{Id=-1-i,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
-                Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language="und",Pages=entry.Pages,
-                LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0};
-        }).ToList();
+            cards.Add(new Book{Id=-1-cards.Count,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
+                Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language=entry.Language,Pages=entry.Pages,
+                LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0});
+        }
+        return cards;
     }
     void RefreshLibrary(){
         if(page=="书库" && readingView==null && current==null)ShowList(Scroll.VerticalOffset);

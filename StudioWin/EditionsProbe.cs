@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog;
+    ContentDialog editionDialog,duplicateDialog,smartDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -28,6 +28,9 @@ public sealed partial class Main
             list.SelectedIndex=index;
             await Shot(secondary?"versions":"create-group",480);
             var part=secondary?"SecondaryButton":"PrimaryButton";
+            await InvokeDialog(dialog,part);
+        }
+        async Task InvokeDialog(ContentDialog dialog,string part="PrimaryButton"){
             Button Find(DependencyObject node){
                 if(node is Button b && b.Name==part)return b;
                 for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)
@@ -89,11 +92,54 @@ public sealed partial class Main
             await Shot("duplicate-review",440);
             duplicateDialog.Hide();
             await Until(()=>!dialogOpen);
+            ChooseShelf(builtins[1],[]);
+            Check(results.Single().LocalPath==paths[2],"unread shows alternate edition");
+            ChooseShelf(builtins[2],[]);
+            Check(results.Single().LocalPath==paths[1],"reading prioritizes matching default");
+            ChooseShelf(builtins[3],[]);
+            Check(results.Count==0,"none finished");
+            ChooseShelf(builtins[4],[]);
+            OpenShelfMenu(null,null);
+            Check(results.Single().Versions.Length==3 && ShelfMenu.Items.Count>=7,"multi preset and menu");
+            EditShelf(null);
+            await Task.Delay(420);
+            StackPanel Editor()=>(StackPanel)((ScrollViewer)smartDialog.Content).Content;
+            var inputs=Editor().Children.OfType<TextBox>().ToArray();
+            inputs[0].Text="春日在读";
+            inputs[1].Text="原版";
+            var row=Editor().Children.OfType<TagPanel>().Single();
+            ((ComboBox)row.Children[0]).SelectedIndex=2;
+            ((NumberBox)row.Children[2]).Value=5;
+            await Shot("smart-editor",350);
+            await InvokeDialog(smartDialog);
+            Check(results.Single().LocalPath==paths[0] && LocalBooks("修订版").Count==0 && activeShelf.Rule.MultiOnly,"all conditions on one edition");
+            EditShelf(activeShelf);
+            await Task.Delay(420);
+            Editor().Children.OfType<TextBox>().First().Text="原版阅读中";
+            await InvokeDialog(smartDialog);
+            Login(13);
+            Check(customShelves.Length==0 && activeShelf==builtins[0],"isolated rules");
+            Login(12);
+            Check(activeShelf.Name=="原版阅读中" && results.Single().LastPage==2,"reload renamed shelf");
+            await Shot("smart-shelf",410);
+            await OpenArchive(results.Single().LocalPath);
+            await Task.Delay(380);
+            await readingView.Show(5);
+            CloseReader();
+            Check(results.Count==0,"reading refresh on close");
+            DeleteShelf(activeShelf);
+            await Task.Delay(420);
+            await InvokeDialog(smartDialog);
+            Login(12);
+            Check(customShelves.Length==0 && results.Single().LocalPath==paths[1],"delete rules preserves default");
+            ChooseShelf(builtins[3],[]);
+            Check(results.Single().LocalPath==paths[0],"completed alternate edition");
+            ChooseShelf(builtins[0],[]);
             library.Separate(results.Single().LocalKey);
             RefreshLibrary();
             Check(results.Count==2 && results.Any(b=>b.Versions.Length==2),"split one version");
             UngroupEditions(results.Single(b=>b.Versions.Length==2));
-            Check(results.Count==3 && results.Sum(b=>b.LastPage)==5 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"ungroup preserves bytes and individual progress");
+            Check(results.Count==3 && results.Sum(b=>b.LastPage)==8 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"ungroup preserves bytes and individual progress");
         }catch(Exception e){File.AppendAllText(trace,"FAIL "+e);}
         finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }

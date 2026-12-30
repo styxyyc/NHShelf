@@ -10,7 +10,7 @@ public sealed partial class Main
     void EditionClick(object sender,RoutedEventArgs args){
         var book=(Book)((Button)sender).DataContext;
         if(selecting)Select(book,Down(Windows.System.VirtualKey.Shift),true);
-        else ManageEditions(book.Versions,false);
+        else ManageEditions(book.Versions,false,book.LocalKey);
     }
     void GroupSelected(object sender,RoutedEventArgs args){
         if(page!="书库" || selection.Count<2)return;
@@ -21,13 +21,13 @@ public sealed partial class Main
         RefreshLibrary();
         Tip("版本已分开，各自的阅读进度已保留");
     }
-    async void ManageEditions(LibraryEntry[] entries,bool creating){
+    async void ManageEditions(LibraryEntry[] entries,bool creating,string displayed=null){
         if(dialogOpen || entries.Length<2)return;
         var source=library;
         var body=new StackPanel{Spacing=12};
         body.Children.Add(new TextBlock{
             Text=creating?$"将 {entries.Length} 个文件归为一组。请选择默认阅读版本，文件和进度各自保留。":
-                "单击书库封面打开默认版本。直接阅读其他版本不会更改默认设置。",
+                "筛选时优先显示符合条件的版本，阅读其他版本不会更改默认设置。",
             TextWrapping=TextWrapping.Wrap});
         var visits=history.Where(b=>b.LocalKey!=null).ToDictionary(b=>b.LocalKey);
         string Label(LibraryEntry entry){
@@ -35,7 +35,7 @@ public sealed partial class Main
             return (!creating && entry==entries[0]?"默认  ·  ":"")+entry.Title+$"  ·  {entry.Pages} 页"+progress+"\n"+entry.Path;
         }
         var list=new ListView{
-            ItemsSource=entries.Select(Label).ToList(),SelectedIndex=0,MaxHeight=310,
+            ItemsSource=entries.Select(Label).ToList(),SelectedIndex=Math.Max(0,Array.FindIndex(entries,v=>v.LocalKey==displayed)),MaxHeight=310,
             ItemTemplate=(DataTemplate)Root.Resources["BackupEntry"],SelectionMode=ListViewSelectionMode.Single};
         AutomationProperties.SetName(list,"选择阅读版本");
         body.Children.Add(list);

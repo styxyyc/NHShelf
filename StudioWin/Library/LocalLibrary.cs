@@ -3,7 +3,7 @@ using Shelf.Reading;
 
 namespace Shelf.Library;
 
-internal sealed record LibraryEntry(string Path, string LocalKey, string Title, string Author, int Pages, int SiteId);
+internal sealed record LibraryEntry(string Path, string LocalKey, string Title, string Author, int Pages, int SiteId, string Language="und");
 internal sealed record ImportIssue(string Path, string Message);
 internal sealed record ImportResult(IReadOnlyList<LibraryEntry> Entries, IReadOnlyList<ImportIssue> Issues);
 
@@ -27,6 +27,7 @@ internal sealed class LocalLibrary : IDisposable
                 CREATE TABLE IF NOT EXISTS edition_members(
                     local_key TEXT PRIMARY KEY, group_id TEXT NOT NULL, preferred INTEGER NOT NULL)
                 """);
+            db.Run("CREATE TABLE IF NOT EXISTS book_languages(local_key TEXT PRIMARY KEY, language TEXT NOT NULL)");
             db.Run("CREATE INDEX IF NOT EXISTS edition_group ON edition_members(group_id)");
         }
         catch { db.Dispose(); throw; }
@@ -34,16 +35,18 @@ internal sealed class LocalLibrary : IDisposable
 
     internal List<LibraryEntry> Search(string query = "")
     {
-        var books = db.Get("SELECT path,local_key,title,author,pages,site_id FROM books ORDER BY rowid DESC",
-            r => new LibraryEntry(r.Text(), r.Text(1), r.Text(2), r.Text(3), (int)r.Number(4), (int)r.Number(5)));
-        string term = query.Trim();
-        if (term.Length > 0)
-            books.RemoveAll(b => !b.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
-                && !b.Author.Contains(term, StringComparison.OrdinalIgnoreCase)
-                && !Path.GetFileName(b.Path).Contains(term, StringComparison.OrdinalIgnoreCase)
-                && (b.SiteId == 0 || b.SiteId.ToString() != term.TrimStart('#')));
+        var books = db.Get("SELECT path,books.local_key,title,author,pages,site_id,COALESCE(language,'und') FROM books LEFT JOIN book_languages USING(local_key) ORDER BY books.rowid DESC",
+            r => new LibraryEntry(r.Text(), r.Text(1), r.Text(2), r.Text(3), (int)r.Number(4), (int)r.Number(5),r.Text(6)));
+        string term=query.Trim();
+        if(term.Length>0)books.RemoveAll(b=>!Matches(b,term));
         return books;
     }
+
+    internal static bool Matches(LibraryEntry b,string term) =>
+        b.Title.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+        b.Author.Contains(term,StringComparison.OrdinalIgnoreCase) ||
+        Path.GetFileName(b.Path).Contains(term,StringComparison.OrdinalIgnoreCase) ||
+        (b.SiteId!=0 && b.SiteId.ToString()==term.TrimStart('#'));
 
     // The archive key includes path, length and modification time, just like reader progress.
     // Search() remains ungrouped for imports and duplicate review.
@@ -51,9 +54,9 @@ internal sealed class LocalLibrary : IDisposable
     {
         var membership = db.Get("SELECT local_key,group_id,preferred FROM edition_members",
             r => (Key:r.Text(), Group:r.Text(1), Preferred:r.Number(2)!=0)).ToDictionary(m=>m.Key);
-        var matches = string.IsNullOrWhiteSpace(query) ? null : Search(query).Select(b=>b.LocalKey).ToHashSet();
+        var term=query.Trim();
         return Search().GroupBy(b=>membership.TryGetValue(b.LocalKey,out var m)?m.Group:b.LocalKey)
-            .Where(group=>matches==null || group.Any(b=>matches.Contains(b.LocalKey)))
+            .Where(group=>term.Length==0 || group.Any(b=>Matches(b,term)))
             .Select(group=>group.OrderByDescending(b=>membership.GetValueOrDefault(b.LocalKey).Preferred).ToArray())
             .ToList();
     }
@@ -94,7 +97,7 @@ internal sealed class LocalLibrary : IDisposable
         var normalized=Api.LocalBooks.Normalize(path,true).ToUpperInvariant();
         db.Transaction(()=>{
             var key=db.Get("SELECT local_key FROM books WHERE identity_path=?",r=>r.Text(),normalized).SingleOrDefault();
-            if(key!=null)Detach(key);
+            if(key!=null){Detach(key);db.Run("DELETE FROM book_languages WHERE local_key=?",key);}
             db.Run("DELETE FROM books WHERE identity_path=?",normalized);
         });
     }
@@ -178,9 +181,17 @@ internal sealed class LocalLibrary : IDisposable
             bool preserve = metadata == null && old?.Key == archive.Key;
             result = new(path, archive.Key, preserve ? old.Title : title, preserve ? old.Author : author,
                 archive.Count, preserve ? old.Id : metadata?.Id ?? 0);
+            if(metadata!=null){
+                var languages=Api.PublicationLanguage.Codes(Api.PublicationLanguage.Names(metadata.Tags)
+                    .Concat(metadata.Tags.Select(t=>Api.PublicationLanguage.Known(t.Id))));
+                var code=languages.Length>1?"multi":languages.FirstOrDefault() switch{
+                    "chinese"=>"zh","japanese"=>"ja","english"=>"en","korean"=>"ko",_=>"und"};
+                db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",archive.Key,code);
+                result=result with{Language=code};
+            }
             if (old?.Key == result.LocalKey && old.Title == result.Title && old.Author == result.Author && old.Id == result.SiteId)
                 return;
-            if(old!=null && old.Key!=archive.Key)Detach(old.Key);
+            if(old!=null && old.Key!=archive.Key){Detach(old.Key);db.Run("DELETE FROM book_languages WHERE local_key=?",old.Key);}
             db.Run("INSERT OR REPLACE INTO books VALUES(?,?,?,?,?,?,?)", key, path, archive.Key,
                 result.Title, result.Author, result.Pages, result.SiteId);
         });

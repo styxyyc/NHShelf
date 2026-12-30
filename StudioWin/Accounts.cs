@@ -64,6 +64,7 @@ public sealed partial class Main
         }
         RestoreHistory();
         library=new(ProfileRoot);
+        LoadSmartShelves();
         downloads=ConnectDownloads();
         foreach(var job in downloads.Pending)queue.Add(online.Map(new(job.Id,job.Title,Thumbnail:job.Thumbnail,NumPages:job.Pages)));
         ShowList(prepared:[]);

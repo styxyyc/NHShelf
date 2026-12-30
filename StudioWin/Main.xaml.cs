@@ -272,7 +272,7 @@ public sealed partial class Main : Window
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
-        Empty.Text=page switch{"书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
+        Empty.Text=page switch{"书库" when activeShelf.Id!="all" || query.Length>0=>"此书架中没有符合条件的作品","书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
         ArrangeCards();
         Frame(()=>{
@@ -465,7 +465,7 @@ public sealed partial class Main : Window
         if(page=="书库" && b.LocalPath!=null){
             var source=library;
             if(b.Versions.Length>1){
-                menu.Items.Add(MenuCommand("切换或管理版本",()=>{if(source==library)ManageEditions(b.Versions,false);}));
+                menu.Items.Add(MenuCommand("切换或管理版本",()=>{if(source==library)ManageEditions(b.Versions,false,b.LocalKey);}));
                 menu.Items.Add(MenuCommand("解除版本组",()=>{if(source==library)UngroupEditions(b);}));
             }else menu.Items.Add(MenuCommand("移出书库",()=>{if(source==library)RemoveLocal(b);}));
             if(selection.Count>=2 && selection.Contains(b))
