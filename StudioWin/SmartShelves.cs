@@ -29,12 +29,16 @@ public sealed partial class Main
         activeShelf=builtins.Concat(customShelves).FirstOrDefault(s=>s.Id==saved?.Selected)??builtins[0];
         ShowShelfName();
     }
-    void ChooseShelf(SmartShelf shelf,SmartShelf[] custom){
+    bool SaveShelves(SmartShelf shelf,SmartShelf[] custom){
         try{store.Put(Owner,"smart-shelves","rules",new ShelfOptions(shelf.Id,custom));}
-        catch(Exception){Tip("书架设置保存失败，请检查可用空间");return;}
+        catch(Exception){Tip("书架设置保存失败，请检查可用空间");return false;}
         customShelves=custom;
         activeShelf=shelf;
         ShowShelfName();
+        return true;
+    }
+    void ChooseShelf(SmartShelf shelf,SmartShelf[] custom){
+        if(!SaveShelves(shelf,custom))return;
         NextNavigation();
         ShowList();
     }
@@ -67,6 +71,11 @@ public sealed partial class Main
             ShelfMenu.Items.Add(MenuCommand("编辑规则或重命名…",()=>EditShelf(activeShelf)));
             ShelfMenu.Items.Add(MenuCommand("删除此书架…",()=>DeleteShelf(activeShelf)));
         }
+        ShelfMenu.Items.Add(new MenuFlyoutSeparator());
+        ShelfMenu.Items.Add(MenuCommand("导入规则…",()=>ExchangeRules(true)));
+        var export=MenuCommand("导出规则…",()=>ExchangeRules(false));
+        export.IsEnabled=customShelves.Length>0;
+        ShelfMenu.Items.Add(export);
     }
     async void EditShelf(SmartShelf existing){
         if(dialogOpen)return;
