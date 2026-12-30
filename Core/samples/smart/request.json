@@ -1,0 +1,13 @@
+{
+  "op": "smart",
+  "items": [
+    {"id":"007","title":"Ｍｏｏｎ #1","author":"青森","language":"ja","pages":12,"current":2,"furthest":5,"finished":false,"multi":true},
+    {"id":"end","title":"Moon #2","author":"Lin","language":"en","pages":30,"current":1,"furthest":30,"finished":true,"multi":false},
+    {"id":"本地🌙","title":"夜空","author":"青森","language":"ja","pages":24,"current":0,"furthest":8,"finished":false,"multi":true},
+    {"id":"9007199254740993","title":"月光","author":"Moon Press","language":"zh","pages":15,"current":0,"furthest":0,"finished":false,"multi":true},
+    {"id":"A","title":"新作","author":"青森","language":"ja","pages":11,"current":1,"furthest":0,"finished":false,"multi":true},
+    {"id":"B","title":"Blue","author":"青森","language":"ja","pages":14,"current":2,"furthest":14,"finished":false,"multi":false},
+    {"id":"C","title":"","author":"","language":"und","pages":0,"current":0,"furthest":0,"finished":true,"multi":true}
+  ],
+  "rule": {"state":"reading","query":" 森 ","language":"JA","minPages":12,"multiOnly":true}
+}
