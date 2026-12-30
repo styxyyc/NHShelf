@@ -25,6 +25,7 @@
 </StackPanel></Button>
 <Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Visibility="{Binding WebActions}" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
 <Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Visibility="{Binding WebActions}" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="8,4" MinHeight="28" FontSize="12" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="7" Visibility="{Binding VersionBadge}" Content="{Binding VersionLabel}" Click="EditionClick" ToolTipService.ToolTip="切换或管理版本"/>
 </Grid>
 </DataTemplate>
 <DataTemplate x:Key="Trending">
@@ -121,7 +122,7 @@
 <StackPanel x:Name="LibraryTools" Visibility="Collapsed" Margin="10,0,10,12" Orientation="Horizontal" Spacing="10">
 <Button Click="ImportLocal" Loaded="PressReady">添加文件</Button>
 <Button x:Name="ImportFolder" Click="ImportLocal" Loaded="PressReady">添加文件夹</Button>
-<TextBlock VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="右键移出书库，保留源文件"/>
+<TextBlock VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="选择多本可归为不同版本"/>
 </StackPanel>
 <StackPanel x:Name="HistoryTools" Margin="10,0,10,12" HorizontalAlignment="Left" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">
 <Button Click="ContinueReading" Loaded="PressReady">继续阅读</Button>
@@ -142,6 +143,7 @@
 <Border Grid.Row="1" x:Name="Batch" SizeChanged="PositionNotice" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
 <local:TagPanel><TextBlock Margin="6,0,10,0" VerticalAlignment="Center" x:Name="Count"/>
 <Button Loaded="PressReady" Click="SelectLoaded">全选已加载作品</Button>
+<Button Loaded="PressReady" x:Name="GroupBatch" Click="GroupSelected" Visibility="Collapsed" Background="{StaticResource Ruby}" Foreground="White">归为多版本</Button>
 <Button Loaded="PressReady" x:Name="SaveBatch" Click="BatchFavorite">收藏所选</Button>
 <Button Loaded="PressReady" x:Name="UnsaveBatch" Click="BatchFavorite">取消收藏</Button>
 <Button x:Name="SubmitBatch" Loaded="PressReady" Click="Download" Background="{StaticResource Ruby}" Foreground="White">下载所选</Button>

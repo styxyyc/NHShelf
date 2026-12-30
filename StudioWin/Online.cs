@@ -31,6 +31,7 @@ public sealed partial class Main
             return;
         }
 #if SHELF_CHECKS
+        if(Environment.GetCommandLineArgs().Contains("--editions-check")){await CheckEditions();return;}
         if(Environment.GetCommandLineArgs().Contains("--device-check")){await CheckDevices();return;}
         if(MergeProbe){await CheckMerge();return;}
         if(DownloadProbe){downloads=ConnectDownloads();await CheckDownloadControls();return;}

@@ -64,6 +64,9 @@ public class Book : INotifyPropertyChanged
         _=>Windows.UI.Color.FromArgb(38,237,112,79)});
     public int LastPage,Furthest;
     internal string LocalPath,LocalKey;
+    internal Shelf.Library.LibraryEntry[] Versions=[];
+    public string VersionLabel=>$"{Versions.Length} 个版本";
+    public Visibility VersionBadge=>Versions.Length>1?Visibility.Visible:Visibility.Collapsed;
     internal DateTimeOffset Visited;
     // Same identity as 5.8 ShelfFiles.SiteEdition, plus the site ID.
     internal string Edition {

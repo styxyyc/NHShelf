@@ -62,7 +62,8 @@ public sealed partial class Main
         bool show=page=="下载"&&manager!=null;
         DownloadPane.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         Scroll.Visibility=show?Visibility.Collapsed:Visibility.Visible;
-        Language.Visibility=ChooseBooks.Visibility=show || page=="书库"?Visibility.Collapsed:Visibility.Visible;
+        Language.Visibility=show || page=="书库"?Visibility.Collapsed:Visibility.Visible;
+        ChooseBooks.Visibility=show?Visibility.Collapsed:Visibility.Visible;
         if(show){RefreshJobs();downloadClock.Start();}else downloadClock.Stop();
     }
     void Apply(Phase target,Job[] jobs=null,bool retry=false){

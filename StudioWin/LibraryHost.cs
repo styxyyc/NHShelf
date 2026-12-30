@@ -37,10 +37,11 @@ public sealed partial class Main
     List<Book> LocalBooks(string term){
         if(library==null)return [];
         var visited=history.Where(b=>b.LocalKey!=null).ToDictionary(b=>b.LocalKey);
-        return library.Search(term).Select((entry,i)=>{
+        return library.Editions(term).Select((editions,i)=>{
+            var entry=editions[0];
             visited.TryGetValue(entry.LocalKey,out var previous);
             return new Book{Id=-1-i,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
-                LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language="und",Pages=entry.Pages,
+                Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language="und",Pages=entry.Pages,
                 LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0};
         }).ToList();
     }
@@ -56,7 +57,7 @@ public sealed partial class Main
         var token=session.Token;
         try{
             string[] paths;
-            if(sender==ImportFolder){
+            if(ReferenceEquals(sender,ImportFolder)){
                 var folder=await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
                 if(folder==null)return;
                 paths=[folder.Path];

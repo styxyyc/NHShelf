@@ -385,7 +385,12 @@ public sealed partial class Main : Window
     {
         var b=(Book)((Button)sender).DataContext;
         var button=(Button)sender;
-        if(b.LocalPath!=null){_=OpenArchive(b.LocalPath);return;}
+        if(b.LocalPath!=null){
+            if(page=="书库" && (selecting || Down(VirtualKey.Control) || Down(VirtualKey.Shift)))
+                Select(b,Down(VirtualKey.Shift),Down(VirtualKey.Control));
+            else _=OpenArchive(b.LocalPath);
+            return;
+        }
         if(current!=null||(!Down(VirtualKey.Control)&&!Down(VirtualKey.Shift)&&!selecting))Open(b,origin:(Grid)button.Parent,keyboard:button.FocusState==FocusState.Keyboard);
         else Select(b,Down(VirtualKey.Shift),Down(VirtualKey.Control),((Grid)button.Parent).Name=="Ranked");
     }
@@ -405,12 +410,16 @@ public sealed partial class Main : Window
     }
     void SelectLoaded(object sender,RoutedEventArgs e)
     {
-        foreach(var book in results.Concat(Hot.ItemsSource as List<Book> ?? []).Where(b=>b.LocalPath==null).Distinct())Mark(book,true);
+        foreach(var book in results.Concat(Hot.ItemsSource as List<Book> ?? []).Where(b=>page=="书库" || b.LocalPath==null).Distinct())Mark(book,true);
         UpdateSelection();
     }
     void UpdateSelection()
     {
-        Count.Text=$"已选 {selection.Count} 本";
+        bool local=page=="书库";
+        Count.Text=$"已选 {selection.Count} 项";
+        GroupBatch.Visibility=local?Visibility.Visible:Visibility.Collapsed;
+        GroupBatch.IsEnabled=selection.Count>=2;
+        SubmitBatch.Visibility=SaveBatch.Visibility=UnsaveBatch.Visibility=local?Visibility.Collapsed:Visibility.Visible;
         SubmitBatch.IsEnabled=SaveBatch.IsEnabled=UnsaveBatch.IsEnabled=selection.Count>0;
         BatchState(true);
     }
@@ -455,7 +464,12 @@ public sealed partial class Main : Window
         }
         if(page=="书库" && b.LocalPath!=null){
             var source=library;
-            menu.Items.Add(MenuCommand("移出书库",()=>{if(source==library)RemoveLocal(b);}));
+            if(b.Versions.Length>1){
+                menu.Items.Add(MenuCommand("切换或管理版本",()=>{if(source==library)ManageEditions(b.Versions,false);}));
+                menu.Items.Add(MenuCommand("解除版本组",()=>{if(source==library)UngroupEditions(b);}));
+            }else menu.Items.Add(MenuCommand("移出书库",()=>{if(source==library)RemoveLocal(b);}));
+            if(selection.Count>=2 && selection.Contains(b))
+                menu.Items.Add(MenuCommand("归为多版本",()=>{if(source==library)GroupSelected(null,null);}));
             menu.ShowAt(card,e.GetPosition(card));
             e.Handled=true;
             return;

@@ -15,7 +15,7 @@ using Windows.Storage.Streams;
 namespace Shelf;
 public sealed partial class Main
 {
-    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--download-check" or "--merge-check" or "--profile-check" or "--device-check");
+    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--editions-check" or "--download-check" or "--merge-check" or "--profile-check" or "--device-check");
     readonly string output=Path.Combine(AppContext.BaseDirectory,"test");
     static double Elapsed=>(DateTime.Now-Process.GetCurrentProcess().StartTime).TotalMilliseconds;
     void Log(string stage)=>File.AppendAllText(Path.Combine(output,"log.txt"),

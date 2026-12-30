@@ -23,6 +23,11 @@ internal sealed class LocalLibrary : IDisposable
                     identity_path TEXT PRIMARY KEY, path TEXT NOT NULL, local_key TEXT NOT NULL,
                     title TEXT NOT NULL, author TEXT NOT NULL, pages INTEGER NOT NULL, site_id INTEGER NOT NULL)
                 """);
+            db.Run("""
+                CREATE TABLE IF NOT EXISTS edition_members(
+                    local_key TEXT PRIMARY KEY, group_id TEXT NOT NULL, preferred INTEGER NOT NULL)
+                """);
+            db.Run("CREATE INDEX IF NOT EXISTS edition_group ON edition_members(group_id)");
         }
         catch { db.Dispose(); throw; }
     }
@@ -40,8 +45,59 @@ internal sealed class LocalLibrary : IDisposable
         return books;
     }
 
-    internal void Remove(string path) =>
-        db.Run("DELETE FROM books WHERE identity_path=?", Api.LocalBooks.Normalize(path, true).ToUpperInvariant());
+    // The archive key includes path, length and modification time, just like reader progress.
+    // Search() remains ungrouped for imports and duplicate review.
+    internal List<LibraryEntry[]> Editions(string query = "")
+    {
+        var membership = db.Get("SELECT local_key,group_id,preferred FROM edition_members",
+            r => (Key:r.Text(), Group:r.Text(1), Preferred:r.Number(2)!=0)).ToDictionary(m=>m.Key);
+        var matches = string.IsNullOrWhiteSpace(query) ? null : Search(query).Select(b=>b.LocalKey).ToHashSet();
+        return Search().GroupBy(b=>membership.TryGetValue(b.LocalKey,out var m)?m.Group:b.LocalKey)
+            .Where(group=>matches==null || group.Any(b=>matches.Contains(b.LocalKey)))
+            .Select(group=>group.OrderByDescending(b=>membership.GetValueOrDefault(b.LocalKey).Preferred).ToArray())
+            .ToList();
+    }
+
+    internal void GroupEditions(IEnumerable<LibraryEntry> entries,string preferred)
+    {
+        var keys=entries.Select(b=>b.LocalKey).ToHashSet();
+        if(keys.Count<2 || !keys.Contains(preferred))throw new ArgumentException("请选择至少两个版本和默认版本。");
+        db.Transaction(()=>{
+            var known=db.Get("SELECT local_key FROM books",r=>r.Text()).ToHashSet();
+            if(!keys.IsSubsetOf(known))throw new InvalidOperationException("书库已变化，请重新选择。");
+            var members=db.Get("SELECT local_key,group_id FROM edition_members",r=>(Key:r.Text(),Group:r.Text(1)));
+            if(members.GroupBy(m=>m.Group).Any(g=>g.Any(m=>keys.Contains(m.Key)) && g.Any(m=>!keys.Contains(m.Key))))
+                throw new InvalidOperationException("请先解除原版本组，再选择其中部分版本。");
+            string id=Guid.NewGuid().ToString("N");
+            foreach(var key in keys)
+                db.Run("INSERT OR REPLACE INTO edition_members VALUES(?,?,?)",key,id,key==preferred?1:0);
+        });
+    }
+
+    internal void Ungroup(string key) =>
+        db.Run("DELETE FROM edition_members WHERE group_id=(SELECT group_id FROM edition_members WHERE local_key=?)",key);
+
+    internal void Separate(string key)=>db.Transaction(()=>Detach(key));
+
+    void Detach(string key)
+    {
+        string id=db.Get("SELECT group_id FROM edition_members WHERE local_key=?",r=>r.Text(),key).SingleOrDefault();
+        if(id==null)return;
+        db.Run("DELETE FROM edition_members WHERE local_key=?",key);
+        var remaining=db.Get("SELECT local_key FROM edition_members WHERE group_id=? ORDER BY preferred DESC,rowid",r=>r.Text(),id);
+        if(remaining.Count<2)db.Run("DELETE FROM edition_members WHERE group_id=?",id);
+        else db.Run("UPDATE edition_members SET preferred=1 WHERE local_key=?",remaining[0]);
+    }
+
+    internal void Remove(string path)
+    {
+        var normalized=Api.LocalBooks.Normalize(path,true).ToUpperInvariant();
+        db.Transaction(()=>{
+            var key=db.Get("SELECT local_key FROM books WHERE identity_path=?",r=>r.Text(),normalized).SingleOrDefault();
+            if(key!=null)Detach(key);
+            db.Run("DELETE FROM books WHERE identity_path=?",normalized);
+        });
+    }
 
     internal Task<LibraryEntry> AddDownloadAsync(string path, Api.Book metadata, CancellationToken token = default) =>
         Task.Run(() => IndexAsync(path, metadata, token), token);
@@ -124,6 +180,7 @@ internal sealed class LocalLibrary : IDisposable
                 archive.Count, preserve ? old.Id : metadata?.Id ?? 0);
             if (old?.Key == result.LocalKey && old.Title == result.Title && old.Author == result.Author && old.Id == result.SiteId)
                 return;
+            if(old!=null && old.Key!=archive.Key)Detach(old.Key);
             db.Run("INSERT OR REPLACE INTO books VALUES(?,?,?,?,?,?,?)", key, path, archive.Key,
                 result.Title, result.Author, result.Pages, result.SiteId);
         });
