@@ -236,12 +236,12 @@
 </StackPanel>
 
 </Grid>
-<StackPanel Orientation="Horizontal" Spacing="9" Margin="0,4,0,0">
+<local:TagPanel Margin="0,4,0,0">
 <Button x:Name="PrimaryRead" Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" CornerRadius="7" Height="42" Padding="20,0" Click="Read"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8F1;" FontSize="17"/><TextBlock x:Name="ReadLabel" FontWeight="SemiBold"/></StackPanel></Button>
 <Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
 <Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
 <Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="更多类似作品" Tag="1" Click="Rate"/><MenuFlyoutItem Text="不感兴趣" Tag="-1" Click="Rate"/><MenuFlyoutItem Text="撤销推荐反馈" Tag="0" Click="Rate"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
-</StackPanel>
+</local:TagPanel>
 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
 <HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author" MaxWidth="180"/>
 <Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="7" Padding="14,4" FontSize="13"/>
