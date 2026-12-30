@@ -30,22 +30,50 @@ public sealed partial class Main
             var part=secondary?"SecondaryButton":"PrimaryButton";
             await InvokeDialog(dialog,part);
         }
+        Button Find(DependencyObject node,Func<Button,bool> match){
+            if(node is Button b && match(b))return b;
+            for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)
+                if(Find(VisualTreeHelper.GetChild(node,i),match) is Button value)return value;
+            return null;
+        }
         async Task InvokeDialog(ContentDialog dialog,string part="PrimaryButton",bool wait=true){
-            Button Find(DependencyObject node){
-                if(node is Button b && b.Name==part)return b;
-                for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)
-                    if(Find(VisualTreeHelper.GetChild(node,i)) is Button value)return value;
-                return null;
-            }
-
-            var action=Find(dialog);
+            var action=Find(dialog,b=>b.Name==part || b.Content as string==part);
+            if(action?.IsEnabled!=true)throw new InvalidOperationException("Unavailable action "+part);
+            // A fully off-screen popup may never finish its compositor exit transition.
+            // Keep the real click, deferral, Closed event and ShowAsync result.
+            var popup=VisualTreeHelper.GetOpenPopupsForXamlRoot(Root.XamlRoot).Single(p=>p.Child==dialog);
+            popup.ChildTransitions.Clear();
+            bool closed=false;
+            dialog.Closed+=(_,_)=>closed=true;
             ((IInvokeProvider)new ButtonAutomationPeer(action).GetPattern(PatternInterface.Invoke)).Invoke();
-            if(wait)await Until(()=>!dialogOpen);
+            await Until(()=>closed && !popup.IsOpen && (!wait || !dialogOpen));
         }
         try{
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--dav-preview")){
+                var source=Path.Combine(checkRoot,"fixture");
+                var path=Path.Combine(checkRoot,"test.nhbackup");
+                var code=Backup.AccountBackup.NewRecoveryCode();
+                var example=new SavedBook(new NativeShelf.Core.Card(42,"Synthetic",Thumbnail:"galleries/71/thumb.jpg",NumPages:50),[],DateTimeOffset.UtcNow,
+                    Page:11,Furthest:30,Edition:"web-42-media-71-pages-50");
+                using(var fixture=new UserStore(source)){
+                    fixture.Put(Owner,"history",example.Edition,example);
+                    fixture.Put(Owner,"favorite","42",example);
+                    Check(new Backup.AccountBackup(source,Owner,session.Token).Export(path,code)==2,"encrypted synthetic export");
+                }
+                var service=new Backup.AccountBackup(checkRoot,Owner,session.Token);
+                var plan=service.Preview(path,code);
+                Check(plan.Items.Length==2,"remote preview fixture");
+                var dialog=ReviewBackup(plan);
+                var task=ConfirmRemoteRestore(dialog,plan,session.Token);
+                await Shot("dav-preview",420);
+                await InvokeDialog(dialog,"CloseButton");
+                await task;
+                Check(service.Preview(path,code).Items.Length==2 && !history.Any(b=>b.Id==42),"cancelled WebDAV review leaves both records unapplied");
+                return;
+            }
             var names=new[]{"春日 · 原版","春日 · 修订版","春日 · 英文版"};
             var paths=names.Select(n=>Path.Combine(checkRoot,n+".cbz")).ToArray();
             using(var zip=ZipFile.Open(paths[0],ZipArchiveMode.Create))
@@ -74,7 +102,9 @@ public sealed partial class Main
                 await Shot("series",440);
                 await InvokeDialog(seriesDialog);
                 await Until(()=>readingView!=null);
+                await readingView.Show(3);
                 CloseReader();
+                Check(history.Any(b=>b.LocalPath==paths[0] && b.LastPage==3),"series dialog opens volume one at independent progress");
                 Check(library.Editions().Count==2 && history.Any(b=>b.LocalPath==paths[0]),"series opens first archive unchanged");
                 return;
             }
@@ -118,7 +148,7 @@ public sealed partial class Main
             var group=(DuplicateRow)duplicates.Items.Single();
             Check(paths.All(p=>group.Paths.Contains(p)) && results.Count==1 && library.Search().Count==3,"manual duplicate review includes all versions and changes nothing");
             await Shot("duplicate-review",440);
-            duplicateDialog.Hide();
+            await InvokeDialog(duplicateDialog,"CloseButton");
             await Until(()=>!dialogOpen);
             ChooseShelf(builtins[1],[]);
             Check(results.Single().LocalPath==paths[2],"unread shows alternate edition");
@@ -176,7 +206,7 @@ public sealed partial class Main
             await Until(()=>translationDialog!=null);
             await Task.Delay(360);
             Check(translationDialog.PrimaryButtonText=="","no metadata scope only");
-            translationDialog.Hide();
+            await InvokeDialog(translationDialog,"CloseButton");
             await Until(()=>!dialogOpen);
             }
             var jobs=new Job[2];
@@ -206,16 +236,21 @@ public sealed partial class Main
                 await Task.Delay(420);
                 Check(library.Editions().Count==3,"review not grouped");
                 if(attempt==0){
-                    editionDialog.Hide();
-                    await Until(()=>!dialogOpen);
+                    await InvokeDialog(editionDialog,"CloseButton");
                     Check(library.Editions().Count==3,"cancel retains separate files");
                 }else{
+                    var versionList=((StackPanel)editionDialog.Content).Children.OfType<ListView>().Single();
+                    Check(versionList.SelectedIndex==0 && editionDialog.IsPrimaryButtonEnabled,"default selected on review");
+                    await Shot("translation-confirm",250);
+                    versionList.SelectedIndex=1;
                     await InvokeDialog(editionDialog);
                     await Until(()=>results.Count==2);
                     var pair=results.Single(b=>b.Versions.Length==2);
-                    Check(pair.Versions.All(v=>paths.Take(2).Contains(v.Path)),"confirmed translation pair");
-                    library.Separate(pair.LocalKey);
-                    RefreshLibrary();
+                    Check(pair.LocalKey==pairEntries[1].LocalKey && pair.Versions.All(v=>paths.Take(2).Contains(v.Path)),"confirmed translation pair");
+                    ManageEditions(pair.Versions,false,pair.LocalKey);
+                    await Task.Delay(440);
+                    Check(((StackPanel)editionDialog.Content).Children.OfType<ListView>().Single().SelectedIndex==0,"current version selected on manage");
+                    await InvokeDialog(editionDialog,"分离此版");
                     Check(results.Count==3 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"detach translations keeps files");
                 }
             }

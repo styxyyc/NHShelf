@@ -43,8 +43,9 @@ public sealed partial class Main
             return language+(!creating && entry==entries[0]?"默认  ·  ":"")+entry.Title+$"  ·  {entry.Pages} 页"+progress+"\n"+entry.Path;
         }
         var list=new ListView{
-            ItemsSource=entries.Select(Label).ToList(),SelectedIndex=Math.Max(0,Array.FindIndex(entries,v=>v.LocalKey==displayed)),MaxHeight=310,
+            ItemsSource=entries.Select(Label).ToList(),MaxHeight=310,
             ItemTemplate=(DataTemplate)Root.Resources["BackupEntry"],SelectionMode=ListViewSelectionMode.Single};
+        list.SelectedIndex=Math.Max(0,Array.FindIndex(entries,v=>v.LocalKey==displayed));
         AutomationProperties.SetName(list,"选择阅读版本");
         body.Children.Add(list);
         var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,

@@ -24,6 +24,12 @@ public sealed partial class Main
         return result;
     }
 
+    async Task ConfirmRemoteRestore(ContentDialog dialog,RestorePreview plan,CancellationToken token){
+        if(await dialog.ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
+        await ApplyBackup(plan,token);
+        if(!token.IsCancellationRequested)Tip("已合并到本机书架");
+    }
+
     async Task WebBackup(AccountBackup service,CancellationToken token){
         var url=new TextBox{Header="已有的 HTTPS 目录",PlaceholderText="https://example.org/dav/backups/",IsSpellCheckEnabled=false};
         var user=new TextBox{Header="WebDAV 用户名",IsSpellCheckEnabled=false};
@@ -74,9 +80,7 @@ public sealed partial class Main
             var name=files[list.SelectedIndex].Name;
             var plan=await DavTransfer("验证加密备份",ct=>dav.DownloadPreviewAsync(name,service,recovery,ct),token);
             token.ThrowIfCancellationRequested();
-            if(await ReviewBackup(plan).ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
-            await ApplyBackup(plan,token);
-            if(!token.IsCancellationRequested)Tip("已合并到本机书架");
+            await ConfirmRemoteRestore(ReviewBackup(plan),plan,token);
         }catch(Exception e){
             if(!token.IsCancellationRequested)Tip(uploading?"上传未确认，请先浏览远程目录核对结果":e switch{
                 ArgumentException or UriFormatException=>"请检查 HTTPS 目录、用户名和应用密码",
