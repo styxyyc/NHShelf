@@ -18,7 +18,7 @@ namespace Shelf.Reading;
 
 internal record Position(int Page = 1, int Furthest = 1, int Mode = 0, bool RTL = false, bool Wide = false, int Ahead = 2);
 
-internal sealed class ReaderView : Grid, IDisposable
+internal sealed partial class ReaderView : Grid, IDisposable
 {
     readonly IPageSource source;
     readonly AppWindow window;
@@ -74,13 +74,13 @@ internal sealed class ReaderView : Grid, IDisposable
         RequestedTheme = ElementTheme.Dark; Background = Brush(0x101115); IsTabStop = true;
         view.Content = sheet; sheet.Background = Brush(0x101115); Children.Add(view); Children.Add(status);
         top.VerticalAlignment = VerticalAlignment.Top; bottom.VerticalAlignment = VerticalAlignment.Bottom;
-        Bar(top, Btn("‹  返回", Exit), Row(mode, Btn("阅读设置", ToggleSettings), full), new TextBlock { Text = source.Title, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+        Bar(top, Btn("‹  返回", Exit), Row(OverviewButton(), mode, Btn("阅读设置", ToggleSettings), full), new TextBlock { Text = source.Title, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
         Bar(bottom, Row(Btn("上一页", () => Turn(-1)), Btn("下一页", () => Turn(1))), Row(number, new TextBlock { Text = "/ " + source.Count, VerticalAlignment = VerticalAlignment.Center }, Btn("−", () => Zoom(.8)), Btn("适应", () => Zoom(0)), Btn("＋", () => Zoom(1.25))), progress);
         Children.Add(top); Children.Add(bottom); Children.Add(settings);
         settings.Background = Brush(0x25262d); settings.Visibility = Visibility.Collapsed;
         settings.Children.Add(new TextBlock { Text = "阅读设置", FontSize = 20 });
         settings.Children.Add(rtl); settings.Children.Add(fit); settings.Children.Add(ahead);
-        settings.Children.Add(new TextBlock { Text = "H  工具栏    G  跳页    R  方向\nM  模式    Ctrl + 滚轮  缩放", TextWrapping = TextWrapping.Wrap });
+        settings.Children.Add(new TextBlock { Text = "H  工具栏    G  跳页    T  总览\nR  方向    M  模式    Ctrl + 滚轮  缩放", TextWrapping = TextWrapping.Wrap });
         rtl.IsOn = state.RTL; ahead.Value = state.Ahead;
         rtl.Toggled += (_, _) => { state = state with { RTL = rtl.IsOn }; _ = Show(target); };
         ahead.ValueChanged += (_, e) => { state = state with { Ahead = (int)e.NewValue }; _ = Show(target); };
@@ -94,7 +94,7 @@ internal sealed class ReaderView : Grid, IDisposable
         view.SizeChanged += (_, _) => { if (view.ActualHeight > 0) _ = Show(target, tops[2] > 0 || visible.Count > 0); };
         view.ViewChanged += (_, _) =>
         {
-            if (!Strip || updating || disposed || tops[2] == 0 || target != Current) return;
+            if (overview!=null || !Strip || updating || disposed || tops[2] == 0 || target != Current) return;
             int p = Current;
             while (p < source.Count && tops[p + 1] <= view.VerticalOffset + 2) p++;
             while (p > 1 && tops[p] > view.VerticalOffset + 2) p--;
@@ -105,6 +105,9 @@ internal sealed class ReaderView : Grid, IDisposable
         sheet.PointerMoved += Move;
         sheet.PointerReleased += End;
         sheet.PointerCaptureLost += (_, _) => origin = null;
+        PreviewKeyDown += (_,e)=>{
+            if(overview!=null && OverviewKey(e.Key))e.Handled=true;
+        };
         KeyDown += Key;
     }
     public void Mode(int m) { state = state with { Mode = m }; zoom = 1; _ = Show(target); }
@@ -169,8 +172,10 @@ internal sealed class ReaderView : Grid, IDisposable
     }
     internal bool Command(VirtualKey key)
     {
+        if(overview!=null)return OverviewKey(key);
         switch (key)
         {
+            case VirtualKey.T: OpenOverview(); break;
             case VirtualKey.Left: Turn(state.RTL ? 1 : -1); break;
             case VirtualKey.Right: Turn(state.RTL ? -1 : 1); break;
             case VirtualKey.PageDown: case VirtualKey.Space: Turn(1); break;
@@ -301,6 +306,6 @@ internal sealed class ReaderView : Grid, IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        disposed = true; revision++; Save(); cache.Clear(); visible.Clear(); sheet.Children.Clear(); source.Dispose();
+        disposed = true; CloseOverview(); revision++; Save(); cache.Clear(); visible.Clear(); sheet.Children.Clear(); source.Dispose();
     }
 }

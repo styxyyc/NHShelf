@@ -12,6 +12,8 @@ public sealed partial class Main
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
         {
             var path=req.RequestUri.AbsolutePath;
+            if(path.StartsWith("/galleries/901/") && Environment.GetCommandLineArgs().Contains("--overview"))
+                return OverviewResponse(path,ct);
             var key=req.Headers.Authorization?.Parameter;
             var status=key=="expired-test"?HttpStatusCode.Unauthorized:HttpStatusCode.OK;
             object payload=new {};

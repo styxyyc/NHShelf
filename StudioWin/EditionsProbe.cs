@@ -52,6 +52,10 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--overview")){
+                await CheckOverview(Check,Until);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--rule-exchange")){
                 await CheckRuleExchange(Login,Check,Until,InvokeDialog);
                 return;

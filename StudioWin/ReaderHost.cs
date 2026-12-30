@@ -18,6 +18,12 @@ public sealed partial class Main
             using var scope=Api.NetworkScope.Enter(Api.Feature.Reader);
             return await catalog.Media(book.Pages[page-1].Path,false,lifetime.Token);
         }
+        public async Task<byte[]> PreviewAsync(int page,CancellationToken token){
+            var image=book.Pages[page-1];
+            if(!Api.MediaAddress.ValidPath(image.Thumbnail) || image.Thumbnail==image.Path)return null;
+            using var scope=Api.NetworkScope.Enter(Api.Feature.Reader,Api.Urgency.Batch);
+            return await catalog.Media(image.Thumbnail,true,token);
+        }
         public void Dispose(){lifetime.Cancel();lifetime.Dispose();}
     }
     async void LocalRead(object sender,RoutedEventArgs e)
