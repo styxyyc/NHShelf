@@ -56,6 +56,10 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--detail-pages")){
+                await CheckDetailPages(Check,Until);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--reader-input")){
                 await CheckInput(Check,Until);
                 return;
