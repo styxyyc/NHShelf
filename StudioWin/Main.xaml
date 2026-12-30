@@ -8,7 +8,7 @@
 <StackPanel Spacing="4">
 <Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
 <Grid Height="{Binding Height}" CornerRadius="7">
-<Image ImageOpened="FadeCover" x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
+<Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{Binding Lang}">
 <Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
@@ -31,7 +31,7 @@
 <Button Loaded="PressReady" Tag="Cover" Style="{StaticResource Quiet}" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
 <Grid Background="{Binding Tint}" CornerRadius="12" ColumnDefinitions="Auto,*" Padding="12" ColumnSpacing="15" BorderBrush="{Binding Outline}" BorderThickness="2">
 <Grid Width="98" Height="140" CornerRadius="7">
-<Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" ImageOpened="FadeCover" Stretch="UniformToFill"/>
+<Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" CornerRadius="3" Background="#C917171E" ToolTipService.ToolTip="{Binding Lang}"><Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White"/><Image Width="22" Height="15" Source="{Binding Flag}" Stretch="Fill"/></Grid></Border>
 <Border Background="#65000000" Visibility="{Binding Check}"><FontIcon Glyph="&#xE73E;" Foreground="White"/></Border>
 </Grid>
@@ -101,7 +101,7 @@
 </LinearGradientBrush></Rectangle.Fill></Rectangle>
 </Grid>
 <Grid x:Name="Hero" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="30" RowSpacing="12" Padding="30,28,30,24">
-<Border CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left"><Image x:Name="Poster" Width="184" Height="263" Stretch="Uniform"/></Border>
+<Grid CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left"><Image x:Name="Poster" Width="184" Height="263" Stretch="UniformToFill"/></Grid>
 <StackPanel x:Name="Meta" Grid.Column="1" Spacing="12" VerticalAlignment="Top">
 <Grid ColumnDefinitions="*,Auto">
 <StackPanel Spacing="4">

@@ -30,6 +30,10 @@ public sealed partial class Main
             }
         });
         await Task.Delay(400);
+        Move("探索");
+        await Task.Delay(370);
+        Back();
+        await Task.Delay(370);
         var target=(Grid)Books.TryGetElement(1);
         Reveal(target,true);
         await Task.Delay(260);
@@ -38,6 +42,8 @@ public sealed partial class Main
         Reveal(target,false);
         Pick(target.Children[0],null);
         await Task.Delay(840);
+        var similar=(System.Collections.Generic.List<Book>)Related.ItemsSource;
+        File.WriteAllText(Path.Combine(output,"continuity.txt"),$"Related ready={similar.Count(b=>Picture(Tile(Related,b))?.Source!=null)} of {similar.Count}\n");
         if(Related.TryGetElement(0) is Grid other)Pick(other.Children[0],null);
         await Task.Delay(640);
         Back();
@@ -48,8 +54,39 @@ public sealed partial class Main
         await Task.Delay(690);
         Back();
         await Task.Delay(480);
+        for(int i=0;i<3;i++){
+            Pick(((Grid)Books.TryGetElement(i)).Children[0],null);
+            await Task.Delay(75);
+            Back();
+            await Task.Delay(95);
+        }
+        var third=(Grid)Books.TryGetElement(2);
+        Scroll.ChangeView(null,Top(third,Scroll)+Scroll.VerticalOffset+50,null,true);
+        await Task.Delay(300);
+        third=Tile(Books,results[2]);
+        var before=Top(third,Scroll);
+        Pick(third.Children[0],null);
+        await Task.Delay(390);
+        Back();
+        await Task.Delay(340);
+        var after=Top(Tile(Books,results[2]),Scroll);
+        File.AppendAllText(Path.Combine(output,"continuity.txt"),$"Partial id=3 y={before:F1}->{after:F1} detail={Detail.Visibility} historyDepth={trail.Count} listEnabled={Scroll.IsEnabled}");
         stop.Cancel();
         await capture;
+        Scroll.ChangeView(null,3100,null,true);
+        await Task.Delay(420);
+        var book=results[VisibleRange().first+columns];
+        var card=Tile(Books,book);
+        double y=Top(card,Scroll);
+        Pick(card.Children[0],null);
+        await Task.Delay(280);
+        AppWindow.Resize(new((int)(830*Scale),(int)(780*Scale)));
+        await Task.Delay(400);
+        Back();
+        await Task.Delay(400);
+        var found=Tile(Books,book);
+        File.AppendAllText(Path.Combine(output,"continuity.txt"),$"\nResize id={book.Id} y={y:F1}->{(found==null?double.NaN:Top(found,Scroll)):F1} detail={Detail.Visibility} historyDepth={trail.Count}");
+        await Shot("return-resized",0);
     }
 
     async Task MotionProbe(double dpi)
@@ -57,7 +94,7 @@ public sealed partial class Main
         Directory.CreateDirectory(output);
         var log=Path.Combine(output,"motion.txt");
         File.WriteAllText(log,$"Scale={dpi} Animations={preferences.AnimationsEnabled}\n");
-        void Report(string step)=>File.AppendAllText(log,$"{step} y={Scroll.VerticalOffset:F1} range={VisibleRange()} opened={Book.Opened} hits={Book.Hits} merged={merged} discarded={discarded} entries={cache.Count} pixelsBytes={resident} peak={peakBytes} evicted={evicted} WS={Environment.WorkingSet} connected={connections}/{completed}\n");
+        void Report(string step)=>File.AppendAllText(log,$"{step} y={Scroll.VerticalOffset:F1} range={VisibleRange()} opened={Book.Opened} hits={Book.Hits} merged={merged} discarded={discarded} entries={cache.Count} pixelsBytes={resident} peak={peakBytes} evicted={evicted} WS={Environment.WorkingSet}\n");
         await Task.Delay(650);
         Report("start");
         async Task Visit(Grid tile,string name)

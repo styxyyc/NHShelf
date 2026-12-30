@@ -79,31 +79,13 @@ public sealed partial class Main
                 Pages.Children.Add(tile);
             }
         }
-        foreach(Button tile in Pages.Children){
+        for(int i=0;i<Pages.Children.Count;i++){
+            var tile=(Button)Pages.Children[i];
             tile.Width=width;
             tile.Height=width*1.4;
-            if(Pages.Tag!=current){
-                tile.Opacity=0;
-                tile.IsHitTestVisible=tile.IsTabStop=false;
-            }
+            if(Pages.Tag!=current)tile.Content=Sample(current,i+1);
         }
         Pages.Tag=current;
-    }
-
-    void FillPages(Book book,int version,int index=0)
-    {
-        if(index>=Pages.Children.Count)return;
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,()=>{
-            if(version!=navigation || current!=book)return;
-            var tile=(Button)Pages.Children[index];
-            if(tile.Opacity==0){
-                tile.Content=Sample(book,index+1);
-                tile.Opacity=1;
-                tile.IsHitTestVisible=tile.IsTabStop=true;
-                Appear(tile,.35f,100);
-            }
-            FillPages(book,version,index+1);
-        });
     }
 
     async void Reader(int page,bool reading)

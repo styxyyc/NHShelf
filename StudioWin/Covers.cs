@@ -36,11 +36,14 @@ public sealed partial class Main
         var img=(Image)sender;
         img.Tag=Inside(img,Detail);
         mounted.Add(img);
+        if(img.DataContext is Book b && cache.TryGetValue(b,out var entry))img.Source=entry.Image;
         PlanImages();
     }
     void Unmount(object sender,RoutedEventArgs args)
     {
         var img=(Image)sender;
+        // A recycled template can already be attached again when Unloaded arrives.
+        if(img.IsLoaded)return;
         mounted.Remove(img);
         img.Source=null;
         PlanImages();
@@ -55,7 +58,8 @@ public sealed partial class Main
     }
     void Rebind(FrameworkElement sender,DataContextChangedEventArgs args)
     {
-        ((Image)sender).Source=null;
+        var image=(Image)sender;
+        image.Source=args.NewValue is Book b?cache.GetValueOrDefault(b)?.Image:null;
         if(sender.IsLoaded)PlanImages();
     }
     static bool Inside(DependencyObject child,DependencyObject parent)
@@ -73,6 +77,7 @@ public sealed partial class Main
             // Replace unstarted work, including stale Rust suggestions, on every change of viewport.
             demand.Clear();
             targets.Clear();
+            foreach(var book in waitingFor)Want(book,Band(Book.CardHeight/1.39),null);
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
             foreach(var img in mounted){
                 if(img.DataContext is not Book b || img.Parent is not Grid box || box.ActualWidth<=0)continue;
@@ -108,12 +113,12 @@ public sealed partial class Main
     void Assign(Image target,BitmapImage image)
     {
         target.Source=image;
-        if(target==Poster){Art.ImageSource=image;Appear(Landscape,.78f,120);}
+        if(target==Poster)Art.ImageSource=image;
     }
     void Pump()
     {
         foreach(var (book,width) in demand){
-            if(decoding.Count>=4 || (decoding.Count>=2 && !targets.ContainsKey(book)))break;
+            if(decoding.Count>=4 || (decoding.Count>=2 && !targets.ContainsKey(book) && !waitingFor.Contains(book)))break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
             if(!decoding.Add(book))continue;
             Decode(book,width);
@@ -149,6 +154,11 @@ public sealed partial class Main
                 foreach(var target in views)
                     if(target==Poster?current==b:mounted.Contains(target)&&target.DataContext==b)
                         Assign(target,image);
+            if(waitingFor.Remove(b) && waitingFor.Count==0){
+                var resume=whenReady;
+                whenReady=null;
+                resume();
+            }
         }finally{
             decoding.Remove(b);
             Pump();

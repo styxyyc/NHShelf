@@ -2,7 +2,6 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 
 namespace Shelf;
@@ -52,14 +51,4 @@ public sealed partial class Main
         }
     }
 
-    void FadeCover(object sender,RoutedEventArgs args)
-    {
-        if(!preferences.AnimationsEnabled)return;
-        var visual=ElementCompositionPreview.GetElementVisual((Image)sender);
-        var fade=visual.Compositor.CreateScalarKeyFrameAnimation();
-        fade.InsertKeyFrame(0,.55f);
-        fade.InsertKeyFrame(1,1);
-        fade.Duration=TimeSpan.FromMilliseconds(110);
-        visual.StartAnimation("Opacity",fade);
-    }
 }

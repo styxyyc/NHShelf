@@ -12,4 +12,10 @@
 - 独立 WinUI 3 控件树，复用现有旗帜资源和 Rust JSON ABI。窗口按 48 MiB 解码像素预算淘汰最久未用的位图。尺寸取实际 DIP × DPI 档位，最高为样本原宽 420。opened 为 SetSourceAsync 成功次数，hits 为已有合适位图重新赋给视图的次数。预算不含显存、控件及解码中间缓冲。Rust 返回的 more 在离线全集无需分页。
 - 迁移时应拆出正式 C# 标题解析、队列文件处理和网络层，补齐 DLL 校验、远程缓存隔离、阅读解码、真实账户及同步、下载持久化、推荐、本地导入、更新签名和辅助功能。未引用 WPF。直接 NuGet 依赖仅 Microsoft.WindowsAppSDK，运行库随程序分发，Rust 许可见 Core/NOTICE.md。
 
---motion 在屏幕外验证导航、返回锚点、快速切换、滚动和缓存预算，记录 test/motion.txt。handler 从卡片命令入口计到同步处理结束，rendering 到下一个 CompositionTarget.Rendering 回调，不能当作显示器呈现时间。connected 记录 TryStart 成功和 Completed 事件数，中断的过渡不会全部完成。--record 单独录制自己的离屏窗口到 test/frames，约需 1 GB 临时空间，不用于计时。所有测试参数忽略物理 Ctrl 和 Shift 键状态。
+--motion 在屏幕外验证导航、返回锚点、快速切换、滚动和缓存预算，记录 test/motion.txt。handler 从卡片命令入口计到同步处理结束，rendering 到下一个 CompositionTarget.Rendering 回调，不能当作显示器呈现时间。--record 单独录制自己的离屏窗口到 test/frames，请预留 2 GB 临时空间，不用于计时。所有测试参数忽略物理 Ctrl 和 Shift 键状态。
+
+## 独立阅读视图接入点
+
+保留 Main.xaml.cs 的 Read 和 Preview.cs 的缩略图点击入口。整合时在 Reader(int page, bool reading) 处转交独立视图，传入当前作品 ID、从 1 开始的页码、阅读或预览模式及页面数据源。Read 使用 LastPage，缩略图使用所选页码。
+
+独立视图需回传开始阅读、阅读进度和关闭事件。仅正式阅读更新对应作品的历史与 LastPage，预览不写进度。关闭时恢复原详情的滚动位置和入口焦点，保留列表返回栈。正式页数由数据源提供，勿沿用演示的 SampleCount。

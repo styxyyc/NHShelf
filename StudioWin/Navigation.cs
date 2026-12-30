@@ -1,19 +1,19 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 
 namespace Shelf;
 
 public sealed partial class Main
 {
-    int closing, navigation, connections, completed;
-    ConnectedAnimation flight;
+    int navigation;
+    bool returning=>current==null && Detail.Visibility==Visibility.Visible;
+    readonly HashSet<Book> waitingFor=[];
+    Action whenReady;
     record State(string Page,string Query,int Filter,double Offset,Book Detail,double DetailOffset,
         Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin);
 
@@ -39,8 +39,8 @@ public sealed partial class Main
     void NextNavigation()
     {
         navigation++;
-        flight?.Cancel();
-        flight=null;
+        waitingFor.Clear();
+        whenReady=null;
     }
     void Frame(Action action)
     {
@@ -51,28 +51,15 @@ public sealed partial class Main
         }
         CompositionTarget.Rendering+=Render;
     }
-    void Connect(Image source,ScrollViewer viewport)
+    // Keep the current view intact for a cold cover. Decode completion resumes only the latest request.
+    bool StageCovers(IEnumerable<Book> books, Action action)
     {
-        if(!preferences.AnimationsEnabled || source?.Source==null || source.ActualWidth<=0)return;
-        double y=Top(source,viewport);
-        if(y<0 || y+source.ActualHeight>viewport.ViewportHeight)return;
-        var service=ConnectedAnimationService.GetForCurrentView();
-        service.DefaultDuration=TimeSpan.FromMilliseconds(190);
-        var animation=service.PrepareToAnimate("cover",source);
-        animation.Configuration=new DirectConnectedAnimationConfiguration();
-        flight=animation;
-    }
-    void Land(Image target)
-    {
-        if(flight==null)return;
-        var animation=ConnectedAnimationService.GetForCurrentView().GetAnimation("cover");
-        if(animation!=null && target?.Source!=null && target.ActualWidth>0 &&
-            (target==Poster || (Top(target,Scroll)>=0 && Top(target,Scroll)+target.ActualHeight<=Scroll.ViewportHeight))){
-            animation.Completed+=(_,_)=>{completed++;if(flight==animation)flight=null;};
-            if(animation.TryStart(target)){connections++;return;}
-        }
-        flight.Cancel();
-        flight=null;
+        foreach(var book in books)
+            if(!cache.ContainsKey(book))waitingFor.Add(book);
+        if(waitingFor.Count==0)return false;
+        whenReady=action;
+        PlanImages();
+        return true;
     }
 
     void Appear(UIElement element,float from,int milliseconds)
@@ -106,37 +93,42 @@ public sealed partial class Main
                 if(Math.Abs(correction)>.5)Scroll.ChangeView(null,Math.Max(0,Scroll.VerticalOffset+correction),null,true);
             }
             var tile=Tile(state.Hot?Hot:Books,clicked);
-            if(tile!=null && state.Keyboard)((Button)tile.Children[0]).Focus(FocusState.Keyboard);
-            Land(Picture(tile));
+            RevealList(tile,state.Keyboard);
             PlanImages();
         });
     }
 
-    async void CloseDetail()
+    // Restore the list under the opaque detail first. Neither surface changes opacity.
+    void PrepareList()
     {
         if(current==null)return;
-        int version=++closing;
         current=null;
         Detail.IsHitTestVisible=false;
-        Detail.IsEnabled=false;
         Tools.IsHitTestVisible=true;
         Language.IsEnabled=ViewButton.IsEnabled=RefreshButton.IsEnabled=true;
         foreach(Button shortcut in Shortcuts.Children)shortcut.IsEnabled=true;
         Scroll.IsEnabled=true;
         PlanImages();
-        if(preferences.AnimationsEnabled){
-            var visual=ElementCompositionPreview.GetElementVisual(Detail);
-            var fade=visual.Compositor.CreateScalarKeyFrameAnimation();
-            fade.InsertKeyFrame(1,0);
-            fade.Duration=TimeSpan.FromMilliseconds(115);
-            visual.StartAnimation("Opacity",fade);
-            await Task.Delay(125);
-            if(current!=null || version!=closing)return;
+    }
+
+    void RevealList(Grid tile=null,bool keyboard=false)
+    {
+        if(current!=null)return;
+        if(Detail.Visibility==Visibility.Visible){
+            if(Picture(tile) is Image image && image.Source==null && tile.DataContext is Book b){
+                if(!cache.TryGetValue(b,out var entry)){
+                    StageCovers([b],()=>RevealList(Tile(Books,b)??Tile(Hot,b),keyboard));
+                    return;
+                }
+                image.Source=entry.Image;
+            }
+            Detail.Visibility=Visibility.Collapsed;
+            Detail.DataContext=null;
+            Poster.Source=Art.ImageSource=null;
+            Related.ItemsSource=null;
+            foreach(Button page in Pages.Children)page.Content=null;
+            Pages.Tag=null;
         }
-        Detail.Visibility=Visibility.Collapsed;
-        Related.ItemsSource=null;
-        foreach(Button tile in Pages.Children)tile.Content=null;
-        Pages.Tag=null;
-        Poster.Source=Art.ImageSource=null;
+        if(tile!=null && keyboard)((Button)tile.Children[0]).Focus(FocusState.Keyboard);
     }
 }
