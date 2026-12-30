@@ -65,10 +65,10 @@ internal sealed class ReaderView : Grid, IDisposable
         middle.Margin = new(16, 0, 16, 0); panel.Children.Add(left); panel.Children.Add(middle); panel.Children.Add(right);
         panel.Padding = new(14, 10, 14, 10); panel.Background = Brush(0x191b21, 242);
     }
-    public ReaderView(AppWindow window, IPageSource source, string progressFile)
+    public ReaderView(AppWindow window, IPageSource source, string progressFile, Position defaults = null)
     {
         save.Tick += (_, _) => Save(); this.window = window; this.source = source; file = progressFile;
-        state = File.Exists(file) ? JsonSerializer.Deserialize<Position>(File.ReadAllText(file)) : new();
+        state = File.Exists(file) ? JsonSerializer.Deserialize<Position>(File.ReadAllText(file)) : defaults ?? new();
         target = state.Page;
         ratios = Enumerable.Repeat(1.4, source.Count + 1).ToArray(); tops = new double[source.Count + 2];
         RequestedTheme = ElementTheme.Dark; Background = Brush(0x101115); IsTabStop = true;
@@ -304,4 +304,3 @@ internal sealed class ReaderView : Grid, IDisposable
         disposed = true; revision++; Save(); cache.Clear(); visible.Clear(); sheet.Children.Clear(); source.Dispose();
     }
 }
-

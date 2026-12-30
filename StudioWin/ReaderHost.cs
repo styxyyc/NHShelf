@@ -52,7 +52,7 @@ public sealed partial class Main
             NextNavigation();
             var folder=Path.Combine(ProfileRoot,"progress");
             Directory.CreateDirectory(folder);
-            var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"));
+            var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader);
             readingView=view;
             view.ReturnRequested+=CloseReader;
             view.ProgressChanged+=p=>RecordVisit(owner,p);

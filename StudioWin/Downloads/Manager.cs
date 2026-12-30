@@ -20,7 +20,7 @@ public sealed partial class Main
         RetryDownloads.Click+=(_,_)=>Apply(Phase.Waiting,null,true);
         ClearDownloads.Click+=(_,_)=>Apply(Phase.Removing,manager.Jobs.Where(j=>j.State==Phase.Completed).ToArray());
         DownloadFolder.Click+=(_,_)=>OpenOutput(manager.Settings.Folder,true);
-        DownloadOptions.Click+=(_,_)=>EditDownloads();
+        DownloadOptions.Click+=(_,_)=>Move("设置",jumpToDownloads:true);
     }
     void DisconnectDownloads(){
         downloadClock.Stop();

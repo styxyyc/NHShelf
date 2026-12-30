@@ -13,7 +13,16 @@ namespace Shelf;
 public sealed partial class Main
 {
     // One UI-thread owner. A larger decode replaces the previous size for the same book.
-    const long PixelBudget=48*1024*1024;
+    long PixelBudget=>desktopPrefs.Memory*1024L*1024;
+    void TrimImages(){
+        while(resident>PixelBudget){
+            var victim=lru.Last.Value;
+            resident-=cache[victim].Bytes;
+            cache.Remove(victim);
+            lru.RemoveLast();
+            evicted++;
+        }
+    }
     record Entry(BitmapImage Image,int Width,long Bytes,LinkedListNode<Book> Node);
     readonly Dictionary<Book,Entry> cache=[];
     readonly LinkedList<Book> lru=new();
@@ -171,13 +180,7 @@ public sealed partial class Main
             long cost=(long)image.PixelWidth*image.PixelHeight*4;
             cache[b]=new(image,width,cost,lru.AddFirst(b));
             resident+=cost;
-            while(resident>PixelBudget){
-                var victim=lru.Last.Value;
-                resident-=cache[victim].Bytes;
-                cache.Remove(victim);
-                lru.RemoveLast();
-                evicted++;
-            }
+            TrimImages();
             if(demand[b]<=width)demand.Remove(b);
             peakBytes=Math.Max(peakBytes,resident);
             if(targets.TryGetValue(b,out var views))

@@ -148,9 +148,10 @@ public sealed partial class Main : Window
         if(target=="发现" && start==0)visible=next.OrderByDescending(b=>b.Likes).Take(columns).Concat(visible);
         return visible;
     }
-    void Move(string target,string term="")
+    void Move(string target,string term="",bool jumpToDownloads=false)
     {
         if(authenticating)return;
+        if(target=="设置" && !Demo && store==null){SyncNav();return;}
         if(target=="收藏"){
             if(account==null){SyncNav();_=Accounts();return;}
             _=Browse(new(NativeShelf.Core.Area.Favorites,term),target,term);
@@ -163,7 +164,10 @@ public sealed partial class Main : Window
         NextNavigation();
         var next=ResultsFor(target,term);
         bool primary=target is "发现" or "探索" or "收藏" or "历史" or "书库" or "下载";
-        void Apply()=>SwitchList(()=>CommitMove(target,term,next),primary?0:14,primary?12:0);
+        void Apply()=>SwitchList(()=>{
+            CommitMove(target,term,next);
+            if(jumpToDownloads)Frame(()=>{if(page=="设置")downloadHeading?.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0});});
+        },primary?0:14,primary?12:0);
         if(!StageCovers(ViewportBooks(target,next),Apply))Apply();
     }
     void CommitMove(string target,string term,List<Book> next)
@@ -190,16 +194,6 @@ public sealed partial class Main : Window
         if(e.InvokedItemContainer==AccountItem){
             SyncNav();
             await Accounts();
-        }else if(name=="设置"){
-            SyncNav();
-            var theme=new ComboBox{Header="外观",ItemsSource=new[]{"跟随系统","浅色","深色"},SelectedIndex=(int)Root.RequestedTheme};
-            theme.SelectionChanged+=(_,_)=>Root.RequestedTheme=(ElementTheme)theme.SelectedIndex;
-            var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title="设置",Content=theme,
-                PrimaryButtonText=account==null?"登录账户":"管理账户 · "+account.Username,CloseButtonText="完成",RequestedTheme=Root.RequestedTheme};
-            bool manage=false;
-            dialog.PrimaryButtonClick+=(_,_)=>manage=true;
-            await Present(dialog);
-            if(manage)await Accounts();
         }else SelectPage(name);
     }
     void SelectPage(string name)
@@ -212,7 +206,7 @@ public sealed partial class Main : Window
         else Move(name);
     }
     void SyncNav(){
-        Nav.SelectedItem=Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "搜索结果" or "关注作者"?"发现":page));
+        Nav.SelectedItem=page=="设置"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "搜索结果" or "关注作者"?"发现":page));
         foreach(var item in Nav.MenuItems.OfType<NavigationViewItem>()){
             if(ReferenceEquals(item,Nav.SelectedItem)){
                 item.Icon.Foreground=(SolidColorBrush)Application.Current.Resources["Ruby"];
@@ -264,6 +258,7 @@ public sealed partial class Main : Window
     }
     List<Book> ResultsFor(string page,string query,int? filter=null)
     {
+        if(page=="设置")return [];
         if(page=="书库")return LocalBooks(query);
         IEnumerable<Book> source=page switch{
             "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,
@@ -288,6 +283,7 @@ public sealed partial class Main : Window
         if(page=="书库")Search.ItemsSource=null;
         Search.PlaceholderText=page=="书库"?"搜索书库、作者或编号":page=="收藏"?"搜索我的收藏":"搜索作品、作者、标签或编号";
         ShowDownloads();
+        ShowPreferences();
         SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
         ShowAuthors();
         if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
@@ -310,7 +306,7 @@ public sealed partial class Main : Window
     }
     void Density(object sender,RoutedEventArgs e){
         var state=Snapshot();
-        size=int.Parse((string)((MenuFlyoutItem)sender).Tag);
+        SavePreference(desktopPrefs with{Cover=int.Parse((string)((MenuFlyoutItem)sender).Tag)});
         ArrangeCards();
         Frame(()=>Restore(state,null));
     }

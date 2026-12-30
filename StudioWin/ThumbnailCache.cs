@@ -7,14 +7,27 @@ namespace Shelf;
 // Only thumbnail host content is cached. Reader pages keep their own lifetime.
 internal sealed class ThumbnailCache
 {
-    const long Budget=256L*1024*1024;
+    int limit;
+    internal void Resize(int mib){
+        Volatile.Write(ref limit,mib);
+        Trim();
+    }
+    internal Task ClearAsync(CancellationToken token)=>Task.Run(async ()=>{
+        foreach(var file in Directory.EnumerateFiles(folder,"*.img")){
+            var gate=locks[(uint)file.GetHashCode()%locks.Length];
+            await gate.WaitAsync(token);
+            try{File.Delete(file);}
+            finally{gate.Release();}
+        }
+    },token);
     readonly string folder;
     readonly SemaphoreSlim[] locks=Enumerable.Range(0,67).Select(_=>new SemaphoreSlim(1,1)).ToArray();
     long added;
     int pruning;
     internal int Requests,DiskHits,Waiters;
-    internal ThumbnailCache(string root)
+    internal ThumbnailCache(string root,int mib=256)
     {
+        limit=mib;
         folder=Path.Combine(root,"pictures");
         Directory.CreateDirectory(folder);
         Trim();
@@ -62,7 +75,7 @@ internal sealed class ThumbnailCache
                 long size=0;
                 foreach(var file in new DirectoryInfo(folder).EnumerateFiles("*.img").OrderByDescending(f=>f.LastWriteTimeUtc)){
                     size+=file.Length;
-                    if(size>Budget)file.Delete();
+                    if(size>Volatile.Read(ref limit)*1024L*1024)file.Delete();
                 }
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
             finally{Volatile.Write(ref pruning,0);}

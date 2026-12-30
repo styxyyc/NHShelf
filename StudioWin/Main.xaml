@@ -68,7 +68,7 @@
 <NavigationViewItem Margin="3,2" Loaded="PressReady" Content="书库"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;"/></NavigationViewItem.Icon></NavigationViewItem>
 <NavigationViewItem Margin="3,2" Loaded="PressReady" Content="下载"><NavigationViewItem.Icon><FontIcon Glyph="&#xE896;"/></NavigationViewItem.Icon></NavigationViewItem>
 </NavigationView.MenuItems><NavigationView.FooterMenuItems>
-<NavigationViewItem Margin="3,2" Loaded="PressReady" Content="设置"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon></NavigationViewItem>
+<NavigationViewItem x:Name="SettingsItem" Margin="3,2" Loaded="PressReady" Content="设置"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;"/></NavigationViewItem.Icon></NavigationViewItem>
 <NavigationViewItem Margin="3,2" x:Name="AccountItem" Loaded="PressReady" Content="账户"><NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;"/></NavigationViewItem.Icon></NavigationViewItem>
 </NavigationView.FooterMenuItems>
 <Grid Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" x:Name="Surface" RowDefinitions="Auto,*">
@@ -101,6 +101,15 @@
 <ListView Grid.Row="3" x:Name="JobList" SelectionMode="Extended"/>
 <TextBlock Grid.Row="3" x:Name="NoDownloads" HorizontalAlignment="Center" Margin="0,72,0,0" Text="暂无下载任务" IsHitTestVisible="False"/>
 </Grid><ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
+<Grid>
+<Grid x:Name="ContentHost" Margin="28,0,28,64" Visibility="Collapsed">
+<Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="890"/></Grid.ColumnDefinitions>
+<StackPanel x:Name="PreferencesPane" Spacing="4">
+<StackPanel.Resources><Style TargetType="Grid" x:Key="PreferenceRow">
+<Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
+<Setter Property="CornerRadius" Value="7"/><Setter Property="Padding" Value="16,10"/><Setter Property="MinHeight" Value="56"/>
+</Style></StackPanel.Resources>
+</StackPanel></Grid>
 <StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
 <StackPanel x:Name="Home">
 <Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button Loaded="PressReady" HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
@@ -128,7 +137,7 @@
 <TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="0,90"/>
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <Button x:Name="More" HorizontalAlignment="Center" Margin="0,12" Visibility="Collapsed" Click="LoadMore" Loaded="PressReady">加载更多</Button>
-</StackPanel></ScrollViewer>
+</StackPanel></Grid></ScrollViewer>
 <Border Grid.Row="1" x:Name="Batch" SizeChanged="PositionNotice" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
 <local:TagPanel><TextBlock Margin="6,0,10,0" VerticalAlignment="Center" x:Name="Count"/>
 <Button Loaded="PressReady" Click="SelectLoaded">全选已加载作品</Button>

@@ -1,0 +1,115 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Shelf.Reading;
+namespace Shelf;
+
+public sealed partial class Main
+{
+    record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null);
+    Preferences desktopPrefs=new();
+    TextBlock downloadHeading;
+
+    void SavePreference(Preferences value){
+        store?.Put(Owner,"preferences","desktop",value);
+        var old=desktopPrefs;
+        desktopPrefs=value;
+        Root.RequestedTheme=value.Theme;
+        size=value.Cover;
+        if(old.Memory!=value.Memory)TrimImages();
+        if(old.Disk!=value.Disk)online.Thumbnails?.Resize(value.Disk);
+    }
+    TextBlock Section(string text,string hint=null){
+        var label=new TextBlock{Text=text,FontSize=17,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new(0,16,0,6)};
+        PreferencesPane.Children.Add(label);
+        if(hint!=null)PreferencesPane.Children.Add(new TextBlock{Text=hint,Opacity=.75,TextWrapping=TextWrapping.Wrap,Margin=new(0,0,0,6)});
+        return label;
+    }
+    TextBlock PreferenceRow(string title,FrameworkElement editor,string hint=null){
+        var row=new Grid{Style=(Style)PreferencesPane.Resources["PreferenceRow"],ColumnSpacing=14};
+        row.ColumnDefinitions.Add(new());
+        row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        var labels=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Spacing=2};
+        labels.Children.Add(new TextBlock{Text=title,TextWrapping=TextWrapping.Wrap});
+        var note=new TextBlock{Text=hint??"",Opacity=.72,FontSize=12,TextWrapping=TextWrapping.Wrap};
+        if(hint!=null)labels.Children.Add(note);
+        row.Children.Add(labels);
+        editor.VerticalAlignment=VerticalAlignment.Center;
+        AutomationProperties.SetName(editor,editor is Button button?button.Content.ToString():title);
+        Grid.SetColumn(editor,1);
+        row.Children.Add(editor);
+        PreferencesPane.Children.Add(row);
+        return note;
+    }
+    Button SettingButton(string label){
+        var button=new Button{Content=label};
+        button.Loaded+=PressReady;
+        return button;
+    }
+    void ApplySetting(Action change){
+        try{change();}
+        catch(Exception e){Tip("设置保存失败 · "+e.Message);ShowPreferences();}
+    }
+    void Choice(string title,string[] items,int index,Action<int> change){
+        var box=new ComboBox{ItemsSource=items,SelectedIndex=index,MinWidth=138};
+        box.SelectionChanged+=(_,_)=>{
+            if(box.SelectedIndex>=0 && box.IsLoaded)ApplySetting(()=>change(box.SelectedIndex));
+        };
+        PreferenceRow(title,box);
+    }
+    ToggleSwitch SwitchSetting(string title,bool on,Action<bool> change,string hint=null){
+        var toggle=new ToggleSwitch{IsOn=on,OnContent="开",OffContent="关",MinWidth=92};
+        toggle.Toggled+=(_,_)=>ApplySetting(()=>change(toggle.IsOn));
+        PreferenceRow(title,toggle,hint);
+        return toggle;
+    }
+    void ShowPreferences(){
+        bool show=page=="设置";
+        ContentHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
+        ShelfContent.Visibility=show?Visibility.Collapsed:Visibility.Visible;
+        ViewButton.Visibility=RefreshButton.Visibility=show?Visibility.Collapsed:Visibility.Visible;
+        PreferencesPane.Children.Clear();
+        downloadHeading=null;
+        if(!show)return;
+        Heading.Text="设置";
+        ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
+        var manage=SettingButton(account==null?"登录账户":"管理账户");
+        manage.Click+=async (_,_)=>await Accounts();
+        PreferenceRow(account?.Username??"访客",manage,Demo?"离线样本模式":"更改自动保存到当前身份");
+        manage.IsEnabled=!Demo;
+        Section("外观");
+        Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
+        int[] sizes=[126,146,158,204];
+        Choice("封面尺寸",["紧凑","默认","标准","大封面"],Array.IndexOf(sizes,size),i=>SavePreference(desktopPrefs with{Cover=sizes[i]}));
+        Section("阅读默认值","首次打开作品时使用。已有阅读记录的作品沿用各自的设置。");
+        Position Defaults()=>desktopPrefs.Reader??new();
+        void Read(Position value)=>SavePreference(desktopPrefs with{Reader=value});
+        Choice("阅读模式",["单页","双页","连续"],Defaults().Mode,i=>Read(Defaults() with{Mode=i}));
+        Choice("页面适应",["适合窗口","适合宽度"],Defaults().Wide?1:0,i=>Read(Defaults() with{Wide=i==1}));
+        SwitchSetting("从右向左翻页",Defaults().RTL,v=>Read(Defaults() with{RTL=v}));
+        Choice("相邻预读",["不预读","1 页","2 页","3 页"],Defaults().Ahead,i=>Read(Defaults() with{Ahead=i}));
+        if(manager!=null)DownloadSettings();
+        Section("封面缓存");
+        int[] mem=[32,48,96,192],disk=[64,128,256,512,1024];
+        Choice("内存缓存上限",mem.Select(n=>n+" MiB").ToArray(),Array.IndexOf(mem,desktopPrefs.Memory),
+            i=>SavePreference(desktopPrefs with{Memory=mem[i]}));
+        if(online.Thumbnails is ThumbnailCache cache){
+            Choice("磁盘缓存上限",disk.Select(n=>n+" MiB").ToArray(),Array.IndexOf(disk,desktopPrefs.Disk),
+                i=>SavePreference(desktopPrefs with{Disk=disk[i]}));
+            var clear=SettingButton("立即清理");
+            var token=session.Token;
+            clear.Click+=async (_,_)=>{
+                clear.IsEnabled=false;
+                try{
+                    await cache.ClearAsync(token);
+                    if(!token.IsCancellationRequested)Tip("已清理磁盘缩略图");
+                }catch(Exception e){if(!token.IsCancellationRequested)Tip(e.Message);}
+                finally{clear.IsEnabled=true;}
+            };
+            PreferenceRow("清理缩略图",clear,"仅清理当前身份的磁盘缩略图，保留下载文件和阅读记录");
+        }
+        Section("数据与设备");
+        foreach(var label in new[]{"备份与恢复","设备管理"})
+            PreferenceRow(label,new TextBlock{Text="暂未开放",Opacity=.65});
+    }
+}

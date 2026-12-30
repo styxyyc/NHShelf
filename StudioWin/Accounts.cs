@@ -44,7 +44,10 @@ public sealed partial class Main
         authors.Clear();
         votes.Clear();
         cache.Clear();lru.Clear();resident=0;failedImages.Clear();
-        online=new(http,all){Thumbnails=new ThumbnailCache(ProfileRoot)};
+        desktopPrefs=store.Read<Preferences>(Owner,"preferences").FirstOrDefault()??new();
+        Root.RequestedTheme=desktopPrefs.Theme;
+        size=desktopPrefs.Cover;
+        online=new(http,all){Thumbnails=new ThumbnailCache(ProfileRoot,desktopPrefs.Disk)};
         online.ApiClient.UseKey(key);
         downloadAccess=new(online.ApiClient,Owner,session.Token);
         foreach(var label in store.Read<Api.Tag>(Owner,"artist"))authors[label.Id]=label;

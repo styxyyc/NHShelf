@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
 using Api=NativeShelf.Core;
 namespace Shelf;
 
@@ -85,6 +87,58 @@ public sealed partial class Main
             await Task.Delay(450);
             Check(readingView.Current==2 && readingView.Stats.EndsWith("error="),"reader restored 2 "+readingView.Stats);
             CloseReader();
+            if(Environment.GetCommandLineArgs().Contains("--preferences")){
+                Move("书库");
+                await Until(()=>page=="书库");
+                Move("设置");
+                await Until(()=>page=="设置" && PreferencesPane.IsLoaded);
+                await Shot("settings",450);
+                T Editor<T>(string label) where T:FrameworkElement=>PreferencesPane.Children.OfType<Grid>()
+                    .SelectMany(g=>g.Children.OfType<T>()).Single(c=>AutomationProperties.GetName(c)==label);
+                Editor<ComboBox>("应用主题").SelectedIndex=2;
+                Editor<ComboBox>("封面尺寸").SelectedIndex=3;
+                Editor<ComboBox>("阅读模式").SelectedIndex=1;
+                Editor<ToggleSwitch>("从右向左翻页").IsOn=true;
+                Editor<ComboBox>("相邻预读").SelectedIndex=1;
+                Editor<ToggleSwitch>("加入队列后自动下载").IsOn=false;
+                Editor<ComboBox>("同时下载作品数").SelectedIndex=2;
+                Editor<ComboBox>("内存缓存上限").SelectedIndex=2;
+                Editor<ComboBox>("磁盘缓存上限").SelectedIndex=1;
+                Check(Root.RequestedTheme==ElementTheme.Dark && size==204 && PixelBudget==96L*1024*1024,"appearance and memory applied");
+                Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+                await Shot("settings-storage",400);
+                var folder=Path.Combine(ProfileRoot,"pictures");
+                var thumb=Path.Combine(folder,"test.img");
+                File.WriteAllBytes(thumb,[1,2]);
+                await online.Thumbnails.ClearAsync(session.Token);
+                Check(!File.Exists(thumb)&&File.Exists(file),"thumbnail purge preserves archive");
+                Back();
+                await Until(()=>page=="书库");
+                Check(results.Count==3 && ShelfContent.Visibility==Visibility.Visible,"settings back to library");
+                UseProfile(new(13,"B"),"synthetic-B");
+                Check(desktopPrefs==new Preferences() && manager.Settings.Auto,"other profile defaults");
+                store.Dispose();
+                store=new(DataRoot);
+                Login();
+                Check(desktopPrefs.Disk==128 && size==204 && Root.RequestedTheme==ElementTheme.Dark &&
+                    !manager.Settings.Auto && manager.Settings.Tasks==3,"reopen settings database and queue");
+                async Task<Reading.Position> ReadState(string path){
+                    await OpenArchive(path);
+                    await Task.Delay(420);
+                    CloseReader();
+                    var key=library.Search().Single(i=>i.Path==path).LocalKey;
+                    return JsonSerializer.Deserialize<Reading.Position>(File.ReadAllText(ProgressPath(key)));
+                }
+                var old=await ReadState(file);
+                var fresh=await ReadState(items[1].Path);
+                Check(old.Page==2 && old.Mode==0 && fresh.Mode==1 && fresh.RTL && fresh.Ahead==1,"new book defaults and previous book override");
+                Move("下载");
+                await Until(()=>page=="下载");
+                Move("设置",jumpToDownloads:true);
+                await Until(()=>page=="设置" && Scroll.VerticalOffset>0);
+                await Shot("settings-download",450);
+                Check(Scroll.VerticalOffset>0 && PreferencesPane.ActualWidth>400 && Math.Abs(Top(downloadHeading,Scroll))<36,"download settings shortcut and panel width");
+            }
             RemoveLocal(LocalBooks("").First(b=>b.LocalPath==file));
             UseProfile(new(13,"B"),"synthetic-B");
             Check(library.Search().Count==0,"other owner library empty");

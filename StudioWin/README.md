@@ -10,6 +10,10 @@
 - 探索使用 nh_discovery rank。收藏、阅读达到四分之一的最近 40 本在线作品、最近 80 项推荐反馈参与排序。详情更多菜单与探索右键可给出或撤销反馈，重新进入探索生效。匿名和各账号独立保存。
 - %LOCALAPPDATA%/NHShelf.WinUI/winui-v1.sqlite 存储身份、Windows 当前用户 DPAPI 加密的密钥和按身份分区的书架元数据。其他元数据与图片不加密。guest 与 account-<ID> 子目录各自保存阅读状态和缩略图。在线进度采用站点 ID、媒体标识和页数，本地归档沿用阅读器的文件键。位图预算 48 MiB，缩略图磁盘按最近使用时间定期清理至 256 MiB。
 
+## 设置
+
+侧栏“设置”按当前身份保存外观、封面尺寸、缓存上限及首次阅读默认值。已有阅读记录的作品优先使用原设置。下载页“更多操作”可直达下载设置。清理缩略图不会删除下载内容。
+
 ## 操作与存储
 
 - 工具栏“选择”可进入零选中状态。全选范围是已加载且符合筛选的列表和热门行，按作品编号去重。Ctrl 点选、Shift 范围选择、Esc 退出、右键下载保留。
@@ -28,7 +32,7 @@ Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。运行 Native/Build.ps1 
 
 ## 模块交接
 
-- 阅读器独立分支继续维护 StudioWin/Reader 下的 Archive.cs、Formats.cs、ReaderView.cs。此三份文件按 4c16f0f 原样接入。Reader/READER-HANDOFF.md 记录当时的独立版，示例 Host.cs、sample.py 不参与集成。后续阅读器只交付核心增量，入口变更请在交接中说明。
+- 阅读器独立分支继续维护 StudioWin/Reader 下的 Archive.cs、Formats.cs、ReaderView.cs。ReaderView 构造函数新增可选首次阅读默认值。Reader/READER-HANDOFF.md 记录当时的独立版，示例 Host.cs、sample.py 不参与集成。后续阅读器只交付核心增量，入口变更请在交接中说明。
 - prototype/winui3 维护 ReaderHost.cs、Main.xaml、Main.xaml.cs、Navigation.cs、Preview.cs、Probe.cs、工程文件和在线数据源。ReaderHost 负责 AppWindow、IPageSource、1 起始的页码、ProgressChanged、ReturnRequested、Dispose 和主窗口快捷键。勿从独立分支整文件覆盖公共入口。
 - 后续体验项包括实际网络下首帧封面和详情进入、退出时序，暂不继续调动画参数。
 
