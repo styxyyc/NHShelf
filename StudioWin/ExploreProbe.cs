@@ -1,0 +1,123 @@
+using System.Collections.ObjectModel;
+using System.Net;
+using Microsoft.UI.Xaml;
+using Api=NativeShelf.Core;
+
+namespace Shelf;
+
+public sealed partial class Main
+{
+    static bool ExploreProbe=>Environment.GetCommandLineArgs().Contains("--explore-check");
+    sealed class ExploreService:HttpMessageHandler
+    {
+        internal static readonly TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal static readonly TaskCompletionSource Canceled=new(TaskCreationOptions.RunContinuationsAsynchronously);
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)
+        {
+            var path=req.RequestUri.AbsolutePath;
+            if(req.Headers.Authorization!=null)throw new InvalidOperationException("Unexpected authorization");
+            static Api.Card[] Cards(int first,int count)=>Enumerable.Range(first,count)
+                .Select(i=>new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5,TagIds:[17249])).ToArray();
+            static HttpResponseMessage Reply<T>(T value)=>new(HttpStatusCode.OK){Content=new ByteArrayContent(Api.Codec.Write(value))};
+            if(path.EndsWith(".png"))
+                return new(HttpStatusCode.OK){Content=new ByteArrayContent(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"),ct))};
+            if(path.EndsWith("/popular"))return Reply(Cards(501,3));
+            if(path.EndsWith("/related"))return Reply(new Api.Listing(Cards(601,5)));
+            if(path.EndsWith("/galleries")){
+                bool second=req.RequestUri.Query.Contains("page=2&");
+                if(second && Started.TrySetResult()){
+                    try{await Task.Delay(10000,ct);}
+                    catch(OperationCanceledException){Canceled.TrySetResult();throw;}
+                }
+                return Reply(new Api.Listing(Cards(second?201:101,24),2,48));
+            }
+            if(path.EndsWith("/tags"))return Reply(new[]{new Api.Tag(17249,"language","translated")});
+            if(int.TryParse(path.Split('/').Last(),out int id)){
+                var pages=Enumerable.Range(1,5).Select(p=>new Api.PageImage(p,$"galleries/{id}/{p}.png",128,128,"")).ToArray();
+                return Reply(new Api.Book(id,new("Synthetic "+id,"","Sample"),new(pages[0].Path),new(pages[0].Path),[],5,0,pages));
+            }
+            return new(HttpStatusCode.NotFound);
+        }
+    }
+
+    async Task CheckExplore()
+    {
+        Directory.CreateDirectory(output);
+        var trace=Path.Combine(output,"explore-integration.txt");
+        File.WriteAllText(trace,"");
+        void Check(bool ok,string label){
+            if(!ok)throw new InvalidOperationException(label);
+            File.AppendAllText(trace,"PASS "+label+"\n");
+        }
+        async Task Wait(Func<bool> ready){
+            for(int i=0;i<250 && !ready();i++){
+                if(Failure.IsOpen)throw new Exception(Failure.Message);
+                await Task.Delay(30);
+            }
+            if(!ready())throw new TimeoutException($"{page} {feed?.Deck?.Mode} {results.Count} {Scroll.VerticalOffset}/{Scroll.ScrollableHeight} {VisibleRange()}");
+            await Task.Delay(220);
+        }
+        async Task Deck(ExploreMode mode){
+            await Wait(()=>page=="探索" && feed?.Deck?.Mode==mode && Offered!=null && current==null);
+            var owner=feed;
+            var first=Offered;
+            await Append();
+            await MoveOffer(1);
+            await MoveOffer(1);
+            await MoveOffer(-1);
+            Check(Books.ItemsSource==null && Books.Visibility==Visibility.Collapsed && More.Visibility==Visibility.Collapsed &&
+                ExplorePanel.Visibility==Visibility.Visible && owner==feed && Offered!=first && Offered==results[1] &&
+                feed.Deck.Position==1 && appending==null,mode+" single card, no incremental grid");
+        }
+        try{
+            Check(RustCore.Available && AppWindow.Position.X<0 && !AppWindow.IsShownInSwitchers,"offscreen, native core");
+            store=new(checkRoot);
+            UseProfile(null,null);
+            await Browse(new(),"发现",replace:true);
+            await Wait(()=>results.Count==24 && Scroll.ScrollableHeight>0 && Core.Calls>0);
+            _=Append();
+            await ExploreService.Started.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            Check(appending!=null,"discovery append in flight");
+            SelectPage("探索");
+            await ExploreService.Canceled.Task.WaitAsync(TimeSpan.FromSeconds(4));
+            await Wait(()=>page=="探索" && Offered!=null);
+            Check(appending==null && Books.ItemsSource==null && !Failure.IsOpen && More.IsEnabled,"canceled append cannot publish into exploration");
+            Back();
+            await Wait(()=>page=="发现" && Still.Source==null);
+            var rows=(ObservableCollection<Book>)Books.ItemsSource;
+            Scroll.ChangeView(null,Scroll.ScrollableHeight,null,true);
+            await Wait(()=>rows.Count==48 && appending==null);
+            Check(ReferenceEquals(rows,Books.ItemsSource) && rows.SequenceEqual(results) && Book.Opened>0,"discovery preload, incremental append and covers");
+            rows[0].Favorite=true;
+            var offset=Scroll.VerticalOffset;
+            SelectPage("探索");
+            await Deck(ExploreMode.Daily);
+            FavoriteExplore(null,null);
+            await Deck(ExploreMode.Favorites);
+            var favorite=Offered;
+            SimilarExplore(null,null);
+            await Deck(ExploreMode.Similar);
+            Check(feed.Seed==favorite && !results.Contains(favorite),"similar seed excluded");
+            int count=results.Count;
+            for(int i=1;i<count;i++)await MoveOffer(1);
+            Check(results.Count>count && feed.Deck.Position==count && Books.ItemsSource==null,"continuous next batch");
+            var card=Offered;
+            OfferDetail(null,null);
+            await Wait(()=>current==card && Detail.Visibility==Visibility.Visible);
+            Back();
+            await Wait(()=>current==null && Detail.Visibility==Visibility.Collapsed);
+            Check(Offered==card && feed.Deck.Position==count && Books.ItemsSource==null,"detail returns to exact card");
+            Back();
+            await Wait(()=>Offered==favorite && feed.Deck.Mode==ExploreMode.Favorites);
+            Check(feed.Deck.Position==1,"similar returns to source queue");
+            Back();
+            await Wait(()=>page=="发现" && Books.ItemsSource is ObservableCollection<Book>);
+            Check(ExplorePanel.Visibility==Visibility.Collapsed && Offered==null && Books.Visibility==Visibility.Visible &&
+                results.SequenceEqual(rows) && Math.Abs(Scroll.VerticalOffset-offset)<2,"discovery restored, no exploration layer");
+            Check(Still.Source==null && PreviousList.Visibility==Visibility.Collapsed && Detail.Visibility==Visibility.Collapsed &&
+                Home.Visibility==Visibility.Visible && Hot.ItemsSource!=null,"no outgoing overlay, discovery header restored");
+            File.AppendAllText(trace,"OK\n");
+        }catch(Exception ex){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+ex);}
+        finally{NextNavigation();session.Cancel();store?.Dispose();Application.Current.Exit();}
+    }
+}
