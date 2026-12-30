@@ -19,3 +19,9 @@
 保留 Main.xaml.cs 的 Read 和 Preview.cs 的缩略图点击入口。整合时在 Reader(int page, bool reading) 处转交独立视图，传入当前作品 ID、从 1 开始的页码、阅读或预览模式及页面数据源。Read 使用 LastPage，缩略图使用所选页码。
 
 独立视图需回传开始阅读、阅读进度和关闭事件。仅正式阅读更新对应作品的历史与 LastPage，预览不写进度。关闭时恢复原详情的滚动位置和入口焦点，保留列表返回栈。正式页数由数据源提供，勿沿用演示的 SampleCount。
+
+## 品牌与切页验证
+
+程序图标取自 App/Native.ico。标题栏 Native.png 和 NativeDark.png 是两份原 ICO 内的 96 像素 PNG 帧，未重新绘制。窗口随主题加载对应 ICO。未来接入托盘时复用这两份随程序分发的 ICO，快捷方式指向 NHShelf.exe 的图标索引 0，安装器使用 App/Native.ico。
+
+使用 --record --navigation 在离屏窗口执行导航、标签及筛选检查，请预留 3 GB。test/navigation.csv 记录 Rendering 回调时列表容器与图片源的状态，实际像素另见 test/frames。开头先将列表瞬移 2200 DIP，再切换导航。历史初始为空。标签悬停通过原生 PointerOver 状态模拟，焦点通过 Focus(Keyboard) 设置，标签点击使用自动化 Invoke。导航测试设置侧栏选中项并调用与 ItemInvoked 相同的 SelectPage 入口。

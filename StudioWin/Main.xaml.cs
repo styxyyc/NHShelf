@@ -47,6 +47,7 @@ public sealed partial class Main : Window
         Language.ItemsSource=Book.Names;
         Language.SelectedIndex=0;
         foreach(var list in new[]{Hot,Books,Related}){
+            list.ItemTransitionProvider=null;
             list.ElementClearing+=ClearTile;
             list.ElementPrepared+=(_,e)=>{
                 if(e.Element is Grid tile && Picture(tile) is Image image && list.ItemsSource is List<Book> items)
@@ -102,6 +103,14 @@ public sealed partial class Main : Window
         if(!trail.TryPeek(out var state))return;
         NextNavigation();
         if(state.Detail!=null && StageCovers([state.Detail],Back))return;
+        if(current==null && state.Detail==null){
+            var next=ResultsFor(state.Page,state.Query,state.Filter);
+            void Apply()=>SwitchList(()=>CommitBack(state,next),0,-12);
+            if(!StageCovers(ViewportBooks(state.Page,next,state.Anchor),Apply))Apply();
+        }else CommitBack(state);
+    }
+    void CommitBack(State state,List<Book> prepared=null)
+    {
         trail.Pop();
         Clear();
         var same=page==state.Page && query==state.Query && Language.SelectedIndex==state.Filter;
@@ -112,7 +121,7 @@ public sealed partial class Main : Window
         Language.SelectedIndex=state.Filter;
         changing=false;
         if(state.Detail==null)PrepareList();
-        if(!same || (state.Detail==null && page is "收藏" or "下载" or "历史" or "关注作者"))ShowList(state.Offset);
+        if(!same || (state.Detail==null && page is "收藏" or "下载" or "历史" or "关注作者"))ShowList(state.Offset,prepared);
         if(state.Detail!=null)Open(state.Detail,false,restore:state);
         else if(same && state.Columns==columns && state.Height==Book.CardHeight &&
                 Math.Abs(state.Offset-Scroll.VerticalOffset)<.5 && page is not ("收藏" or "下载" or "历史" or "关注作者"))
@@ -120,15 +129,21 @@ public sealed partial class Main : Window
         else Frame(()=>Restore(state,old));
         Bar.IsBackButtonEnabled=trail.Count>0;
     }
+    IEnumerable<Book> ViewportBooks(string target,List<Book> next,Book anchor=null)
+    {
+        var rows=1+(int)Math.Ceiling(Scroll.ViewportHeight/(Book.CardHeight+48));
+        var start=Math.Max(0,next.IndexOf(anchor)/columns-1)*columns;
+        var visible=next.Skip(start).Take((rows+1)*columns);
+        if(target=="发现" && start==0)visible=next.OrderByDescending(b=>b.Likes).Take(columns).Concat(visible);
+        return visible;
+    }
     void Move(string target,string term="")
     {
         NextNavigation();
         var next=ResultsFor(target,term);
-        var rows=1+(int)Math.Ceiling(Scroll.ViewportHeight/(Book.CardHeight+48));
-        var visible=next.Take(rows*columns);
-        if(target=="发现")visible=next.OrderByDescending(b=>b.Likes).Take(columns).Concat(visible);
-        if(StageCovers(visible,()=>CommitMove(target,term,next)))return;
-        CommitMove(target,term,next);
+        bool primary=target is "发现" or "探索" or "收藏" or "历史" or "书库" or "下载";
+        void Apply()=>SwitchList(()=>CommitMove(target,term,next),primary?0:14,primary?12:0);
+        if(!StageCovers(ViewportBooks(target,next),Apply))Apply();
     }
     void CommitMove(string target,string term,List<Book> next)
     {
@@ -137,7 +152,7 @@ public sealed partial class Main : Window
         page=target;
         Search.Text=query=term;
         ShowList(prepared:next);
-        if(returning)Frame(()=>Frame(()=>RevealList()));
+        if(returning)Frame(()=>Frame(()=>RevealList(direction:1)));
     }
     bool dialogOpen;
     async Task Present(ContentDialog dialog)
@@ -156,7 +171,15 @@ public sealed partial class Main : Window
             theme.SelectionChanged+=(_,_)=>Root.RequestedTheme=(ElementTheme)theme.SelectedIndex;
             var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title=name=="设置"?"外观模式":"离线体验",Content=name=="设置"?theme:"使用 480 本公共样本，未连接个人账户。",CloseButtonText="完成",RequestedTheme=Root.RequestedTheme};
             await Present(dialog);
-        }else if(page==name && current==null)Scroll.ChangeView(null,0,null);
+        }else SelectPage(name);
+    }
+    void SelectPage(string name)
+    {
+        if(page==name && current==null){
+            NextNavigation();
+            SyncNav();
+            Scroll.ChangeView(null,0,null);
+        }
         else Move(name);
     }
     void SyncNav(){
@@ -180,7 +203,15 @@ public sealed partial class Main : Window
         if(int.TryParse(q,out int id)&&all.Find(b=>b.Id==id) is Book b)Open(b);
         else Move(q==""?"发现":"搜索结果",q);
     }
-    void Filter(object sender,SelectionChangedEventArgs e){if(!changing){NextNavigation();ShowList();}}
+    void Filter(object sender,SelectionChangedEventArgs e)
+    {
+        if(!changing){
+            NextNavigation();
+            var next=ResultsFor(page,query);
+            void Apply()=>SwitchList(()=>ShowList(prepared:next),0,8);
+            if(!StageCovers(ViewportBooks(page,next),Apply))Apply();
+        }
+    }
     void Popular(object sender,RoutedEventArgs e)=>Move("今日热门");
     void Reload(object sender,RoutedEventArgs e)=>Refresh();
     void Refresh()
@@ -189,7 +220,7 @@ public sealed partial class Main : Window
         else Open(current,false);
         Tip("已刷新");
     }
-    List<Book> ResultsFor(string page,string query)
+    List<Book> ResultsFor(string page,string query,int? filter=null)
     {
         IEnumerable<Book> source=page switch{
             "收藏"=>all.Where(b=>b.Favorite),"历史"=>history,"下载"=>queue,"书库"=>Array.Empty<Book>(),
@@ -197,7 +228,8 @@ public sealed partial class Main : Window
             "今日热门"=>all.OrderByDescending(b=>b.Likes),
             "探索"=>all.OrderBy(b=>b.Id*137%481),
             "搜索结果"=>all.Where(b=>Matches(b,query)),_=>all};
-        return source.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]).ToList();
+        var index=filter??Language.SelectedIndex;
+        return source.Where(b=>index==0||b.Language==Book.Codes[index]).ToList();
     }
     void ShowList(double offset=0,List<Book> prepared=null)
     {
@@ -205,6 +237,7 @@ public sealed partial class Main : Window
         SyncNav();
         Bar.IsBackButtonEnabled=trail.Count>0;
         var next=prepared??ResultsFor(page,query);
+        if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
@@ -213,7 +246,11 @@ public sealed partial class Main : Window
         Empty.Text=page switch{"书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
         ArrangeCards();
-        Frame(()=>{Scroll.ChangeView(null,offset,null,true);Prefetch(false);PlanImages();});
+        Frame(()=>{
+            if(Math.Abs(Scroll.VerticalOffset-offset)>.5)Scroll.ChangeView(null,offset,null,true);
+            Prefetch(false);
+            PlanImages();
+        });
     }
     void Density(object sender,RoutedEventArgs e){
         var state=Snapshot();
@@ -267,10 +304,9 @@ public sealed partial class Main : Window
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
     {
         // A distant jump can leave a focused recycled row as the repeater anchor.
-        if(Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && Books.TryGetElement(0)==null){
+        if(Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && results.Count>0 && Books.TryGetElement(0)==null){
             Scroll.Focus(FocusState.Programmatic);
-            results=new List<Book>(results);
-            Books.ItemsSource=results;
+            Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         }
         Prefetch(Scroll.VerticalOffset<prior);
         prior=Scroll.VerticalOffset;
@@ -425,6 +461,7 @@ public sealed partial class Main : Window
             Related.ItemsSource=related;
         Detail.IsHitTestVisible=true;
         Detail.Visibility=Visibility.Visible;
+        if(push || restore!=null)Slide(DetailContent,restore!=null?-14:16,0,165);
         Detail.ChangeView(null,restore?.DetailOffset??0,null,true);
         if(keyboard)PrimaryRead.Focus(FocusState.Keyboard);
         Frame(()=>{

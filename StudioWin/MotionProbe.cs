@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,14 +23,23 @@ public sealed partial class Main
         int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
         var watch=Stopwatch.StartNew();
         using var stop=new System.Threading.CancellationTokenSource();
+        bool nav=Environment.GetCommandLineArgs().Contains("--navigation");
         var capture=Task.Run(async ()=>{
             while(!stop.IsCancellationRequested){
                 var time=watch.ElapsedMilliseconds;
                 var pixels=Capture(hwnd,w,h);
                 await File.WriteAllBytesAsync(Path.Combine(dir,$"{time:D6}-{w}-{h}.bgra"),pixels);
-                await Task.Delay((int)Math.Max(1,42-(watch.ElapsedMilliseconds-time)));
+                await Task.Delay((int)Math.Max(1,(nav?14:42)-(watch.ElapsedMilliseconds-time)));
             }
         });
+        if(nav){
+            await NavigationRun(watch);
+            stop.Cancel();
+            await capture;
+            Root.RequestedTheme=ElementTheme.Dark;
+            await Shot("brand-dark",350);
+            return;
+        }
         await Task.Delay(400);
         Move("探索");
         await Task.Delay(370);
@@ -87,6 +98,66 @@ public sealed partial class Main
         var found=Tile(Books,book);
         File.AppendAllText(Path.Combine(output,"continuity.txt"),$"\nResize id={book.Id} y={y:F1}->{(found==null?double.NaN:Top(found,Scroll)):F1} detail={Detail.Visibility} historyDepth={trail.Count}");
         await Shot("return-resized",0);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32",EntryPoint="SendMessageW")]
+    static extern nint WindowMessage(nint hwnd,uint message,nint parameter,nint data);
+    async Task NavigationRun(Stopwatch watch)
+    {
+        var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
+        var report=new System.Text.StringBuilder();
+        report.AppendLine($"WM_GETICON small={WindowMessage(hwnd,0x7f,0,0)!=0} large={WindowMessage(hwnd,0x7f,1,0)!=0}");
+        void Choose(string target){
+            var item=Nav.MenuItems.OfType<NavigationViewItem>().Single(n=>n.Content.ToString()==target);
+            Nav.SelectedItem=item;
+            SelectPage(target);
+        }
+        var log=new System.Text.StringBuilder("ms,page,id,offset,count,visible,ready,empty,detail\n");
+        void SampleFrame(object sender,object args){
+            int shown=0,ready=0;
+            foreach(var (el,i) in realized){
+                double y=Top(el,Scroll);
+                if(y>=Scroll.ViewportHeight || y+el.ActualSize.Y<=0)continue;
+                shown++;
+                if(i<results.Count && el is Grid g && g.DataContext==results[i] && Picture(g)?.Source!=null)ready++;
+            }
+            log.AppendLine($"{watch.ElapsedMilliseconds},{page},{current?.Id},{Scroll.VerticalOffset:F0},{results.Count},{shown},{ready},{Empty.Visibility},{Detail.Visibility}");
+        }
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=SampleFrame;
+        await Task.Delay(220);
+        Scroll.ChangeView(null,2200,null,true);
+        await Task.Delay(350);
+        foreach(var target in new[]{"探索","收藏","历史","发现","探索","发现"}){
+            Choose(target);
+            await Task.Delay(360);
+        }
+        Pick(((Grid)Books.TryGetElement(1)).Children[0],null);
+        await Task.Delay(420);
+        var tag=(Button)Tags.Children[0];
+        VisualStateManager.GoToState(tag,"PointerOver",false);
+        await Shot("tag-hover",120);
+        VisualStateManager.GoToState(tag,"Normal",false);
+        report.AppendLine($"Tag {tag.Content} {tag.ActualWidth}x{tag.ActualHeight} keyboard={tag.Focus(FocusState.Keyboard)}");
+        await Shot("tag-focus",180);
+        var peer=new ButtonAutomationPeer(tag);
+        ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
+        await Task.Delay(430);
+        Back();
+        await Task.Delay(360);
+        Back();
+        await Task.Delay(360);
+        foreach(var target in new[]{"探索","收藏","历史","探索","发现"}){
+            Choose(target);
+            await Task.Delay(65);
+        }
+        await Task.Delay(380);
+        Language.SelectedIndex=1;
+        await Task.Delay(420);
+        Language.SelectedIndex=0;
+        await Task.Delay(420);
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=SampleFrame;
+        File.WriteAllText(Path.Combine(output,"controls.txt"),report.ToString());
+        File.WriteAllText(Path.Combine(output,"navigation.csv"),log.ToString());
     }
 
     async Task MotionProbe(double dpi)

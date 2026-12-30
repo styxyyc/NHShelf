@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Numerics;
+using Microsoft.UI.Xaml.Media.Imaging;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -39,9 +41,54 @@ public sealed partial class Main
     void NextNavigation()
     {
         navigation++;
+        if(Still.Source!=null)DropStill();
         waitingFor.Clear();
         whenReady=null;
     }
+    void Slide(UIElement element,float x,float y,int ms=150)
+    {
+        ElementCompositionPreview.SetIsTranslationEnabled(element,true);
+        var visual=ElementCompositionPreview.GetElementVisual(element);
+        visual.StopAnimation("Translation");
+        element.Translation=Vector3.Zero;
+        if(!preferences.AnimationsEnabled)return;
+        var compositor=visual.Compositor;
+        var slide=compositor.CreateVector3KeyFrameAnimation();
+        slide.InsertKeyFrame(0,new Vector3(x,y,0));
+        slide.InsertKeyFrame(1,Vector3.Zero,compositor.CreateCubicBezierEasingFunction(new(.16f,.76f),new(.32f,1)));
+        slide.Duration=TimeSpan.FromMilliseconds(ms);
+        visual.StartAnimation("Translation",slide);
+    }
+
+    // A recycled Image can have a Source before its pixels reach the compositor.
+    // Hold just the outgoing viewport for the list's layout and first render.
+    async void SwitchList(Action commit,float x,float y)
+    {
+        int version=navigation;
+        if(Detail.Visibility==Visibility.Visible){
+            commit();
+            return;
+        }
+        if(Still.Source==null){
+            var bitmap=new RenderTargetBitmap();
+            await bitmap.RenderAsync(Surface);
+            if(version!=navigation)return;
+            Still.Source=bitmap;
+            PreviousList.Visibility=Visibility.Visible;
+        }
+        commit();
+        Frame(()=>Frame(()=>{
+            DropStill();
+            Slide(ShelfContent,x,y);
+            Slide(Heading,x,y);
+        }));
+    }
+    void DropStill()
+    {
+        PreviousList.Visibility=Visibility.Collapsed;
+        Still.Source=null;
+    }
+
     void Frame(Action action)
     {
         int version=navigation;
@@ -111,7 +158,7 @@ public sealed partial class Main
         PlanImages();
     }
 
-    void RevealList(Grid tile=null,bool keyboard=false)
+    void RevealList(Grid tile=null,bool keyboard=false,float direction=-1)
     {
         if(current!=null)return;
         if(Detail.Visibility==Visibility.Visible){
@@ -123,6 +170,8 @@ public sealed partial class Main
                 image.Source=entry.Image;
             }
             Detail.Visibility=Visibility.Collapsed;
+            Slide(ShelfContent,direction*14,0);
+            Slide(Heading,direction*14,0);
             Detail.DataContext=null;
             Poster.Source=Art.ImageSource=null;
             Related.ItemsSource=null;
