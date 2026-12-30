@@ -8,7 +8,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ContentDialog editionDialog,duplicateDialog,smartDialog;
+    ContentDialog editionDialog,duplicateDialog,smartDialog,translationDialog;
     async Task CheckEditions(){
         Directory.CreateDirectory(output);
         var trace=Path.Combine(output,"editions.txt");
@@ -30,16 +30,17 @@ public sealed partial class Main
             var part=secondary?"SecondaryButton":"PrimaryButton";
             await InvokeDialog(dialog,part);
         }
-        async Task InvokeDialog(ContentDialog dialog,string part="PrimaryButton"){
+        async Task InvokeDialog(ContentDialog dialog,string part="PrimaryButton",bool wait=true){
             Button Find(DependencyObject node){
                 if(node is Button b && b.Name==part)return b;
                 for(int i=0;i<VisualTreeHelper.GetChildrenCount(node);i++)
                     if(Find(VisualTreeHelper.GetChild(node,i)) is Button value)return value;
                 return null;
             }
+
             var action=Find(dialog);
             ((IInvokeProvider)new ButtonAutomationPeer(action).GetPattern(PatternInterface.Invoke)).Invoke();
-            await Until(()=>!dialogOpen);
+            if(wait)await Until(()=>!dialogOpen);
         }
         try{
             store=new(checkRoot);
@@ -51,6 +52,7 @@ public sealed partial class Main
                 for(int i=1;i<=5;i++)zip.CreateEntryFromFile(Path.Combine(AppContext.BaseDirectory,"Native.png"),i+".png");
             foreach(var path in paths.Skip(1))File.Copy(paths[0],path);
             var pristine=File.ReadAllBytes(paths[0]);
+            if(!Environment.GetCommandLineArgs().Contains("--translations")){
             await library.ImportAsync(paths);
             ShowList();
             await Task.Delay(350);
@@ -140,6 +142,51 @@ public sealed partial class Main
             Check(results.Count==2 && results.Any(b=>b.Versions.Length==2),"split one version");
             UngroupEditions(results.Single(b=>b.Versions.Length==2));
             Check(results.Count==3 && results.Sum(b=>b.LastPage)==8 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"ungroup preserves bytes and individual progress");
+            }
+            await library.ImportAsync(paths);
+            ShowList();
+            if(!Environment.GetCommandLineArgs().Contains("--translations")){
+            ReviewTranslations([]);
+            await Until(()=>translationDialog!=null);
+            await Task.Delay(360);
+            Check(translationDialog.PrimaryButtonText=="","no metadata scope only");
+            translationDialog.Hide();
+            await Until(()=>!dialogOpen);
+            }
+            var jobs=new Job[2];
+            for(int i=0;i<2;i++){
+                var lang=i==0?"japanese":"english";
+                var meta=new NativeShelf.Core.Book(i+1,new($"Night Explorers [{lang}]","夜空の探検隊 第1巻","Night Explorers"),
+                    new(""),new(""),[new(77,"artist","Azure"),new(100+i,"language",lang)],5,0,[]);
+                await library.AddDownloadAsync(paths[i],meta);
+                jobs[i]=new Job{Metadata=meta,File=paths[i],State=Phase.Completed};
+            }
+            for(int attempt=0;attempt<2;attempt++){
+                translationDialog=editionDialog=null;
+                ReviewTranslations(jobs);
+                await Until(()=>translationDialog!=null);
+                var candidates=((StackPanel)translationDialog.Content).Children.OfType<ListView>().Single();
+                Check(candidates.Items.Count==1 && library.Editions().Count==3,"candidate read only");
+                candidates.SelectedIndex=0;
+                await Shot("translations",420);
+                await InvokeDialog(translationDialog,"PrimaryButton",false);
+                await Until(()=>editionDialog!=null);
+                await Task.Delay(420);
+                Check(library.Editions().Count==3,"review not grouped");
+                if(attempt==0){
+                    editionDialog.Hide();
+                    await Until(()=>!dialogOpen);
+                    Check(library.Editions().Count==3,"cancel retains separate files");
+                }else{
+                    await InvokeDialog(editionDialog);
+                    await Until(()=>results.Count==2);
+                    var pair=results.Single(b=>b.Versions.Length==2);
+                    Check(pair.Versions.All(v=>paths.Take(2).Contains(v.Path)),"confirmed translation pair");
+                    library.Separate(pair.LocalKey);
+                    RefreshLibrary();
+                    Check(results.Count==3 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"detach translations keeps files");
+                }
+            }
         }catch(Exception e){File.AppendAllText(trace,"FAIL "+e);}
         finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }

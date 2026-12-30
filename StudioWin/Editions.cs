@@ -21,7 +21,7 @@ public sealed partial class Main
         RefreshLibrary();
         Tip("版本已分开，各自的阅读进度已保留");
     }
-    async void ManageEditions(LibraryEntry[] entries,bool creating,string displayed=null){
+    async void ManageEditions(LibraryEntry[] entries,bool creating,string displayed=null,EditionSuggestion suggestion=null){
         if(dialogOpen || entries.Length<2)return;
         var source=library;
         var body=new StackPanel{Spacing=12};
@@ -32,7 +32,8 @@ public sealed partial class Main
         var visits=history.Where(b=>b.LocalKey!=null).ToDictionary(b=>b.LocalKey);
         string Label(LibraryEntry entry){
             var progress=visits.TryGetValue(entry.LocalKey,out var visit) && visit.LastPage>0?$"  ·  读至第 {visit.LastPage} 页":"";
-            return (!creating && entry==entries[0]?"默认  ·  ":"")+entry.Title+$"  ·  {entry.Pages} 页"+progress+"\n"+entry.Path;
+            var language=suggestion==null?"":LanguageName(suggestion.Candidates.Single(c=>c.Entry==entry))+"  ·  ";
+            return language+(!creating && entry==entries[0]?"默认  ·  ":"")+entry.Title+$"  ·  {entry.Pages} 页"+progress+"\n"+entry.Path;
         }
         var list=new ListView{
             ItemsSource=entries.Select(Label).ToList(),SelectedIndex=Math.Max(0,Array.FindIndex(entries,v=>v.LocalKey==displayed)),MaxHeight=310,
@@ -42,6 +43,21 @@ public sealed partial class Main
         var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,
             Title=creating?"归为多版本":"管理版本",Content=body,CloseButtonText="取消",
             PrimaryButtonText=creating?"确认归组":"阅读此版",SecondaryButtonText=creating?"":"设为默认"};
+        if(suggestion!=null)dialog.PrimaryButtonClick+=async (_,e)=>{
+            var pending=e.GetDeferral();
+            try{
+                var valid=await Task.Run(()=>entries.All(entry=>{
+                    using var archive=new Reading.Archive(entry.Path);
+                    return archive.Key==entry.LocalKey && archive.Count==entry.Pages;
+                }));
+                if(source!=library || !valid || !source.Editions().Where(g=>g.Length==1).Select(g=>g[0]).ToHashSet().IsSupersetOf(entries))
+                    throw new InvalidOperationException("文件或版本组已变化，请重新查找");
+            }catch(Exception ex){
+                e.Cancel=true;
+                dialog.IsPrimaryButtonEnabled=false;
+                ((TextBlock)body.Children[0]).Text="无法归组 · "+ex.Message;
+            }finally{pending.Complete();}
+        };
         bool split=false,detach=false;
         if(!creating){
             var actions=new TagPanel();
@@ -79,6 +95,6 @@ public sealed partial class Main
             }
             RefreshLibrary();
             Tip(split || detach?"已分开，文件和进度已保留":creating?"已归为多版本":"默认版本已更新");
-        }catch(Exception e){Tip("无法更新版本组 · "+e.Message);}
+        }catch(Exception e){if(source==library)Tip("无法更新版本组 · "+e.Message);}
     }
 }

@@ -132,6 +132,7 @@
 <Button x:Name="ImportFolder" Click="ImportLocal" Loaded="PressReady">添加文件夹</Button>
 <DropDownButton Content="更多" Loaded="PressReady" AutomationProperties.Name="书库更多操作">
 <DropDownButton.Flyout><MenuFlyout>
+<MenuFlyoutItem Text="查找翻译版本" Click="FindTranslations"/>
 <MenuFlyoutItem Text="检查重复文件" Click="CheckDuplicates"/>
 </MenuFlyout></DropDownButton.Flyout>
 </DropDownButton>
