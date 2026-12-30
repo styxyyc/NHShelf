@@ -14,8 +14,6 @@ public sealed partial class Main
 {
     int navigation;
     bool returning=>current==null && Detail.Visibility==Visibility.Visible;
-    readonly HashSet<Book> waitingFor=[];
-    Action whenReady;
     record State(string Page,string Query,int Filter,double Offset,Book Detail,double DetailOffset,
         Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed);
 
@@ -41,12 +39,12 @@ public sealed partial class Main
     void NextNavigation()
     {
         navigation++;
+        Failure.IsOpen=false;
+        retryRequest=null;
         request.Cancel();
         request=new();
         Loading.Visibility=Visibility.Collapsed;
         if(Still.Source!=null)DropStill();
-        waitingFor.Clear();
-        whenReady=null;
     }
     void Slide(UIElement element,float x,float y,int ms=150)
     {
@@ -101,18 +99,6 @@ public sealed partial class Main
         }
         CompositionTarget.Rendering+=Render;
     }
-    // Keep the current view intact for a cold cover. Decode completion resumes only the latest request.
-    bool StageCovers(IEnumerable<Book> books, Action action)
-    {
-        if(!Demo)return false;
-        foreach(var book in books)
-            if(!cache.ContainsKey(book))waitingFor.Add(book);
-        if(waitingFor.Count==0)return false;
-        whenReady=action;
-        PlanImages();
-        return true;
-    }
-
     void Appear(UIElement element,float from,int milliseconds)
     {
         var visual=ElementCompositionPreview.GetElementVisual(element);
@@ -166,13 +152,6 @@ public sealed partial class Main
     {
         if(current!=null)return;
         if(Detail.Visibility==Visibility.Visible){
-            if(Demo && Picture(tile) is Image image && image.Source==null && tile.DataContext is Book b){
-                if(!cache.TryGetValue(b,out var entry)){
-                    StageCovers([b],()=>RevealList(Tile(Books,b)??Tile(Hot,b),keyboard));
-                    return;
-                }
-                image.Source=entry.Image;
-            }
             Detail.Visibility=Visibility.Collapsed;
             Slide(ShelfContent,direction*14,0);
             Slide(Heading,direction*14,0);

@@ -6,13 +6,38 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    static bool CheckImages=>Environment.GetCommandLineArgs().Contains("--images-check");
+#if SHELF_CHECKS
     static bool CheckProfile=>Environment.GetCommandLineArgs().Contains("--profile-check");
-    static bool CheckOnline=>Environment.GetCommandLineArgs().Contains("--online-check");
-    static bool Demo=>!DownloadProbe && !MergeProbe && !CheckImages && !CheckOnline && !CheckProfile && (ProbeMode || Environment.GetCommandLineArgs().Contains("--demo"));
     readonly string checkRoot=Path.Combine(Path.GetTempPath(),"NHShelf-check-"+Guid.NewGuid().ToString("N"));
-    string DataRoot=>MergeProbe || DownloadProbe || CheckProfile || CheckImages?checkRoot:ProbeMode?output:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
-    readonly Api.Transport http=new(MergeProbe?new SyntheticDownloads():CheckProfile?new TestService():null);
+    string DataRoot=>ProbeMode?checkRoot:DevelopmentRoot;
+    readonly Api.Transport http=new(MergeProbe?new SyntheticDownloads():ProbeMode?new TestService():null);
+#else
+    string DataRoot=>DevelopmentRoot;
+    readonly Api.Transport http=new();
+#endif
+    static string DevelopmentRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NHShelf.WinUI");
+    async void Loaded(object sender,RoutedEventArgs e){
+        if(App.StartupCheck){
+            // Load the production shell without entering the user's profile or starting any network activity.
+            try{
+                page="设置";
+                ShowList();
+                await Task.Yield();
+                var pixels=System.Runtime.InteropServices.NativeLibrary.Load(Path.Combine(AppContext.BaseDirectory,"nhshelf_pixels.dll"));
+                System.Runtime.InteropServices.NativeLibrary.Free(pixels);
+                Environment.ExitCode=RustCore.Available && host==null && Brand.Source!=null && PreferencesPane.Children.Count>0?0:2;
+            }catch{Environment.ExitCode=3;}
+            Application.Current.Exit();
+            return;
+        }
+#if SHELF_CHECKS
+        if(Environment.GetCommandLineArgs().Contains("--device-check")){await CheckDevices();return;}
+        if(MergeProbe){await CheckMerge();return;}
+        if(DownloadProbe){downloads=ConnectDownloads();await CheckDownloadControls();return;}
+        if(CheckProfile){await VerifyProfiles();return;}
+#endif
+        await StartSession();
+    }
     OnlineCatalog online;
     IDownloadSubmission downloads;
     sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null);
@@ -25,12 +50,17 @@ public sealed partial class Main
         Loading.Visibility=Visibility.Visible;
         return request.Token;
     }
-    void Failed(Exception e,CancellationToken token)
+    Action retryRequest;
+    void RetryRequest(object sender,RoutedEventArgs e)=>retryRequest?.Invoke();
+    void Failed(Exception e,CancellationToken token,Action retry)
     {
         if(token.IsCancellationRequested)return;
         SyncNav();
-        if(results.Count==0)Empty.Text=Api.UserError.Explain(e)+"  ·  请刷新重试";
-        Error(e);
+        retryRequest=retry;
+        Failure.Message=Api.UserError.Explain(e);
+        Failure.IsOpen=true;
+        if(results.Count==0 && feed==null && page=="发现")Empty.Text="无法加载发现内容";
+        if(e is Api.UserError{Kind:Api.ErrorKind.Auth})Error(e);
     }
     async Task<Feed> FetchFeed(Api.Route route,bool refresh,CancellationToken token)
     {
@@ -83,7 +113,7 @@ public sealed partial class Main
                 if(returning)Frame(()=>Frame(()=>RevealList(direction:1)));
                 if(target!="探索")_=online.Enrich(next.Items.Concat(next.Hot).ToList(),token);
             },target=="搜索结果"?14:0,target=="搜索结果"?0:12);
-        }catch(Exception e){Failed(e,token);}
+        }catch(Exception e){Failed(e,token,()=>_=Browse(route,target,term,replace,seed));}
         finally{if(!token.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
     }
     async void LoadMore(object sender,RoutedEventArgs e)=>await Append();
@@ -115,7 +145,7 @@ public sealed partial class Main
             Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;
             Frame(()=>{Scroll.ChangeView(null,offset,null,true);PlanImages();});
             _=online.Enrich(added,token);
-        }catch(Exception ex){Failed(ex,token);}
+        }catch(Exception ex){Failed(ex,token,()=>_=Append());}
         finally{appending=false;More.IsEnabled=true;}
     }
     async Task OpenOnline(int id,Grid origin=null,bool keyboard=false)
@@ -127,14 +157,12 @@ public sealed partial class Main
             ct.ThrowIfCancellationRequested();
             if(account!=null && !editingFavorites && book.Data.IsFavorited is bool saved)SetFavorite(book,saved,true);
             Open(book,true,origin,keyboard);
-        }catch(Exception e){Failed(e,ct);}
+        }catch(Exception e){Failed(e,ct,()=>_=OpenOnline(id,origin,keyboard));}
         finally{if(!ct.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
     }
     void Explore(Book seed)
     {
-        if(!Demo){_=Browse(new(Api.Area.Related,Id:seed.Id),"探索",seed:seed);return;}
-        var list=online.Rank(all,seed);
-        CommitMove("探索","",list);
+        _=Browse(new(Api.Area.Related,Id:seed.Id),"探索",seed:seed);
     }
     void SearchTag(Api.Tag label,string text)
     {

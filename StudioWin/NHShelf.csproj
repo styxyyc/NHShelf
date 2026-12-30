@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
+<Product>NHShelf</Product>
+<AssemblyTitle>NHShelf</AssemblyTitle>
+<Description>NHShelf Windows</Description>
+<Version>6.0.0</Version>
+<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+<PublishSingleFile>false</PublishSingleFile>
+<DebugType Condition="'$(Configuration)'=='Release' and '$(ShelfChecks)'!='true'">none</DebugType>
+<DefineConstants Condition="'$(ShelfChecks)'=='true'">$(DefineConstants);SHELF_CHECKS</DefineConstants>
 <OutputType>WinExe</OutputType>
 <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
 <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
@@ -14,6 +22,11 @@
 <ApplicationManifest>app.manifest</ApplicationManifest>
 </PropertyGroup>
 <ItemGroup>
+<Compile Remove="MotionProbe.cs;BusinessProbe.cs"/>
+<Compile Remove="*Probe.cs;Downloads/ControlsCheck.cs" Condition="'$(ShelfChecks)'!='true'"/>
+<FrameworkReference Include="Microsoft.AspNetCore.App"/>
+<Using Include="NativeShelf.Core"/>
+<Compile Include="../App/Mobile/Pairing.cs;../App/Mobile/MobileModels.cs;../App/Mobile/SharedContracts.cs;../App/Mobile/DesktopTrustedDevices.cs;../App/Mobile/DeviceTransfers.cs;../App/Core/OnlineLabels.cs" Link="Devices/%(Filename)%(Extension)"/>
 <Compile Include="../App/Bookshelf/PackageStream.cs;../App/Bookshelf/PackageMeter.cs" Link="Downloads/%(Filename)%(Extension)"/>
 <Compile Include="../App/Core/Sqlite.cs;../App/Core/FavoriteFeed.cs;../App/Core/Models.cs;../App/Core/LocalBooks.cs;../App/Core/PublicationLanguage.cs;../App/Core/Catalog.cs;../App/Core/Transport.cs;../App/Core/NetworkPolicy.cs;../App/Core/RustCore.cs" Link="Catalog/%(Filename)%(Extension)"/>
 <Content Include="../Core/target/release/nhshelf_pixels.dll" Link="nhshelf_pixels.dll" CopyToOutputDirectory="PreserveNewest"/>

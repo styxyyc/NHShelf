@@ -13,8 +13,8 @@ public sealed partial class Main
         var export=SettingButton("导出备份");
         var restore=SettingButton("选择备份");
         export.IsEnabled=restore.IsEnabled=Owner>0;
-        export.Click+=(_,_)=>RunBackup(false);
-        restore.Click+=(_,_)=>RunBackup(true);
+        export.Click+=(_,_)=>RunShelfAction(ShelfAction.Export);
+        restore.Click+=(_,_)=>RunShelfAction(ShelfAction.Restore);
         PreferenceRow("加密备份",export,Owner==0?"登录账户后可备份在线作品的本机收藏和阅读进度":"仅包含当前账号在线作品的本机收藏和阅读进度，不含凭据、漫画文件和下载任务");
         PreferenceRow("恢复到本机",restore,"仅合并同一账号的数据，不写入网站。缺少作品资料的旧备份只能恢复本机已知作品。");
     }
@@ -35,8 +35,13 @@ public sealed partial class Main
         dialog.IsPrimaryButtonEnabled=items.Length>0;
         return dialog;
     }
-    async void RunBackup(bool restore){
-        if(dialogOpen || Owner==0 || readingView!=null)return;
+    enum ShelfAction { Export, Restore, Upgrade }
+    async void RunShelfAction(ShelfAction action){
+        if(dialogOpen || (Owner==0 && action!=ShelfAction.Upgrade) || readingView!=null)return;
+        if(action==ShelfAction.Upgrade && (indexing.Count>0 || manager.Jobs.Any(j=>j.State is Phase.Running or Phase.Waiting))){
+            Tip("请先暂停下载并等待书库更新完成");
+            return;
+        }
         if(syncFavorites!=null || editingFavorites || !membershipLoad.IsCompleted){
             Tip("收藏正在更新，请完成后再试");
             return;
@@ -45,11 +50,24 @@ public sealed partial class Main
         dialogOpen=true;
         Nav.IsEnabled=Search.IsEnabled=Bar.IsHitTestVisible=false;
         try{
+            if(action==ShelfAction.Upgrade){
+                await ImportLegacy(token);
+                return;
+            }
             var service=backup??=new AccountBackup(DataRoot,Owner,token);
-            if(restore)await RestoreFromFile(service,token);
+            if(action==ShelfAction.Restore)await RestoreFromFile(service,token);
             else await ExportToFolder(service,token);
         }catch(Exception e){
-            if(!token.IsCancellationRequested)Tip(e switch{
+            if(token.IsCancellationRequested)return;
+            if(action==ShelfAction.Upgrade){
+                Tip(e switch{
+                    FileNotFoundException or DirectoryNotFoundException=>"未找到 5.8 书库，请确认旧版使用默认数据目录",
+                    IOException or UnauthorizedAccessException=>"请退出 5.8，检查书库权限和磁盘空间后重试",
+                    _=>"无法导入，请核对 5.8 数据格式和当前账号"
+                });
+                return;
+            }
+            Tip(e switch{
                 InvalidOperationException=>"书架状态已变化或核心不可用，请重新预览",
                 IOException or UnauthorizedAccessException=>"文件读写失败，请检查目录权限及文件是否可用",
                 _=>"无法处理备份，请核对文件、账号和恢复码"

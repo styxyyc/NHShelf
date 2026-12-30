@@ -40,15 +40,9 @@ public sealed partial class Main : Window
         var scale=GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this))/96d;
         AppWindow.ResizeClient(new((int)(1280*scale),(int)(800*scale)));
         all=[];
-        if(Demo){
-            var dir=new DirectoryInfo(AppContext.BaseDirectory);
-            while(!Directory.Exists(Path.Combine(dir.FullName,"UI-Reference","Samples")))dir=dir.Parent;
-            Book.Folder=Path.Combine(dir.FullName,"UI-Reference","Samples");
-            all=JsonSerializer.Deserialize<List<Book>>(File.ReadAllText(Path.Combine(Book.Folder,"books.json")),new JsonSerializerOptions{PropertyNameCaseInsensitive=true});
-        }
         online=new(http,all);
-        downloads=new DownloadInbox(null);
         InitializeDownloads();
+        deviceClock.Tick+=(_,_)=>showPeers?.Invoke();
 
         Language.ItemsSource=Book.Names;
         Language.SelectedIndex=0;
@@ -70,13 +64,13 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
-        Closed+=(_,_)=>{downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
+        Closed+=(_,_)=>{deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Caption();
         changing=false;
-        ShowList(prepared:Demo?null:[]);
-        if(!Demo)Empty.Text="正在加载最新作品…";
+        ShowList(prepared:[]);
+        Empty.Text="正在加载最新作品…";
     }
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDpiForWindow(nint h);
     void ShortcutKey(VirtualKey key,VirtualKeyModifiers mods,Action action)
@@ -108,16 +102,10 @@ public sealed partial class Main : Window
     {
         if(dialogOpen)return;
         if(Loading.Visibility==Visibility.Visible){NextNavigation();SyncNav();return;}
-        if(waitingFor.Count>0 && !returning){NextNavigation();SyncNav();return;}
         if(!trail.TryPeek(out var state))return;
         NextNavigation();
-        if(state.Detail!=null && StageCovers([state.Detail],Back))return;
-        if(!Demo && current==null && state.Detail==null){SwitchList(()=>CommitBack(state),0,-12);return;}
-        if(current==null && state.Detail==null){
-            var next=ResultsFor(state.Page,state.Query,state.Filter);
-            void Apply()=>SwitchList(()=>CommitBack(state,next),0,-12);
-            if(!StageCovers(ViewportBooks(state.Page,next,state.Anchor),Apply))Apply();
-        }else CommitBack(state);
+        if(current==null && state.Detail==null)SwitchList(()=>CommitBack(state),0,-12);
+        else CommitBack(state);
     }
     void CommitBack(State state,List<Book> prepared=null)
     {
@@ -140,24 +128,16 @@ public sealed partial class Main : Window
         else Frame(()=>Restore(state,old));
         Bar.IsBackButtonEnabled=trail.Count>0;
     }
-    IEnumerable<Book> ViewportBooks(string target,List<Book> next,Book anchor=null)
-    {
-        var rows=1+(int)Math.Ceiling(Scroll.ViewportHeight/(Book.CardHeight+48));
-        var start=Math.Max(0,next.IndexOf(anchor)/columns-1)*columns;
-        var visible=next.Skip(start).Take((rows+1)*columns);
-        if(target=="发现" && start==0)visible=next.OrderByDescending(b=>b.Likes).Take(columns).Concat(visible);
-        return visible;
-    }
     void Move(string target,string term="",bool jumpToDownloads=false)
     {
         if(authenticating)return;
-        if(target=="设置" && !Demo && store==null){SyncNav();return;}
+        if(target=="设置" && store==null){SyncNav();return;}
         if(target=="收藏"){
             if(account==null){SyncNav();_=Accounts();return;}
             _=Browse(new(NativeShelf.Core.Area.Favorites,term),target,term);
             return;
         }
-        if(!Demo && target is "发现" or "探索" or "搜索结果" or "今日热门"){
+        if(target is "发现" or "探索" or "搜索结果" or "今日热门"){
             _=Browse(target switch{"搜索结果"=>new(NativeShelf.Core.Area.Search,term),"今日热门"=>new(NativeShelf.Core.Area.Hot),_=>new()},target,term);
             return;
         }
@@ -168,7 +148,7 @@ public sealed partial class Main : Window
             CommitMove(target,term,next);
             if(jumpToDownloads)Frame(()=>{if(page=="设置")downloadHeading?.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0});});
         },primary?0:14,primary?12:0);
-        if(!StageCovers(ViewportBooks(target,next),Apply))Apply();
+        Apply();
     }
     void CommitMove(string target,string term,List<Book> next)
     {
@@ -206,7 +186,7 @@ public sealed partial class Main : Window
         else Move(name);
     }
     void SyncNav(){
-        Nav.SelectedItem=page=="设置"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "搜索结果" or "关注作者"?"发现":page));
+        Nav.SelectedItem=page is "设置" or "设备管理"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "搜索结果" or "关注作者"?"发现":page));
         foreach(var item in Nav.MenuItems.OfType<NavigationViewItem>()){
             if(ReferenceEquals(item,Nav.SelectedItem)){
                 item.Icon.Foreground=(SolidColorBrush)Application.Current.Resources["Ruby"];
@@ -225,7 +205,7 @@ public sealed partial class Main : Window
         if(authenticating)return;
         var q=(e.ChosenSuggestion?.ToString()??e.QueryText).Trim();
         if(current==null && page is "收藏" or "书库"){Move(page,q);return;}
-        if(!Demo && q.Length>0){
+        if(q.Length>0){
             try{
                 var route=NativeShelf.Core.Route.FromInput(q);
                 if(route.Id>0)_=OpenOnline(route.Id);
@@ -240,7 +220,7 @@ public sealed partial class Main : Window
             NextNavigation();
             var next=ResultsFor(page,query);
             void Apply()=>SwitchList(()=>ShowList(prepared:next),0,8);
-            if(!StageCovers(ViewportBooks(page,next),Apply))Apply();
+            Apply();
         }
     }
     void Popular(object sender,RoutedEventArgs e)=>Move("今日热门");
@@ -248,7 +228,7 @@ public sealed partial class Main : Window
     void Refresh()
     {
         failedImages.Clear();
-        if(!Demo && current==null && (feed!=null || page=="发现")){
+        if(current==null && (feed!=null || page=="发现")){
             _=Browse(feed==null?new():feed.Route with{Page=1},page,query,true,feed?.Seed);
             return;
         }
@@ -258,14 +238,11 @@ public sealed partial class Main : Window
     }
     List<Book> ResultsFor(string page,string query,int? filter=null)
     {
-        if(page=="设置")return [];
+        if(page is "设置" or "设备管理")return [];
         if(page=="书库")return LocalBooks(query);
         IEnumerable<Book> source=page switch{
             "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,
-            "关注作者"=>Array.Empty<Book>(),
-            "今日热门"=>all.OrderByDescending(b=>b.Likes),
-            "探索"=>all.OrderBy(b=>b.Id*137%481),
-            "搜索结果"=>all.Where(b=>Matches(b,query)),_=>all};
+            _=>Array.Empty<Book>()};
         if(feed!=null && page==this.page && query==this.query)source=feed.Items;
         var index=filter??Language.SelectedIndex;
         return source.Where(b=>index==0||b.Language==Book.Codes[index]).ToList();
@@ -291,7 +268,7 @@ public sealed partial class Main : Window
         if(page=="探索" && feed?.Seed==null && account!=null)Heading.Text="为你探索";
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
-        Home.Visibility=page=="发现"&&results.Count>0?Visibility.Visible:Visibility.Collapsed;
+        Home.Visibility=page=="发现" && feed?.Hot.Any(b=>Language.SelectedIndex==0 || b.Language==Book.Codes[Language.SelectedIndex])==true?Visibility.Visible:Visibility.Collapsed;
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
@@ -349,7 +326,7 @@ public sealed partial class Main : Window
             Book.CardHeight=height;
             foreach(var b in all)b.Update(nameof(Book.Height));
         }
-        IEnumerable<Book> popular=feed!=null?feed.Hot.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]):results.OrderByDescending(b=>b.Likes);
+        IEnumerable<Book> popular=feed!=null?feed.Hot.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]):Enumerable.Empty<Book>();
         var hot=page=="发现"?popular.Take(Math.Max(1,(int)(width/292))).ToList():null;
         if(hot!=null)for(int i=0;i<hot.Count;i++)hot[i].Rank=i+1;
         if(hot==null || Hot.ItemsSource is not List<Book> previous || !hot.SequenceEqual(previous))Hot.ItemsSource=hot;
@@ -363,7 +340,7 @@ public sealed partial class Main : Window
         }
         Prefetch(Scroll.VerticalOffset<prior);
         prior=Scroll.VerticalOffset;
-        if(!Demo && current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
+        if(current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
     }
     (int first,int last) VisibleRange()
     {
@@ -391,7 +368,7 @@ public sealed partial class Main : Window
         var btn=(Button)sender;
         var label=((TextBlock)((StackPanel)btn.Content).Children[1]).Text;
         if(label=="关注作者")Move(label);
-        else if(label=="随机一本"){if(!Demo)_=OpenOnline(0);else if(results.Count>0)Open(results[Random.Shared.Next(results.Count)]);}
+        else if(label=="随机一本")_=OpenOnline(0);
         else {
             var menu=new MenuFlyout();
             foreach(var t in all.SelectMany(b=>b.Tags).Distinct().Take(80)){
@@ -399,10 +376,11 @@ public sealed partial class Main : Window
                 item.Click+=(_,_)=>SearchTag(all.SelectMany(b=>b.Labels).FirstOrDefault(label=>label.Name==t),t);
                 menu.Items.Add(item);
             }
+            if(menu.Items.Count==0){Tip("暂无可用标签，请刷新后重试");return;}
             menu.ShowAt(btn);
         }
     }
-    static bool Down(VirtualKey key)=>!ProbeMode && InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
+    static bool Down(VirtualKey key)=>InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
     void Pick(object sender,RoutedEventArgs e)
     {
         var b=(Book)((Button)sender).DataContext;
@@ -454,6 +432,7 @@ public sealed partial class Main : Window
     void Download(object sender,RoutedEventArgs e)=>Enqueue(current==null?selection:new[]{current});
     void Enqueue(IEnumerable<Book> items)
     {
+        if(downloads==null){Tip("正在初始化下载队列");return;}
         var books=items.DistinctBy(b=>b.Id).Where(b=>!queue.Contains(b)).ToArray();
         int before=queue.Count;
         try{downloads.Submit(books.Select(b=>new DownloadRequest(b.Id,b.Title,b.FileName,b.Pages,true,b.Author)).ToArray());}
@@ -481,7 +460,7 @@ public sealed partial class Main : Window
             e.Handled=true;
             return;
         }
-        if(!Demo && page=="探索")AddFeedback(menu,b);
+        if(page=="探索")AddFeedback(menu,b);
         var favorite=new MenuFlyoutItem{Text=b.Hint};
         favorite.Click+=(_,_)=>Love(card.Children[1],null);
         menu.Items.Add(favorite);
@@ -494,12 +473,9 @@ public sealed partial class Main : Window
     void Open(Book b,bool push=true,Grid origin=null,bool keyboard=false,State restore=null)
     {
         NextNavigation();
-        if(!Demo && b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
-        var related=!Demo?(b.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList():all.Where(x=>x!=b).OrderByDescending(x=>x.Tags.Count(t=>b.Tags.Contains(t)))
-            .ThenByDescending(x=>x.Author==b.Author).Take(Math.Max(6,columns)).ToList();
+        if(b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
+        var related=(b.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList();
         if(origin?.DataContext!=b)origin=null;
-        var cover=Picture(origin)?.Source??cache.GetValueOrDefault(b)?.Image;
-        if((push || cover==null) && StageCovers(related.Prepend(b),()=>ShowDetail(b,push,origin,keyboard,restore,related)))return;
         ShowDetail(b,push,origin,keyboard,restore,related);
     }
     void ShowDetail(Book b,bool push,Grid origin,bool keyboard,State restore,List<Book> related)
@@ -534,7 +510,7 @@ public sealed partial class Main : Window
         PreviewScroll.ChangeView(0,null,null,true);
         if(Related.ItemsSource is not List<Book> previous || !previous.SequenceEqual(related))
             Related.ItemsSource=related;
-        if(!Demo)_=online.Enrich(related,request.Token);
+        _=online.Enrich(related,request.Token);
         Detail.IsHitTestVisible=true;
         Detail.Visibility=Visibility.Visible;
         if(push || restore!=null)Slide(DetailContent,restore!=null?-14:16,0,165);
@@ -552,7 +528,7 @@ public sealed partial class Main : Window
     {
         Stats.Text=$"{current.Lang}     ·     {current.PagesText}     ·     {current.Likes:N0} 人收藏";
         bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
-        ReadLabel.Text=Demo?"打开本地漫画":resume?"继续阅读":"开始阅读";
+        ReadLabel.Text=resume?"继续阅读":"开始阅读";
         DownloadLabel.Text=queue.Contains(current)?"已入队":"下载";
         var artists=current.Labels.Where(t=>t.Type=="artist").ToList();
         Follow.IsEnabled=artists.Count>0;
@@ -576,7 +552,7 @@ public sealed partial class Main : Window
     void Copy(object sender,RoutedEventArgs e)
     {
         var data=new DataPackage();
-        data.SetText(((MenuFlyoutItem)sender).Text switch{"复制标题"=>current.Title,"复制编号"=>current.Id.ToString(),_=>Demo?$"nhshelf://sample/{current.Id}":$"https://nhentai.net/g/{current.Id}/"});
+        data.SetText(((MenuFlyoutItem)sender).Text switch{"复制标题"=>current.Title,"复制编号"=>current.Id.ToString(),_=>$"https://nhentai.net/g/{current.Id}/"});
         Clipboard.SetContent(data);
         Tip("已复制");
     }

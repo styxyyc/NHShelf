@@ -1,6 +1,6 @@
-# NHShelf Windows 6.0 · 在线集成体验版
+# NHShelf Windows 6.0
 
-双击 NHShelf.exe。初次使用可匿名浏览，左下角“账户”或“设置”可登录。仅验证本开发版自行保存的密钥，不导入 5.8 的账号、正式数据或旧体验版的无归属进度。
+双击 NHShelf.exe。初次使用可匿名浏览，左下角“账户”或“设置”可登录。仅验证本版自行保存的密钥，不自动访问 5.8 书库。
 
 ## 账户与书架
 
@@ -14,11 +14,21 @@
 
 侧栏“设置”按当前身份保存外观、封面尺寸、缓存上限及首次阅读默认值。已有阅读记录的作品优先使用原设置。下载页“更多操作”可直达下载设置。清理缩略图不会删除下载内容。
 
+## 从 5.8 导入
+
+退出旧版，在设置中选择“预览导入”。只读取本机默认位置 %LOCALAPPDATA%/NHShelf/shelf4.sqlite。请核对来源并确认当前目标身份，旧库无法区分每条记录所属的账号。访客不导入账号收藏。导入只补缺，不迁移登录凭据、下载任务、配置或缓存。要导入本机漫画，请在预览中勾选已列出的文件，原件仍保留在原位置。
+
 ## 加密备份与本机恢复
 
 登录后在设置底部选择“导出备份”，选择文件夹，单独妥善保存本次恢复码并确认。应用不保存恢复码，丢失后无法恢复。备份只包含当前账号已保存在本机的在线作品收藏和阅读进度。需要更完整的收藏时，请先在收藏页完成同步。不会包含账号凭据、本机漫画、下载队列或偏好设置。
 
-在同一账号选择 .nhbackup 文件，输入对应恢复码并核对预览，确认后才合并。恢复只更新本机书架，后续官网同步仍以网站为准。缺少作品元数据的旧包只恢复本机已知作品。仅支持 NHSF1，最大 32 MiB。设备管理尚未开放。
+在同一账号选择 .nhbackup 文件，输入对应恢复码并核对预览，确认后才合并。恢复只更新本机书架，后续官网同步仍以网站为准。缺少作品元数据的旧包只恢复本机已知作品。仅支持 NHSF1，最大 32 MiB。
+
+## 设备管理
+
+默认关闭。进入设置中的管理设备，选择可信私网地址与端口后开启。手机或平板 NHShelf 客户端填写地址及一次性配对码。仅支持原生客户端配对和书架同步，未开放浏览器远程控制或文件传输。HTTP 未加密，请勿在公共网络开启。允许记住设备后，信任记录由 Windows DPAPI 保护，按用户、书架身份和连接地址隔离。切换账号或关闭应用会停止监听。
+
+仅合并双方已知、版本匹配的在线作品进度和本机收藏。不会写入网站。阅读或书架更新期间请稍后再同步。
 
 ## 操作与存储
 
@@ -28,13 +38,13 @@
 - “下载”页的“全部下载”和“暂停全部”不依赖选择，也不受当前筛选影响。首次接管旧版下载请求时保持暂停。下载完成后自动登记到该身份的书库。
 - “书库”可添加本机 CBZ、图片 ZIP 或文件夹。顶栏按标题、文件名、作者或站点编号搜索。点击封面续读，右键移出只删除索引，保留文件和阅读进度。
 - 下载接口及边界见 DOWNLOAD-HANDOFF.md，已接入逐页打包和授权整包下载。
-- 仅显式 --demo 和离线测试模式依赖 UI-Reference/Samples。--online-check 在离屏窗口匿名访问目录并检查正式阅读链路，仅写程序旁 test，另需工作区的 Preview/WinUI3-Reader/Voyage.cbz。--controls-check 使用合成样本验证选择栏和本地阅读界面。
 
---profile-check 使用随机临时目录、合成身份和完全隔离的 HTTP 处理器测试账号与书架，不发站点请求。--images-check 仅匿名访问一页目录和四张缩略图，不打开个人数据目录。两者均使用不激活的离屏窗口，日志在程序旁 test。
 
 ## 构建
 
-Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。运行 Native/Build.ps1 后把 .build/native 下的 nhshelf_core.dll 与 nhshelf_pixels.dll 放入 Core/target/release，再执行 dotnet publish StudioWin -c Release -o ../../Preview/WinUI3/<提交号>。本轮沿用当前工作树的核心 DLL 和 4c16f0f 体验包的图像解码 DLL，未改动 Rust。依赖许可见 Core/NOTICE.md 与 Native/NOTICE.md。
+Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。将可信的 nhshelf_core.dll 与 nhshelf_pixels.dll 放入 Core/target/release。执行 `dotnet publish StudioWin/NHShelf.csproj -c Release -r win-x64 --self-contained true -o StudioWin/obj/product-run`，使用空输出目录。交付整个目录，包含 Windows App SDK 与 ASP.NET Core 运行组件。依赖许可见 Core/NOTICE.md 与 Native/NOTICE.md。
+
+正式程序可用 `NHShelf.exe --startup-check` 做不激活的离屏启动检查。只载入窗口、设置、图标和原生库，不连接网站、不打开个人库。退出码 0 表示通过。开发检查需另建输出目录并显式指定 `-p:ShelfChecks=true`，不得随正式包分发。
 
 ## 模块交接
 
@@ -42,8 +52,6 @@ Windows x64、.NET 10、Windows SDK 26100、Rust MSVC。运行 Native/Build.ps1 
 - prototype/winui3 维护 ReaderHost.cs、Main.xaml、Main.xaml.cs、Navigation.cs、Preview.cs、Probe.cs、工程文件和在线数据源。ReaderHost 负责 AppWindow、IPageSource、1 起始的页码、ProgressChanged、ReturnRequested、Dispose 和主窗口快捷键。勿从独立分支整文件覆盖公共入口。
 - 后续体验项包括实际网络下首帧封面和详情进入、退出时序，暂不继续调动画参数。
 
-## 品牌与切页验证
+## 品牌
 
 程序图标取自 App/Native.ico。标题栏 Native.png 和 NativeDark.png 是两份原 ICO 内的 96 像素 PNG 帧，未重新绘制。窗口随主题加载对应 ICO。未来接入托盘时复用这两份随程序分发的 ICO，快捷方式指向 NHShelf.exe 的图标索引 0，安装器使用 App/Native.ico。
-
-使用 --record --navigation 在离屏窗口执行导航、标签及筛选检查，请预留 3 GB。test/navigation.csv 记录 Rendering 回调时列表容器与图片源的状态，实际像素另见 test/frames。开头先将列表瞬移 2200 DIP，再切换导航。历史初始为空。标签悬停通过原生 PointerOver 状态模拟，焦点通过 Focus(Keyboard) 设置，标签点击使用自动化 Invoke。导航测试设置侧栏选中项并调用与 ItemInvoked 相同的 SelectPage 入口。
