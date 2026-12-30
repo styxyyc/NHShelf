@@ -265,7 +265,8 @@ public sealed partial class Main : Window
         SyncSaved.Visibility=page=="收藏"?Visibility.Visible:Visibility.Collapsed;
         ShowAuthors();
         if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
-        HistoryTools.Visibility=page=="历史" && history.Count>0?Visibility.Visible:Visibility.Collapsed;
+        HistoryTools.Visibility=page=="历史"?Visibility.Visible:Visibility.Collapsed;
+        if(page=="历史")ShowReadingSummary();
         if(page=="探索" && feed?.Seed==null && account!=null)Heading.Text="为你探索";
         if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
@@ -273,7 +274,7 @@ public sealed partial class Main : Window
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
-        Empty.Text=page switch{"书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
+        Empty.Text=page switch{"历史" when readingStates.Count==0=>"开始阅读后，进度会显示在这里。","书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
         ArrangeCards();
         Frame(()=>{
