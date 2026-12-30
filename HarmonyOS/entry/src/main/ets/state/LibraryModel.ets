@@ -12,7 +12,7 @@ import { OnlineModel } from './OnlineModel'
 import { common, ConfigurationConstant } from '@kit.AbilityKit'
 import { picker } from '@kit.CoreFileKit'
 import { UIContext } from '@kit.ArkUI'
-import { BookList, Book, Page, ReadingRecord, readRecord, editRecord, inSection, Shelf, ReaderOptions, Preset,
+import { SmartRule, BookList, Book, Page, ReadingRecord, readRecord, editRecord, inSection, Shelf, ReaderOptions, Preset,
   Follow, SECTIONS, ACCENTS, setMarked, withoutId, clamp, isLocal, readableOffline } from '../core/Models'
 import { ReadingSession, continueAction, markFinished } from '../core/Reading'
 import { LibraryStore } from '../storage/LibraryStore'
@@ -60,6 +60,7 @@ export class LibraryModel {
   @Trace accent: string = ACCENTS[0]
   @Trace section: number = 0
   @Trace sort: number = 0
+  smartRule: SmartRule = new SmartRule()
   @Trace filter: string = ''
   @Trace grid: Book[] = []
   @Trace current: Book[] = []
@@ -193,6 +194,7 @@ export class LibraryModel {
     this.details = []
     this.selected = new Book()
     this.selectedPages = []
+    this.smartRule = new SmartRule()
     this.filter = ''
     if (maintenance || (!this.localStart && this.shelf.settings.theme > 0)) this.applyTheme()
     this.update()
@@ -270,6 +272,7 @@ export class LibraryModel {
     if (this.screen === 'home') return false
     this.routeToken++
     if (this.screen === 'browse') this.web.leaveFeed()
+    if (this.screen === 'smart') this.smartRule = new SmartRule()
     if (this.screen === 'book-lists') this.batchBooks = []
     this.screen = this.backSteps.pop() ?? 'home'
     if (this.screen === 'detail') {

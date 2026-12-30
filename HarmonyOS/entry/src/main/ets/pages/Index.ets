@@ -7,6 +7,7 @@ import { ExplorePage, SeedPage } from './ExplorePage'
 import { Note, INK, BASE, CARD, SOFT, MUTED, LINE, glass } from '../ui/Elements'
 import { DetailPage } from './DetailPage'
 import { ListsPage } from './ListsPage'
+import { SmartPage } from './SmartPage'
 import { BatchPage, ShelfPage } from './ShelfPage'
 import { LibraryModel } from '../state/LibraryModel'
 import { life, Life, Step, diagnostic } from '../state/Lifecycle'
@@ -277,6 +278,8 @@ struct MainShell {
           DirectoryPage({vm:this.vm,directory:this.vm.web.tags})
         } else if (this.vm.screen === 'explore-seed') {
           SeedPage({vm:this.vm})
+        } else if (this.vm.screen === 'smart') {
+          SmartPage({vm:this.vm})
         } else if (this.vm.screen === 'batch') {
           BatchPage({vm:this.vm})
         } else if (this.vm.screen === 'book-lists') {
