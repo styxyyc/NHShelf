@@ -140,6 +140,12 @@ public sealed partial class Main
                 results.SequenceEqual(rows) && Math.Abs(Scroll.VerticalOffset-offset)<2,"discovery restored, no exploration layer");
             Check(Still.Source==null && PreviousList.Visibility==Visibility.Collapsed && Detail.Visibility==Visibility.Collapsed &&
                 Home.Visibility==Visibility.Visible && Hot.ItemsSource!=null,"no outgoing overlay, discovery header restored");
+            ResumeExplore();
+            await Wait(()=>Offered!=null);
+            var scale=Root.XamlRoot.RasterizationScale;
+            AppWindow.ResizeClient(new((int)(420*scale),(int)(760*scale)));
+            await Shot("explore-narrow",600);
+            Check(ForwardOffer.TransformToVisual(Root).TransformPoint(default).X+ForwardOffer.ActualWidth<=Root.ActualWidth && OfferRead.ActualWidth>=68 && BackOffer.ActualWidth==48,"420 DIP single row and usable reading button");
             File.AppendAllText(trace,"OK\n");
         }catch(Exception ex){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+ex);}
         finally{NextNavigation();session.Cancel();store?.Dispose();Application.Current.Exit();}

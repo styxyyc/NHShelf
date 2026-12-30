@@ -14,9 +14,9 @@ public sealed partial class Main{
         card.Data=book;
         ShowDetail(card,true,null,false,null,[]);
         await Shot("detail-actions",650);
-        var actions=(StackPanel)PrimaryRead.Parent;
+        var actions=(TagPanel)PrimaryRead.Parent;
         check(actions.Children.Count==4 && actions.Children.Cast<Button>().All(b=>b.IsEnabled && b.ActualWidth>0)
-            && actions.ActualWidth>=actions.Children.Sum(b=>b.ActualSize.X)+27 && actions.TransformToVisual(Meta).TransformPoint(default).Y>=Meta.Children[0].ActualSize.Y,"four actions below title");
+            && actions.ActualWidth>=actions.Children.Sum(b=>b.ActualSize.X)+18 && actions.TransformToVisual(Meta).TransformPoint(default).Y>=Meta.Children[0].ActualSize.Y,"four actions below title");
         check(PreviewScroll.Visibility==Visibility.Visible && Pages.Children.Count==8 && ExpandPages.Content as string=="展开全部","initial eight pages");
         var heart=(Button)actions.Children[1];
         Click(heart);
