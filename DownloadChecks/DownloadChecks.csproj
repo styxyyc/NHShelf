@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>annotations</Nullable></PropertyGroup>
+<ItemGroup>
+<Compile Include="../StudioWin/Downloads.cs;../StudioWin/Downloads/Queue.cs;../StudioWin/Downloads/Transfer.cs;../StudioWin/Downloads/ArchiveCheck.cs"/>
+<Compile Include="../App/Bookshelf/PackageStream.cs;../App/Bookshelf/PackageMeter.cs"/>
+<Compile Include="../App/Core/Models.cs;../App/Core/LocalBooks.cs;../App/Core/PublicationLanguage.cs;../App/Core/Catalog.cs;../App/Core/Transport.cs;../App/Core/NetworkPolicy.cs;../App/Core/RustCore.cs"/>
+<Using Include="System.Text.Json"/><Using Include="System.Text.RegularExpressions"/>
+<Content Include="../Core/target/release/nhshelf_core.dll" Link="nhshelf_core.dll" CopyToOutputDirectory="PreserveNewest"/>
+</ItemGroup>
+<Target Name="CoreIdentity" BeforeTargets="GetAssemblyAttributes">
+<GetFileHash Files="../Core/target/release/nhshelf_core.dll"><Output TaskParameter="Hash" PropertyName="CoreHash"/></GetFileHash>
+<ItemGroup><AssemblyMetadata Include="NHShelfCoreSha256" Value="$(CoreHash)"/></ItemGroup>
+</Target>
+</Project>
