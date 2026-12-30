@@ -1,7 +1,7 @@
 namespace Shelf;
 
 // The engine owns transfer state, retry, pause and resume. This inbox only records intent.
-internal record DownloadRequest(int Id,string Title,string Thumbnail,int Pages,bool AutoStart);
+internal record DownloadRequest(int Id,string Title,string Thumbnail,int Pages,bool AutoStart,string Author="");
 internal interface IDownloadSubmission
 {
     IReadOnlyList<DownloadRequest> Pending { get; }
@@ -23,3 +23,4 @@ internal sealed class DownloadInbox(string path) : IDownloadSubmission
         Pending=next;
     }
 }
+
