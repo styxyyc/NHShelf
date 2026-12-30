@@ -48,9 +48,13 @@ export struct ShelfPage {
         }.height(44).backgroundColor(CARD).border({width:0.6,color:LINE}).borderRadius(22).systemMaterial(glass())
       }.width('100%')
     }.height(this.vm.wide ? 76 : 64).width('100%')
-    Search({value:this.vm.filter,placeholder:'搜索书架'}).height(42).width('100%').maxLength(256)
-      .backgroundColor(CARD).border({width:0.6,color:LINE,radius:22}).margin({bottom:10})
-      .onChange((s:string) => { this.vm.filter = s; this.vm.update() })
+    Row({space:8}) {
+      Search({value:this.vm.filter,placeholder:'搜索书架'}).height(42).layoutWeight(1).maxLength(256)
+        .backgroundColor(CARD).border({width:0.6,color:LINE,radius:22})
+        .onChange((s:string) => { this.vm.filter = s; this.vm.update() })
+      Button('智能筛选').height(42).backgroundColor(CARD).fontColor(this.vm.accent)
+        .onClick(() => this.vm.navigate('smart'))
+    }.width('100%').margin({bottom:10})
   }
 
   @LocalBuilder

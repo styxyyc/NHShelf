@@ -266,7 +266,20 @@ export class Follow {
   }
 }
 
+export class SmartRule {
+  state: string = 'all'
+  query: string = ''
+  language: string = ''
+  minPages: number = 0
+}
+
+export interface SavedRule {
+  name: string
+  rule: SmartRule
+}
+
 export class Shelf {
+  smartRules?: SavedRule[]
   follows?: Follow[]
   bookLists?: BookList[]
   schema: number = 1
