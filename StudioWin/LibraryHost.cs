@@ -62,7 +62,7 @@ public sealed partial class Main
         var token=session.Token;
         try{
             string[] paths;
-            if(ReferenceEquals(sender,ImportFolder)){
+            if(ReferenceEquals(sender,ImportFolder) || sender is Microsoft.UI.Xaml.Controls.MenuFlyoutItem{Tag:"folder"}){
                 var folder=await new FolderPicker(AppWindow.Id).PickSingleFolderAsync();
                 if(folder==null)return;
                 paths=[folder.Path];

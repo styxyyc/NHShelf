@@ -52,6 +52,10 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--layout")){
+                await CheckLayout(Check);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--dav-preview")){
                 var source=Path.Combine(checkRoot,"fixture");
                 var path=Path.Combine(checkRoot,"test.nhbackup");

@@ -18,18 +18,23 @@ public sealed partial class Main
     static readonly string[] states=["all","unread","reading","finished"];
     SmartShelf activeShelf=builtins[0];
     SmartShelf[] customShelves=[];
+    void ShowShelfName(){
+        ShelfLabel.Text=activeShelf.Id=="all"?"智能书架":activeShelf.Name;
+        ToolTipService.SetToolTip(ShelfPicker,"智能书架 · "+activeShelf.Name);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ShelfPicker,"智能书架 · "+activeShelf.Name);
+    }
     void LoadSmartShelves(){
         var saved=store.Read<ShelfOptions>(Owner,"smart-shelves").FirstOrDefault();
         customShelves=saved?.Custom??[];
         activeShelf=builtins.Concat(customShelves).FirstOrDefault(s=>s.Id==saved?.Selected)??builtins[0];
-        ShelfPicker.Content=activeShelf.Name;
+        ShowShelfName();
     }
     void ChooseShelf(SmartShelf shelf,SmartShelf[] custom){
         try{store.Put(Owner,"smart-shelves","rules",new ShelfOptions(shelf.Id,custom));}
         catch(Exception){Tip("书架设置保存失败，请检查可用空间");return;}
         customShelves=custom;
         activeShelf=shelf;
-        ShelfPicker.Content=shelf.Name;
+        ShowShelfName();
         NextNavigation();
         ShowList();
     }
