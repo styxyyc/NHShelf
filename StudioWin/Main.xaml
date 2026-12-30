@@ -221,9 +221,15 @@
 <StackPanel x:Name="DetailContent" Spacing="0" Margin="0,0,0,32">
 <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
 <Grid x:Name="Landscape" Width="510" HorizontalAlignment="Right" IsHitTestVisible="False">
-<Grid.Background><ImageBrush x:Name="Art" Opacity=".64" Stretch="UniformToFill"/></Grid.Background>
+<Grid.Background><ImageBrush x:Name="Art" Opacity=".48" Stretch="UniformToFill"/></Grid.Background>
 <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
 <GradientStop x:Name="StartShade" Offset="0"/><GradientStop x:Name="EndShade" Offset="1"/>
+</LinearGradientBrush></Rectangle.Fill></Rectangle>
+<Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+<GradientStop x:Name="TopWash" Offset="0"/>
+<GradientStop x:Name="MidWash" Offset="0.22"/>
+<GradientStop x:Name="LowerWash" Offset="0.66"/>
+<GradientStop x:Name="BaseWash" Offset="1"/>
 </LinearGradientBrush></Rectangle.Fill></Rectangle>
 </Grid>
 <Grid x:Name="Hero" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="30" RowSpacing="12" Padding="30,28,30,24">

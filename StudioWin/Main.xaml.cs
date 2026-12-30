@@ -94,7 +94,8 @@ public sealed partial class Main : Window
     void Caption()
     {
         var shade=Root.ActualTheme==ElementTheme.Dark?(byte)32:(byte)243;
-        StartShade.Color=Windows.UI.Color.FromArgb(255,shade,shade,shade);
+        TopWash.Color=BaseWash.Color=StartShade.Color=Windows.UI.Color.FromArgb(255,shade,shade,shade);
+        MidWash.Color=LowerWash.Color=Windows.UI.Color.FromArgb(0,shade,shade,shade);
         EndShade.Color=Windows.UI.Color.FromArgb(20,shade,shade,shade);
         var color=Root.ActualTheme==ElementTheme.Dark?Microsoft.UI.Colors.White:Microsoft.UI.Colors.Black;
         AppWindow.TitleBar.ButtonForegroundColor=color;
