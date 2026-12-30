@@ -47,7 +47,8 @@ internal sealed class UpgradeService
             data.Books.ContainsKey(id) && !existing.Contains(("favorite",id.ToString())));
         int artists = data.Artists.Keys.Count(id => !existing.Contains(("artist",id.ToString())));
         int history = data.Visits.Keys.Count(id => Api.LocalBooks.ValidSiteId(id) &&
-            data.Books.TryGetValue(id,out var book) && !existing.Contains(("history",book.Edition)));
+            data.Books.TryGetValue(id,out var book) && !existing.Contains(("history",book.Edition)) &&
+            !File.Exists(Path.Combine(progress,book.Edition+".json")));
         return new(this,source,data,history,favorites,artists,data.Files.Keys.ToArray(),warnings.ToArray());
     }
 
@@ -132,6 +133,12 @@ internal sealed class UpgradeService
                             INSERT INTO library.books(identity_path,path,local_key,title,author,pages,site_id)
                             VALUES(?,?,?,?,?,?,?)
                             """,identity,path,copy.Key,title,author,copy.Pages,Api.LocalBooks.ValidSiteId(id)?id:0);
+                        if (saved?.Card.NumPages == copy.Pages)
+                        {
+                            var language = Library.LocalLibrary.LanguageCode(saved.Labels);
+                            if (language != "und")
+                                db.Run("INSERT OR IGNORE INTO library.book_languages VALUES(?,?)",copy.Key,language);
+                        }
                         files++;
                     }
                     if (!local.TryGetValue(id,out var list)) local[id]=list=[];
