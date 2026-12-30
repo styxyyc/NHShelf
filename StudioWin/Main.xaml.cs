@@ -27,7 +27,7 @@ public sealed partial class Main : Window
     record State(string Page,string Query,int Filter,double Offset,Book Detail);
     string page="发现", query="";
     Book current,anchor;
-    int columns, size=158, noticeVersion;
+    int columns, size=146, noticeVersion;
     bool changing=true;
     double prior;
     readonly Dictionary<UIElement,int> realized=[];
@@ -72,10 +72,10 @@ public sealed partial class Main : Window
     async void Tip(string text)
     {
         int token=++noticeVersion;
-        Notice.Message=text;
-        Notice.IsOpen=true;
+        Notice.Text=text;
+        Toast.Visibility=Visibility.Visible;
         await Task.Delay(1450);
-        if(token==noticeVersion)Notice.IsOpen=false;
+        if(token==noticeVersion)Toast.Visibility=Visibility.Collapsed;
     }
     void Caption()
     {
@@ -166,7 +166,7 @@ public sealed partial class Main : Window
             "搜索结果"=>all.Where(b=>Matches(b,query)),_=>all};
         results=source.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]).ToList();
         Heading.Text=page=="发现"?page:$"{page}  ·  {results.Count}";
-        Home.Visibility=page=="发现"&&results.Count>0?Visibility.Visible:Visibility.Collapsed;
+        Shortcuts.Visibility=Home.Visibility=page=="发现"&&results.Count>0?Visibility.Visible:Visibility.Collapsed;
         Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;
         Empty.Text=page switch{"书库"=>"尚无本机副本","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         Books.ItemsSource=results;
@@ -177,7 +177,12 @@ public sealed partial class Main : Window
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
-        Search.Width=Math.Clamp(Root.ActualWidth-550,100,400);
+        Search.Width=Math.Clamp(Root.ActualWidth-500,120,460);
+        bool compact=Scroll.ActualWidth<795;
+        Grid.SetRow(Shortcuts,compact?1:0);
+        Grid.SetColumn(Shortcuts,compact?0:1);
+        Grid.SetColumnSpan(Shortcuts,compact?5:1);
+        Shortcuts.Margin=compact?new Thickness(-8,6,0,0):new Thickness(16,0,0,0);
         ArrangeCards();
         bool wide=Scroll.ActualWidth>=790;
         Grid.SetColumn(Meta,wide?1:0);
@@ -188,13 +193,16 @@ public sealed partial class Main : Window
     {
         double width=Math.Max(300,Scroll.ActualWidth-34);
         columns=Math.Max(1,(int)(width/size));
-        Layout.MinItemWidth=TopLayout.MinItemWidth=size;
+        Layout.MinItemWidth=size;
+        TopLayout.MinItemWidth=292;
         var height=Math.Round((width/columns-22)*1.39);
         if(Book.CardHeight!=height){
             Book.CardHeight=height;
             foreach(var b in all)b.Update(nameof(Book.Height));
         }
-        Hot.ItemsSource=page=="发现"?results.OrderByDescending(b=>b.Likes).Take(columns).ToList():null;
+        var hot=page=="发现"?results.OrderByDescending(b=>b.Likes).Take(Math.Max(1,(int)(width/292))).ToList():null;
+        if(hot!=null)for(int i=0;i<hot.Count;i++)hot[i].Rank=i+1;
+        Hot.ItemsSource=hot;
     }
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
     {
@@ -280,7 +288,10 @@ public sealed partial class Main : Window
         b.Update(nameof(Book.Glyph));
         b.Update(nameof(Book.Ink));
         b.Update(nameof(Book.Hint));
-        Tip(b.Favorite?"已加入收藏":"已取消收藏");
+        foreach(var repeater in new[]{Books,Hot,Related}){
+            if(repeater.ItemsSource is List<Book> source && source.IndexOf(b) is int i && i>=0 && repeater.TryGetElement(i) is Grid tile)
+                Reveal(tile,((Button)sender).Parent==tile || HasFocus(tile));
+        }
         if(current==null && page=="收藏")ShowList(Scroll.VerticalOffset);
     }
     void Download(object sender,RoutedEventArgs e)=>Enqueue(current==null?selection:new[]{current});
@@ -289,7 +300,7 @@ public sealed partial class Main : Window
         int before=queue.Count;
         foreach(var b in items)if(!queue.Contains(b))queue.Add(b);
         Clear();
-        Tip(before==queue.Count?"已在下载队列中":$"已加入演示下载队列 · {queue.Count-before} 本");
+        Tip(before==queue.Count?"已在下载队列中":$"已加入下载队列 · {queue.Count-before} 本");
         if(current!=null)Details();
     }
     void Context(object sender,RightTappedRoutedEventArgs e)
@@ -297,6 +308,9 @@ public sealed partial class Main : Window
         var card=(Grid)sender;
         var b=(Book)card.DataContext;
         var menu=new MenuFlyout();
+        var favorite=new MenuFlyoutItem{Text=b.Hint};
+        favorite.Click+=(_,_)=>Love(card.Children[1],null);
+        menu.Items.Add(favorite);
         var add=new MenuFlyoutItem{Text="直接下载"};
         add.Click+=(_,_)=>Enqueue([b]);
         menu.Items.Add(add);

@@ -45,6 +45,16 @@ public class Book : INotifyPropertyChanged
     public Uri Flag=>Language switch {
         "zh"=>Icon("cn"),"ja"=>Icon("jp"),"en"=>Icon("gb"),"ko"=>Icon("kr"),_=>null};
     static Uri Icon(string code)=>new(Path.Combine(AppContext.BaseDirectory,"Flags","flag_"+code+".png"));
+    public int Rank;
+    public string RankText=>$"{Rank:00}";
+    public string Popularity=>$"{Likes:N0}    ·    {PagesText}";
+    public SolidColorBrush Tint=>new(Rank switch {
+        1=>Windows.UI.Color.FromArgb(43,64,160,190),
+        2=>Windows.UI.Color.FromArgb(42,140,115,208),
+        _=>Windows.UI.Color.FromArgb(38,237,112,79)});
+    public int LastPage;
+    public double Progress=>LastPage*100d/Pages;
+    public Visibility Reading=>LastPage>0?Visibility.Visible:Visibility.Collapsed;
     public string PagesText=>$"{Pages} 页";
     public string Hint=>Favorite?"取消收藏":"加入收藏";
     public string Glyph=>Favorite?"\uEB52":"\uEB51";
@@ -61,7 +71,8 @@ public class Book : INotifyPropertyChanged
     BitmapImage image;
     async void Decode()
     {
-        using var file=File.OpenRead(Path.Combine(Folder,FileName));
+        var path=Path.Combine(Folder,FileName);
+        using var file=new MemoryStream(await File.ReadAllBytesAsync(path));
         using var stream=file.AsRandomAccessStream();
         image.DecodePixelWidth=272;
         await image.SetSourceAsync(stream);
