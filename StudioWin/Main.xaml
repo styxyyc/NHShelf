@@ -13,9 +13,8 @@
 <Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
 <StackPanel Spacing="4">
 <Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
-<Grid Height="{Binding Height}" CornerRadius="7">
+<Grid Height="{Binding Height}" CornerRadius="7" Background="Transparent" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
-<Image x:Name="HoverPage" IsHitTestVisible="False" Opacity="0" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{Binding Lang}">
 <Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
@@ -38,9 +37,8 @@
 <Grid Name="Ranked" Margin="8,3,8,8" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
 <Button Loaded="PressReady" Tag="Cover" Style="{StaticResource Quiet}" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
 <Grid Background="{Binding Tint}" CornerRadius="12" ColumnDefinitions="Auto,*" Padding="12" ColumnSpacing="15" BorderBrush="{Binding Outline}" BorderThickness="2">
-<Grid Width="98" Height="140" CornerRadius="7">
+<Grid Width="98" Height="140" CornerRadius="7" Background="Transparent" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
-<Image x:Name="HoverPage" IsHitTestVisible="False" Opacity="0" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" CornerRadius="3" Background="#C917171E" ToolTipService.ToolTip="{Binding Lang}"><Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White"/><Image Width="22" Height="15" Source="{Binding Flag}" Stretch="Fill"/></Grid></Border>
 <Border Background="#65000000" Visibility="{Binding Check}"><FontIcon Glyph="&#xE73E;" Foreground="White"/></Border>
 </Grid>
@@ -287,4 +285,5 @@
 <InfoBar.ActionButton><Button Click="RetryRequest" Content="重试" Loaded="PressReady"/></InfoBar.ActionButton></InfoBar>
 <Border Grid.RowSpan="2" x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" CornerRadius="16" Background="#ED24242B" Padding="18,8" IsHitTestVisible="False"><TextBlock x:Name="Notice" Foreground="White" AutomationProperties.LiveSetting="Polite"/></Border>
 </Grid></NavigationView>
+<Canvas x:Name="HoverLayer" Grid.Row="1" IsHitTestVisible="False" AutomationProperties.Name="悬停内页浮层"/>
 </Grid></Window>

@@ -42,7 +42,7 @@ public sealed partial class Main
         Failure.IsOpen=false;
         retryRequest=null;
         pendingExplore=default;
-        StopHover();
+        ResetPreviews();
         request.Cancel();
         appending=null;
         More.IsEnabled=true;
