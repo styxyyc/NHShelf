@@ -68,21 +68,42 @@ public sealed partial class Main
     void RenderPages()
     {
         double width=Math.Clamp((Scroll.ActualWidth-52-70)/SampleCount,98,152);
-        if(Pages.Tag is Book prior && prior==current){
-            foreach(Button item in Pages.Children)item.Width=width;
-            return;
+        if(Pages.Children.Count==0){
+            for(int i=1;i<=SampleCount;i++){
+                int n=i;
+                var tile=new Button{Padding=new Thickness(1),CornerRadius=new CornerRadius(6)};
+                tile.Loaded+=PressReady;
+                tile.Click+=(_,_)=>Reader(n,false);
+                ToolTipService.SetToolTip(tile,$"预览第 {i} 页");
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tile,$"预览第 {i} 页");
+                Pages.Children.Add(tile);
+            }
         }
-        Pages.Children.Clear();
+        foreach(Button tile in Pages.Children){
+            tile.Width=width;
+            tile.Height=width*1.4;
+            if(Pages.Tag!=current){
+                tile.Opacity=0;
+                tile.IsHitTestVisible=tile.IsTabStop=false;
+            }
+        }
         Pages.Tag=current;
-        for(int i=1;i<=SampleCount;i++){
-            int n=i;
-            var tile=new Button{Content=Sample(current,n),Width=width,Padding=new Thickness(1),CornerRadius=new CornerRadius(6)};
-            tile.Loaded+=PressReady;
-            tile.Click+=(_,_)=>Reader(n,false);
-            ToolTipService.SetToolTip(tile,$"预览第 {i} 页");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tile,$"预览第 {i} 页");
-            Pages.Children.Add(tile);
-        }
+    }
+
+    void FillPages(Book book,int version,int index=0)
+    {
+        if(index>=Pages.Children.Count)return;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,()=>{
+            if(version!=navigation || current!=book)return;
+            var tile=(Button)Pages.Children[index];
+            if(tile.Opacity==0){
+                tile.Content=Sample(book,index+1);
+                tile.Opacity=1;
+                tile.IsHitTestVisible=tile.IsTabStop=true;
+                Appear(tile,.35f,100);
+            }
+            FillPages(book,version,index+1);
+        });
     }
 
     async void Reader(int page,bool reading)
@@ -103,6 +124,7 @@ public sealed partial class Main
             page=Math.Clamp(n,1,SampleCount);
             viewer.Title=book.Title+" · 合成样页";
             image.Content=Sample(book,page);
+            Appear(image,.8f,85);
             label.Text=$"{page} / {SampleCount}";
             previous.IsEnabled=page>1; next.IsEnabled=page<SampleCount;
             if(!reading)return;

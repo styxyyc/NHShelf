@@ -8,7 +8,7 @@
 <StackPanel Spacing="4">
 <Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
 <Grid Height="{Binding Height}" CornerRadius="7">
-<Image ImageOpened="FadeCover" Source="{Binding Cover}" Stretch="UniformToFill"/>
+<Image ImageOpened="FadeCover" x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{Binding Lang}">
 <Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
@@ -22,8 +22,8 @@
 </Grid>
 <TextBlock Text="{Binding Author}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
 </Grid>
 </DataTemplate>
 <DataTemplate x:Key="Trending">
@@ -31,7 +31,7 @@
 <Button Loaded="PressReady" Tag="Cover" Style="{StaticResource Quiet}" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
 <Grid Background="{Binding Tint}" CornerRadius="12" ColumnDefinitions="Auto,*" Padding="12" ColumnSpacing="15" BorderBrush="{Binding Outline}" BorderThickness="2">
 <Grid Width="98" Height="140" CornerRadius="7">
-<Image Source="{Binding Cover}" ImageOpened="FadeCover" Stretch="UniformToFill"/>
+<Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" ImageOpened="FadeCover" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" CornerRadius="3" Background="#C917171E" ToolTipService.ToolTip="{Binding Lang}"><Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White"/><Image Width="22" Height="15" Source="{Binding Flag}" Stretch="Fill"/></Grid></Border>
 <Border Background="#65000000" Visibility="{Binding Check}"><FontIcon Glyph="&#xE73E;" Foreground="White"/></Border>
 </Grid>
@@ -43,8 +43,8 @@
 </StackPanel>
 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="5"><FontIcon Glyph="&#xEB51;" FontSize="12"/><TextBlock Text="{Binding Popularity}" FontSize="12"/></StackPanel>
 </Grid></Grid></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="30" Height="30" Padding="0" CornerRadius="8" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,49,14,0" Width="30" Height="30" CornerRadius="8" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="30" Height="30" Padding="0" CornerRadius="8" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,49,14,0" Width="30" Height="30" CornerRadius="8" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
 </Grid></DataTemplate>
 </Grid.Resources>
 <TitleBar Loaded="TitleReady" x:Name="Bar" IsBackButtonVisible="False" IsPaneToggleButtonVisible="True" PaneToggleRequested="Toggle">
@@ -89,9 +89,9 @@
 <TextBlock x:Name="Empty" HorizontalAlignment="Center" Margin="0,90"/>
 <ItemsRepeater x:Name="Books" ItemTemplate="{StaticResource Card}" VerticalCacheLength="1"><ItemsRepeater.Layout><UniformGridLayout x:Name="Layout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 </StackPanel></ScrollViewer>
-<Border Grid.Row="1" x:Name="Batch" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
+<Border Grid.Row="1" x:Name="Batch" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="16,10" CornerRadius="12" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20">
 <StackPanel Orientation="Horizontal" Spacing="20"><TextBlock x:Name="Count" VerticalAlignment="Center"/><Button Loaded="PressReady" Click="Download" Background="{StaticResource Ruby}" Foreground="White">批量下载</Button><Button Loaded="PressReady" Click="Cancel">取消</Button></StackPanel></Border>
-<ScrollViewer x:Name="Detail" Grid.RowSpan="2" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+<ScrollViewer x:Name="Detail" ViewChanged="DetailMoved" Grid.RowSpan="2" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
 <StackPanel Spacing="0" Margin="0,0,0,32">
 <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
 <Grid x:Name="Landscape" Width="510" HorizontalAlignment="Right" IsHitTestVisible="False">
@@ -101,8 +101,8 @@
 </LinearGradientBrush></Rectangle.Fill></Rectangle>
 </Grid>
 <Grid x:Name="Hero" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="30" RowSpacing="12" Padding="30,28,30,24">
-<Border CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left"><Image x:Name="Poster" Width="184" Stretch="Uniform"/></Border>
-<StackPanel x:Name="Meta" Grid.Column="1" Spacing="13" VerticalAlignment="Top">
+<Border CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left"><Image x:Name="Poster" Width="184" Height="263" Stretch="Uniform"/></Border>
+<StackPanel x:Name="Meta" Grid.Column="1" Spacing="12" VerticalAlignment="Top">
 <Grid ColumnDefinitions="*,Auto">
 <StackPanel Spacing="4">
 <TextBlock x:Name="Number" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
@@ -112,10 +112,10 @@
 </Grid>
 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
 <HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author" MaxWidth="180"/>
-<Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="16" Padding="14,4" FontSize="13"/>
+<Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="7" Padding="14,4" FontSize="13"/>
 </Grid>
 <StackPanel Orientation="Horizontal" Spacing="9"><Image Source="{Binding Flag}" Width="23" Height="15" Stretch="Fill" x:Name="DetailFlag"/><TextBlock x:Name="Stats" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/></StackPanel>
-<GridView x:Name="Tags" SelectionMode="None" IsItemClickEnabled="True" ItemClick="TagClicked" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+<GridView x:Name="Tags" Margin="-4,0,0,0" SelectionMode="None" IsItemClickEnabled="True" ItemClick="TagClicked" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
 <GridView.ItemTemplate><DataTemplate><Border CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}" Padding="11,5"><TextBlock Text="{Binding}" FontSize="13"/></Border></DataTemplate></GridView.ItemTemplate>
 </GridView>
 <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,4,0,0">
@@ -123,7 +123,7 @@
 <Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
 <Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
 <Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
-<Button x:Name="Jump" Loaded="PressReady" Height="42" Style="{StaticResource Quiet}" Click="Similar">相似探索  ↓</Button>
+<Button x:Name="Jump" Loaded="PressReady" Height="42" Style="{StaticResource Quiet}" Click="Similar"><StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE909;" FontSize="15"/><TextBlock Text="相似探索"/></StackPanel></Button>
 </StackPanel>
 </StackPanel></Grid></Grid>
 <Grid Margin="28,20,28,12" ColumnDefinitions="Auto,*">

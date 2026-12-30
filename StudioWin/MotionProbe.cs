@@ -1,0 +1,160 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+
+namespace Shelf;
+
+public sealed partial class Main
+{
+    // Capture this window only, never the desktop. Timings are separate from the performance run.
+    async Task Record()
+    {
+        string dir=Path.Combine(output,"frames");
+        Directory.CreateDirectory(dir);
+        await Task.Delay(850);
+        var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
+        int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
+        var watch=Stopwatch.StartNew();
+        using var stop=new System.Threading.CancellationTokenSource();
+        var capture=Task.Run(async ()=>{
+            while(!stop.IsCancellationRequested){
+                var time=watch.ElapsedMilliseconds;
+                var pixels=Capture(hwnd,w,h);
+                await File.WriteAllBytesAsync(Path.Combine(dir,$"{time:D6}-{w}-{h}.bgra"),pixels);
+                await Task.Delay((int)Math.Max(1,42-(watch.ElapsedMilliseconds-time)));
+            }
+        });
+        await Task.Delay(400);
+        var target=(Grid)Books.TryGetElement(1);
+        Reveal(target,true);
+        await Task.Delay(260);
+        Love(target.Children[1],null);
+        await Task.Delay(340);
+        Reveal(target,false);
+        Pick(target.Children[0],null);
+        await Task.Delay(840);
+        if(Related.TryGetElement(0) is Grid other)Pick(other.Children[0],null);
+        await Task.Delay(640);
+        Back();
+        await Task.Delay(550);
+        Back();
+        await Task.Delay(610);
+        Pick(((Grid)Hot.TryGetElement(0)).Children[0],null);
+        await Task.Delay(690);
+        Back();
+        await Task.Delay(480);
+        stop.Cancel();
+        await capture;
+    }
+
+    async Task MotionProbe(double dpi)
+    {
+        Directory.CreateDirectory(output);
+        var log=Path.Combine(output,"motion.txt");
+        File.WriteAllText(log,$"Scale={dpi} Animations={preferences.AnimationsEnabled}\n");
+        void Report(string step)=>File.AppendAllText(log,$"{step} y={Scroll.VerticalOffset:F1} range={VisibleRange()} opened={Book.Opened} hits={Book.Hits} merged={merged} discarded={discarded} entries={cache.Count} pixelsBytes={resident} peak={peakBytes} evicted={evicted} WS={Environment.WorkingSet} connected={connections}/{completed}\n");
+        await Task.Delay(650);
+        Report("start");
+        async Task Visit(Grid tile,string name)
+        {
+            var book=(Book)tile.DataContext;
+            var sw=Stopwatch.StartNew();
+            Pick(tile.Children[0],null);
+            double opened=sw.Elapsed.TotalMilliseconds;
+            var render=new TaskCompletionSource<double>();
+            Frame(()=>render.SetResult(sw.Elapsed.TotalMilliseconds));
+            var first=await render.Task;
+            bool ready=Poster.Source!=null && current==book && PrimaryRead.IsEnabled;
+            await Task.Delay(350);
+            Report($"{name} id={book.Id} handler={opened:F2}ms rendering={first:F2}ms ready={ready} width={(Poster.Source as BitmapImage)?.DecodePixelWidth}");
+        }
+        await Visit((Grid)Hot.TryGetElement(0),"hot");
+        Back();
+        await Task.Delay(360);
+        Report("hot-back");
+        var second=(Grid)Books.TryGetElement(1);
+        Love(second.Children[1],null);
+        QuickDownload(second.Children[2],null);
+        Report($"book2-favorite={results[1].Favorite} queued={queue.Contains(results[1])}");
+        await Visit(second,"latest");
+        var parent=current;
+        var other=(Grid)Related.TryGetElement(0);
+        await Visit(other,"related");
+        Back();
+        await Task.Delay(350);
+        Report($"nested-back={current==parent}");
+        Author(null,null);
+        await Task.Delay(220);
+        bool byAuthor=results.Contains(parent) && query==parent.Author;
+        Back();
+        await Task.Delay(320);
+        Report($"author-back={byAuthor && current==parent}");
+        Move("搜索结果",parent.Tags[0]);
+        await Task.Delay(220);
+        bool byTag=results.Contains(parent);
+        Back();
+        await Task.Delay(320);
+        Report($"tag-back={byTag && current==parent}");
+        Back();
+        await Task.Delay(380);
+        for(int i=0;i<6;i++){
+            Pick(((Grid)Books.TryGetElement(i)).Children[0],null);
+            await Task.Delay(38);
+            Back();
+            await Task.Delay(22);
+        }
+        await Task.Delay(380);
+        Report($"rapid-clean={current==null && Detail.Visibility==Visibility.Collapsed && trail.Count==0}");
+        Move("搜索结果","星野");
+        await Task.Delay(350);
+        await Visit((Grid)Books.TryGetElement(2),"search");
+        Back();
+        await Task.Delay(350);
+        Report($"query={query}");
+        Back();
+        await Task.Delay(350);
+        for(int i=1;i<=44;i++){Scroll.ChangeView(null,i*340,null,true);await Task.Delay(53);}
+        await Task.Delay(440);
+        Report("forward");
+        for(int i=43;i>=38;i--){Scroll.ChangeView(null,i*340,null,true);await Task.Delay(48);}
+        await Task.Delay(420);
+        Report("reverse");
+        var original=results[VisibleRange().first+columns];
+        var anchorTile=Tile(Books,original);
+        var y=Top(anchorTile,Scroll);
+        await Visit(anchorTile,"mid");
+        Back();
+        await Task.Delay(380);
+        Report($"same id={original.Id} relative={y:F1}->{Top(Tile(Books,original),Scroll):F1}");
+        await Visit(Tile(Books,original),"before_resize");
+        AppWindow.Resize(new((int)(830*dpi),(int)(780*dpi)));
+        await Task.Delay(650);
+        Back();
+        await Task.Delay(500);
+        var restored=Tile(Books,original);
+        Report($"resize id={original.Id} relative={y:F1}->{(restored==null?double.NaN:Top(restored,Scroll)):F1}");
+        await Shot("return-resized",50);
+        var check=Tile(Books,original);
+        if(check!=null){
+            Open(original,true,check);
+            await Task.Delay(270);
+            Nav.IsPaneOpen=true;
+            size=204;
+            ArrangeCards();
+            await Task.Delay(460);
+            Back();
+            await Task.Delay(430);
+            var large=Tile(Books,original);
+            Report($"large id={original.Id} relative={y:F1}->{(large==null?double.NaN:Top(large,Scroll)):F1}");
+            Nav.IsPaneOpen=false;
+        }
+        for(int i=0;i<42 && Scroll.VerticalOffset+1<Scroll.ScrollableHeight;i++){Scroll.ChangeView(null,Scroll.VerticalOffset+410,null,true);await Task.Delay(42);}
+        await Task.Delay(450);
+        Report("last");
+    }
+}

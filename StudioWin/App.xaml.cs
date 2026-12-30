@@ -1,13 +1,10 @@
 using System;
 using System.IO;
-using Windows.Graphics.Imaging;
-using System.Diagnostics;
 using System.ComponentModel;
 using System.Text.Json;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Shelf;
 
@@ -22,7 +19,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new Main();
-        if(Array.Exists(Environment.GetCommandLineArgs(), a=>a is "--visual" or "--probe" or "--press-probe")){
+        if(Main.ProbeMode){
             window.AppWindow.IsShownInSwitchers=false;
             window.AppWindow.Move(new(-24000,-24000));
             window.AppWindow.Show(false);
@@ -73,26 +70,6 @@ public class Book : INotifyPropertyChanged
     public void Update(string property)=>PropertyChanged?.Invoke(this,new(property));
     public static string Folder;
     public static int Requests, Opened, Hits;
-    BitmapImage image;
-    async void Decode()
-    {
-        var path=Path.Combine(Folder,FileName);
-        using var file=new MemoryStream(await File.ReadAllBytesAsync(path));
-        using var stream=file.AsRandomAccessStream();
-        image.DecodePixelWidth=272;
-        await image.SetSourceAsync(stream);
-        Opened++;
-    }
-    [System.Text.Json.Serialization.JsonIgnore]
-    public BitmapImage Cover {
-        get {
-            if(image!=null){Hits++;return image;}
-            Requests++;
-            image=new BitmapImage();
-            Decode();
-            return image;
-        }
-    }
 }
 
 static class Core

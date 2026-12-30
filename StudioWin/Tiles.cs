@@ -25,15 +25,30 @@ public sealed partial class Main
         return false;
     }
     void TileLoaded(object sender,RoutedEventArgs args){ ((Grid)sender).Tag=null; Reveal((Grid)sender,false); }
-    void Recycled(FrameworkElement sender,DataContextChangedEventArgs args)=>Reveal((Grid)sender,false);
-    static void Reveal(Grid tile,bool show)
+    void Recycled(FrameworkElement sender,DataContextChangedEventArgs args){sender.Tag=null; Reveal((Grid)sender,false);}
+    bool selecting;
+    void BatchState(bool active)
+    {
+        if(selecting==active && Batch.Visibility==(active?Visibility.Visible:Visibility.Collapsed))return;
+        selecting=active;
+        Batch.Visibility=active?Visibility.Visible:Visibility.Collapsed;
+        if(active)Appear(Batch,.45f,105);
+        foreach(var tile in realized.Keys)
+            if(tile is Grid g)Reveal(g,g.Tag is true || HasFocus(g));
+        if(Hot.ItemsSource is System.Collections.Generic.List<Book> hot)
+            foreach(var b in hot)if(Tile(Hot,b) is Grid g)Reveal(g,g.Tag is true || HasFocus(g));
+    }
+    void Reveal(Grid tile,bool show)
     {
         if(tile.Children.Count<3 || tile.DataContext is not Book book)return;
         for(int i=1;i<=2;i++){
             var action=(Button)tile.Children[i];
-            var visible=show || (i==1 && book.Favorite && tile.Name=="Ranked");
+            var visible=!selecting && (show || (i==1 && book.Favorite && tile.Name=="Ranked"));
+            if(action.Opacity!=(visible?1:0))
+                action.OpacityTransition=preferences.AnimationsEnabled && tile.IsLoaded?
+                    new ScalarTransition{Duration=TimeSpan.FromMilliseconds(visible?90:65)}:null;
             action.Opacity=visible?1:0;
-            action.IsHitTestVisible=visible;
+            action.IsHitTestVisible=action.IsTabStop=visible;
         }
     }
 

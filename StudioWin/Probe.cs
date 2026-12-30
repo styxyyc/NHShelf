@@ -15,6 +15,7 @@ using Windows.Storage.Streams;
 namespace Shelf;
 public sealed partial class Main
 {
+    internal static readonly bool ProbeMode=Array.Exists(Environment.GetCommandLineArgs(),a=>a is "--visual" or "--probe" or "--press-probe" or "--motion" or "--record");
     readonly string output=Path.Combine(AppContext.BaseDirectory,"test");
     static double Elapsed=>(DateTime.Now-Process.GetCurrentProcess().StartTime).TotalMilliseconds;
     void Log(string stage)=>File.AppendAllText(Path.Combine(output,"log.txt"),
@@ -32,9 +33,18 @@ public sealed partial class Main
     {
         await Task.Delay(name=="00-first"?0:delay);
         var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
+        int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
+        var pixels=Capture(hwnd,w,h);
+        using var file=File.Create(Path.Combine(output,name+".png"));
+        using var stream=file.AsRandomAccessStream();
+        var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)w,(uint)h,96,96,pixels);
+        await encoder.FlushAsync();
+    }
+    static byte[] Capture(nint hwnd,int w,int h)
+    {
         var dc=GetDC(hwnd);
         var buffer=CreateCompatibleDC(dc);
-        int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
         var bitmap=CreateCompatibleBitmap(dc,w,h);
         var previous=SelectObject(buffer,bitmap);
         PrintWindow(hwnd,buffer,2);
@@ -44,11 +54,7 @@ public sealed partial class Main
         DeleteObject(bitmap);
         DeleteDC(buffer);
         ReleaseDC(hwnd,dc);
-        using var file=File.Create(Path.Combine(output,name+".png"));
-        using var stream=file.AsRandomAccessStream();
-        var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
-        encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)w,(uint)h,96,96,pixels);
-        await encoder.FlushAsync();
+        return pixels;
     }
     async Task PressProbe()
     {
@@ -92,6 +98,7 @@ public sealed partial class Main
         Directory.CreateDirectory(output);
         Root.RequestedTheme=ElementTheme.Light;
         await Shot("01-home");
+        if(!mounted.Any(x=>x.DataContext==results[0] && x.Source!=null))throw new InvalidOperationException("Missing first cover");
         var tile=(Grid)Books.TryGetElement(1);
         var card=(Button)tile.Children[0];
         VisualStateManager.GoToState(card,"PointerOver",true);
@@ -146,6 +153,17 @@ public sealed partial class Main
         double dpi=Root.XamlRoot.RasterizationScale;
         var actual=AppWindow.Size;
         AppWindow.Resize(new(actual.Width+(int)Math.Round((1280-Root.ActualWidth)*dpi),actual.Height+(int)Math.Round((800-Root.ActualHeight)*dpi)));
+        if(Environment.GetCommandLineArgs().Contains("--record")){
+            await Record();
+            Application.Current.Exit();
+            return;
+        }
+        if(Environment.GetCommandLineArgs().Contains("--motion")){
+            try{await MotionProbe(dpi);}
+            catch(Exception ex){File.AppendAllText(Path.Combine(output,"motion.txt"),ex.ToString());}
+            Application.Current.Exit();
+            return;
+        }
         if(Environment.GetCommandLineArgs().Contains("--visual")){
             await DesignReview(dpi);
             Application.Current.Exit();
