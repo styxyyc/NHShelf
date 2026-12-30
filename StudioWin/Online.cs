@@ -45,7 +45,7 @@ public sealed partial class Main
     }
     OnlineCatalog online;
     IDownloadSubmission downloads;
-    sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null);
+    sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null,ExploreDeck Deck=null);
     Feed feed;
     CancellationTokenSource request=new();
     bool appending;
@@ -92,7 +92,7 @@ public sealed partial class Main
         }
         catch(Api.UserError ex){if(!token.IsCancellationRequested)Tip(ex.Message);return [];}
     }
-    async Task Browse(Api.Route route,string target,string term="",bool replace=false,Book seed=null)
+    async Task Browse(Api.Route route,string target,string term="",bool replace=false,Book seed=null,ExploreMode mode=ExploreMode.Daily)
     {
         var token=BeginRequest();
         try{
@@ -103,14 +103,13 @@ public sealed partial class Main
                 foreach(var book in next.Items.Take(2))_=Prime(book,token);
             if(hot!=null)next.Hot.AddRange(await hot);
             if(target=="探索"){
-                var pool=next.Items.Concat(next.Hot).Concat(feed?.Items??[]).DistinctBy(b=>b.Id).Take(120).ToList();
-                await online.Enrich(pool,token);
-                next=next with{Items=online.Rank(pool,seed,history,votes.Values),Seed=seed};
+                next=await BuildExplore(next,seed,seed==null?mode:ExploreMode.Similar,token);
             }
             token.ThrowIfCancellationRequested();
             SwitchList(()=>{
                 if(!replace)trail.Push(Snapshot());
                 PrepareList();
+                if(next.Deck!=null){priorExplore=savedExplore;reviewExplore=false;}
                 feed=next;
                 page=target;
                 Search.Text=query=term;
@@ -118,7 +117,7 @@ public sealed partial class Main
                 if(returning)Frame(()=>Frame(()=>RevealList(direction:1)));
                 if(target!="探索")_=online.Enrich(next.Items.Concat(next.Hot).ToList(),token);
             },target=="搜索结果"?14:0,target=="搜索结果"?0:12);
-        }catch(Exception e){Failed(e,token,()=>_=Browse(route,target,term,replace,seed));}
+        }catch(Exception e){Failed(e,token,()=>_=Browse(route,target,term,replace,seed,mode));}
         finally{if(!token.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
     }
     async void LoadMore(object sender,RoutedEventArgs e)=>await Append();

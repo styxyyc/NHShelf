@@ -109,7 +109,7 @@ internal sealed class OnlineCatalog : Api.ICache
         Labels(b);
         return b;
     }
-    public List<Book> Rank(IEnumerable<Book> pool,Book seed,IEnumerable<Book> recent=null,IEnumerable<SavedBook> feedback=null)
+    public List<Book> Rank(IEnumerable<Book> pool,Book seed,IEnumerable<Book> recent=null,IEnumerable<SavedBook> feedback=null,int? mode=null)
     {
         var votes=(feedback??[]).OrderByDescending(x=>x.At).ToList();
         var hidden=votes.Where(x=>x.Value<0).Select(x=>x.Card.Id).ToHashSet();
@@ -122,7 +122,7 @@ internal sealed class OnlineCatalog : Api.ICache
         var visits=(recent??[]).Where(b=>b.LocalPath==null && b.Pages>0 && b.LastPage>=b.Pages*.25 && !hidden.Contains(b.Id)).Take(40);
         var now=DateTimeOffset.UtcNow;
         var picks=Api.RustCore.Discovery<JsonElement[]>(new{
-            op="rank",mode=seed!=null?2:favorites.Count>0?1:0,seed=seed==null?null:Terms(seed),
+            op="rank",mode=mode??(seed!=null?2:favorites.Count>0?1:0),seed=seed==null?null:Terms(seed),
             limit=candidates.Count,origin=seed?.Id.ToString()??"",day=DateTimeOffset.UtcNow.ToUnixTimeSeconds()/86400,
             favorites=favorites.Select(b=>new{id=b.Id.ToString(),terms=Terms(b)}),
             reading=visits.Select(b=>new{terms=Terms(b),pages=b.Pages,coverage=(double)b.LastPage/b.Pages,days=(now-b.Visited).TotalDays}),

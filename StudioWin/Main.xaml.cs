@@ -69,6 +69,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
         Closed+=(_,_)=>{deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
+        Root.KeyDown+=ExploreKey;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Caption();
         changing=false;
@@ -117,12 +118,18 @@ public sealed partial class Main : Window
         var same=feed==state.Feed && page==state.Page && query==state.Query && Language.SelectedIndex==state.Filter;
         var old=current;
         feed=state.Feed;
+        if(feed?.Deck!=null){
+            priorExplore=state.Prior;
+            reviewExplore=state.Reviewing;
+            savedExplore=feed;
+        }
         page=state.Page;
         query=Search.Text=state.Query;
         changing=true;
         Language.SelectedIndex=state.Filter;
         changing=false;
         if(state.Detail==null)PrepareList();
+        if(same && page=="探索")ShowExplore();
         if(!same || (state.Detail==null && page is "收藏" or "下载" or "历史" or "关注作者"))ShowList(state.Offset,prepared);
         if(state.Detail!=null)Open(state.Detail,false,restore:state);
         else if(same && state.Columns==columns && state.Height==Book.CardHeight &&
@@ -140,6 +147,7 @@ public sealed partial class Main : Window
             _=Browse(new(NativeShelf.Core.Area.Favorites,term),target,term);
             return;
         }
+        if(target=="探索" && savedExplore!=null){ResumeExplore();return;}
         if(target is "发现" or "探索" or "搜索结果" or "今日热门"){
             _=Browse(target switch{"搜索结果"=>new(NativeShelf.Core.Area.Search,term),"今日热门"=>new(NativeShelf.Core.Area.Hot),_=>new()},target,term);
             return;
@@ -231,6 +239,7 @@ public sealed partial class Main : Window
     void Refresh()
     {
         failedImages.Clear();
+        if(current==null && page=="探索"){RenewExplore(null,null);return;}
         if(current==null && (feed!=null || page=="发现")){
             _=Browse(feed==null?new():feed.Route with{Page=1},page,query,true,feed?.Seed);
             return;
@@ -270,15 +279,15 @@ public sealed partial class Main : Window
         if(page=="关注作者")Heading.Text=$"关注作者 · {authors.Count}";
         HistoryTools.Visibility=page=="历史"?Visibility.Visible:Visibility.Collapsed;
         if(page=="历史")ShowReadingSummary();
-        if(page=="探索" && feed?.Seed==null && account!=null)Heading.Text="为你探索";
-        if(page=="探索" && feed?.Seed!=null)Heading.Text=$"探索 · #{feed.Seed.Id}";
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
         Home.Visibility=page=="发现" && feed?.Hot.Any(b=>Language.SelectedIndex==0 || b.Language==Book.Codes[Language.SelectedIndex])==true?Visibility.Visible:Visibility.Collapsed;
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
         Empty.Text=page switch{"历史" when readingStates.Count==0=>"开始阅读后，进度会显示在这里。","书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
-        if(!ReferenceEquals(Books.ItemsSource,results))Books.ItemsSource=results;
+        ShowExplore();
+        var cards=page=="探索"?null:results;
+        if(!ReferenceEquals(Books.ItemsSource,cards))Books.ItemsSource=cards;
         ArrangeCards();
         Frame(()=>{
             if(Math.Abs(Scroll.VerticalOffset-offset)>.5)Scroll.ChangeView(null,offset,null,true);
@@ -358,7 +367,7 @@ public sealed partial class Main : Window
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
     {
         // A distant jump can leave a focused recycled row as the repeater anchor.
-        if(Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && results.Count>0 && Books.TryGetElement(0)==null){
+        if(page!="探索" && Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && results.Count>0 && Books.TryGetElement(0)==null){
             Scroll.Focus(FocusState.Programmatic);
             Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         }

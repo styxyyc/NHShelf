@@ -121,6 +121,42 @@
 </Style></StackPanel.Resources>
 </StackPanel></Grid>
 <StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
+<StackPanel x:Name="ExplorePanel" Visibility="Collapsed" Margin="11,0" Spacing="16">
+<local:TagPanel>
+<Button Content="今日推荐" Click="DailyExplore"/>
+<Button Content="根据收藏" Click="FavoriteExplore"/>
+<Button Content="相似作品" Click="SimilarExplore"/>
+<Button x:Name="PreviousQueue" Content="上一队列" Click="SwapExplore"/>
+<Button Content="换一批" Click="RenewExplore"/>
+</local:TagPanel>
+<Grid x:Name="Offer" ColumnSpacing="24">
+<Grid.ColumnDefinitions><ColumnDefinition Width="2*" MaxWidth="316"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+<Grid Height="392" CornerRadius="10" VerticalAlignment="Top" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+<Image Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="Uniform"/>
+<Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" BorderThickness="0" AutomationProperties.Name="查看详情" Click="OfferDetail"/>
+</Grid>
+<StackPanel Grid.Column="1" Spacing="14" MaxWidth="570" HorizontalAlignment="Left">
+<TextBlock x:Name="OfferPosition" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<TextBlock Text="{Binding Title}" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"/>
+<TextBlock x:Name="OfferInfo" TextWrapping="Wrap"/>
+<TextBlock x:Name="OfferTags" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<local:TagPanel>
+<Button Content="开始阅读" Click="ReadOffer" Background="{StaticResource Ruby}" Foreground="White"/>
+<Button Content="查看详情" Click="OfferDetail"/>
+<Button Content="以这本书探索" Click="SeedOffer"/>
+</local:TagPanel>
+<local:TagPanel>
+<Button Content="喜欢" Tag="1" Click="OfferVote"/>
+<Button Content="不感兴趣" Tag="-1" Click="OfferVote"/>
+<Button x:Name="UndoOffer" Content="撤销反馈" Tag="0" Click="OfferVote"/>
+</local:TagPanel>
+</StackPanel>
+</Grid>
+<local:TagPanel>
+<Button x:Name="BackOffer" Content="←  上一本" Click="PrevOffer"/>
+<Button x:Name="ForwardOffer" Content="下一本  →" Click="NextOffer" Background="{StaticResource Ruby}" Foreground="White"/>
+</local:TagPanel>
+</StackPanel>
 <StackPanel x:Name="Home">
 <Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button Loaded="PressReady" HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Trending}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
