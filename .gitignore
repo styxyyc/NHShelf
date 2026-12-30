@@ -102,3 +102,5 @@ AGENTS.md
 !Core/samples/exchange/*.json
 !Core/samples/*.cbz
 !/versions.json
+
+/dist6/

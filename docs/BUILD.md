@@ -121,3 +121,7 @@ Windows Build.ps1 调用 Native/Build.ps1 生成两个 DLL。移动端从仓库�
     ./Core/BuildMobile.ps1 -OhosNative $env:OHOS_NATIVE
 
 Android 目标为 aarch64-linux-android、x86_64-linux-android，鸿蒙为 aarch64-unknown-linux-ohos。详见 [Android](../Android/README.md)、[HarmonyOS](../HarmonyOS/BUILD.md) 和 [公共接口](CORE.md)。
+
+## Windows 6.0 WinUI 3
+
+Use a clean x64 checkout with Windows SDK 26100 and .NET 10. Follow Native/Build.ps1 to build the two Rust libraries. Copy nhshelf_core.dll and nhshelf_pixels.dll into Core/target/release. Use PowerShell 7 to run Pack6.ps1 with -Compiler pointing to Inno Setup ISCC.exe and -Crt pointing to the x64 Microsoft Visual C++ redistributable CRT folder. Outputs are in dist6. The older App and Pack.ps1 instructions describe the 5.x WPF client.
