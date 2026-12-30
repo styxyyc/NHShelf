@@ -100,6 +100,8 @@ public sealed partial class Main
                 if(pt.Y+box.ActualHeight<=0 || pt.Y>=view.ViewportHeight)continue;
                 visible.Add((b,img,box.ActualWidth,pt));
             }
+            if(hoverBuffer!=null && page=="发现" && current==null)
+                hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
             foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
                 Want(item.Book,Band(item.Width),item.Target);
             if(current==null && page=="探索" && Offered!=null){

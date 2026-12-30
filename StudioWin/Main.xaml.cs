@@ -60,14 +60,19 @@ public sealed partial class Main : Window
         }
         Books.ElementPrepared+=(_,e)=>realized[e.Element]=e.Index;
         Books.ElementClearing+=(_,e)=>realized.Remove(e.Element);
+        Activated+=(_,e)=>{
+            hoverActive=e.WindowActivationState!=WindowActivationState.Deactivated;
+            if(!hoverActive)ResetPreviews();
+        };
         Root.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler((_,e)=>{
+            DismissPreview(true);
             if(readingView==null && e.GetCurrentPoint(Root).Properties.IsXButton1Pressed){Back();e.Handled=true;}
         }),true);
         ShortcutKey(VirtualKey.F5,0,Refresh);
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
-        ShortcutKey(VirtualKey.Escape,0,()=>{if(selecting)Clear();else Back();});
-        Closed+=(_,_)=>{deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
+        ShortcutKey(VirtualKey.Escape,0,()=>{if(DismissPreview(true))return;if(selecting)Clear();else Back();});
+        Closed+=(_,_)=>{ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.KeyDown+=ExploreKey;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
@@ -317,6 +322,7 @@ public sealed partial class Main : Window
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
+        DismissPreview(true);
         bool narrow=Root.ActualWidth<720;
         var slot=narrow?NarrowSearch:WideSearch;
         if(slot.Children.Count==0){
