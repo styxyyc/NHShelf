@@ -1,0 +1,1 @@
+{"version":1,"rules":[{"name":"长篇在读","state":"reading","query":"月 🌙","language":"ja","minPages":32,"multiOnly":true},{"name":"English","state":"unread","query":"","language":"en","minPages":1,"multiOnly":false}]}

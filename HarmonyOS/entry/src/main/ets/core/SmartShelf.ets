@@ -1,7 +1,7 @@
 import { Book, Shelf, SmartRule, author } from './Models'
 import { languages } from '../net/Codec'
 
-function languageCode(raw:string):string {
+export function languageCode(raw:string):string {
   const value = raw.trim().toLowerCase()
   if (['zh','zh-cn','zh-hans','zh-hant','zh-tw','zh-hk','chinese','中文','简体中文','繁体中文','繁體中文'].includes(value)) return 'zh'
   if (['ja','jp','ja-jp','jpn','japanese','日文','日本語'].includes(value)) return 'ja'

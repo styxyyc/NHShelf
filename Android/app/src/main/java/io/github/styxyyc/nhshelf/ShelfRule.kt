@@ -34,6 +34,8 @@ private fun Book.smartFinished(): Boolean {
 internal data class ShelfRule(
     val state: String = "all", val query: String = "", val language: String = "", val minPages: Int = 0
 ) {
+    fun smartLanguage(): String = if (language.any { it in "、,，" }) bookLanguage(language) else languageCode(language)
+
     fun json(): JSONObject = JSONObject().put("state", state).put("query", query)
         .put("language", language).put("minPages", minPages)
 
@@ -45,7 +47,7 @@ internal data class ShelfRule(
             .put("current", book.page).put("furthest", book.notes.furthest)
             .put("finished", book.smartFinished())
             .put("multi", false)) // Android has no edition grouping. Never offer multiOnly.
-        return JSONObject().put("op", "smart").put("items", rows).put("rule", json().put("language", if (language.any { it in "、,，" }) bookLanguage(language) else languageCode(language)))
+        return JSONObject().put("op", "smart").put("items", rows).put("rule", json().put("language", smartLanguage()))
     }
 
     companion object {

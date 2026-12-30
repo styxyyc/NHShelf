@@ -1,3 +1,7 @@
+import { picker } from '@kit.CoreFileKit'
+import { util } from '@kit.ArkTS'
+import { FileSource, encoded, writeFile } from '../storage/Files'
+import { ruleDocument, previewRules } from '../core/RuleExchange'
 import { LibraryModel } from '../state/LibraryModel'
 import { Book, SavedRule, SmartRule } from '../core/Models'
 import { smartBooks } from '../core/SmartShelf'
@@ -47,7 +51,7 @@ export struct SmartPage {
     const name = this.name.trim()
     const old = this.vm.shelf.smartRules ?? []
     if (!name || this.vm.incognito) return
-    if (old.some((s:SavedRule) => s.name === name)) {
+    if (old.some((s:SavedRule) => s.name.trim().toLowerCase() === name.toLowerCase())) {
       this.vm.toast('规则名称已存在')
       return
     }
@@ -62,21 +66,84 @@ export struct SmartPage {
     this.vm.toast('筛选规则已保存')
   }
 
+  private async exchangeRules(exporting:boolean):Promise<void> {
+    const vm = this.vm
+    if (!vm.ui || !vm.context || vm.incognito) return
+    const shelf = vm.shelf
+    const token = vm.routeToken
+    const active = ():boolean => vm.shelf === shelf && vm.routeToken === token && !vm.incognito && vm.screen === 'smart'
+    const limit = 4 * 1024 * 1024
+    try {
+      const data = ruleDocument(exporting ? shelf.smartRules ?? [] : [])
+      const count = data.rules.length
+      if (exporting && count === 0) {
+        vm.toast('没有符合交换格式的规则')
+        return
+      }
+      const dialog = new picker.DocumentViewPicker(vm.context)
+      const paths = exporting ? await dialog.save({newFileNames:['NHShelf-rules.json']}) :
+        await dialog.select({maxSelectNumber:1,fileSuffixFilters:['筛选规则|.json']})
+      if (!paths.length || !active()) return
+      const old = shelf.smartRules ?? []
+      if (exporting) {
+        const bytes = encoded(JSON.stringify(data))
+        if (bytes.byteLength > limit) throw new Error('规则文件过大')
+        writeFile(paths[0],bytes)
+        vm.toast('已导出 ' + count + ' 条，跳过 ' + (old.length - count) + ' 条')
+        return
+      }
+      const input = new FileSource(paths[0])
+      let text = ''
+      try {
+        if (input.length > limit) throw new Error('规则文件过大')
+        text = util.TextDecoder.create('utf-8',{fatal:true}).decodeToString(input.read(0,input.length))
+      } finally { input.close() }
+      const plan = previewRules(text,old)
+      const summary = '新增 ' + plan.additions.length + ' 条，同名跳过 ' + plan.conflicts + ' 条，不支持 ' + plan.unsupported + ' 条'
+      if (!plan.additions.length) {
+        vm.toast(summary)
+        return
+      }
+      const lines = plan.additions.map((item:SavedRule) => {
+        const r = item.rule
+        const state = ['全部','未读','在读','已读'][states.indexOf(r.state)]
+        return item.name + ' · ' + [state,r.query,r.language,r.minPages ? '至少 ' + r.minPages + ' 页' : '']
+          .filter((part:string) => part.length > 0).join(' · ')
+      })
+      const choice = await vm.ui.getPromptAction().showDialog({
+        title:'导入筛选规则', message:summary + '\n\n' + lines.join('\n'),
+        buttons:[{text:'取消',color:MUTED},{text:'确认导入',color:vm.accent}]
+      })
+      if (choice.index !== 1 || !active()) return
+      const current = shelf.smartRules ?? []
+      const names = new Set<string>(current.map((item:SavedRule) => item.name.trim().toLowerCase()))
+      shelf.smartRules = current.concat(plan.additions.filter((item:SavedRule) => !names.has(item.name.trim().toLowerCase())))
+      if (!vm.persist(false)) shelf.smartRules = current
+    } catch (_) {
+      if (active()) vm.toast(exporting ? '导出失败，请检查文件权限和大小' : '规则文件无效、版本不支持或超过 4 MiB')
+    }
+  }
+
   @Builder
   savedMenu() {
     Menu() {
+      MenuItem({content:'导入规则…'}).onClick(() => { this.exchangeRules(false) })
+      MenuItem({content:'导出规则…'}).enabled((this.vm.shelf.smartRules?.length ?? 0) > 0)
+        .onClick(() => { this.exchangeRules(true) })
       ForEach(this.vm.shelf.smartRules ?? [], (s:SavedRule) => {
         MenuItem({content:s.name}).onClick(() => this.applyRule(s.rule))
       },(s:SavedRule) => s.name)
-      MenuItem({content:'移除规则'}) {
-        Menu() {
-          ForEach(this.vm.shelf.smartRules ?? [], (s:SavedRule) => {
-            MenuItem({content:s.name}).onClick(() => {
-              const old = this.vm.shelf.smartRules ?? []
-              this.vm.shelf.smartRules = old.filter((item:SavedRule) => item.name !== s.name)
-              if (!this.vm.persist(false)) this.vm.shelf.smartRules = old
-            })
-          },(s:SavedRule) => s.name)
+      if ((this.vm.shelf.smartRules?.length ?? 0) > 0) {
+        MenuItem({content:'移除规则'}) {
+          Menu() {
+            ForEach(this.vm.shelf.smartRules ?? [], (s:SavedRule) => {
+              MenuItem({content:s.name}).onClick(() => {
+                const old = this.vm.shelf.smartRules ?? []
+                this.vm.shelf.smartRules = old.filter((item:SavedRule) => item.name !== s.name)
+                if (!this.vm.persist(false)) this.vm.shelf.smartRules = old
+              })
+            },(s:SavedRule) => s.name)
+          }
         }
       }
     }
@@ -106,8 +173,8 @@ export struct SmartPage {
         Text(this.pending ? '筛选中…' : this.error ? '筛选不可用' : this.results.length + ' 本')
           .fontColor(MUTED).fontSize(13).layoutWeight(1)
         if (!this.vm.incognito) {
-          Button('已保存').fontSize(13).fontColor(INK).backgroundColor(SOFT)
-            .enabled((this.vm.shelf.smartRules?.length ?? 0) > 0).bindMenu(this.savedMenu)
+          Button('更多').fontSize(13).fontColor(INK).backgroundColor(SOFT)
+            .bindMenu(this.savedMenu)
           Button(this.saving ? '取消' : '保存').fontSize(13).fontColor(this.vm.accent).backgroundColor(SOFT)
             .onClick(() => { this.saving = !this.saving })
         }

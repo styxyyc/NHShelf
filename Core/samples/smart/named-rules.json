@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "rules": [
+    {"name":"未读作品","state":"unread","query":"","language":"","minPages":0,"multiOnly":false},
+    {"name":"日文在读","state":"reading","query":"月🌙","language":"ja","minPages":12,"multiOnly":false},
+    {"name":"已读中文","state":"finished","query":"","language":"zh","minPages":1,"multiOnly":false},
+    {"name":"多版本","state":"all","query":"","language":"","minPages":0,"multiOnly":true}
+  ]
+}
