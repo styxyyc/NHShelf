@@ -2,9 +2,9 @@
 param([Parameter(Mandatory)][string]$Compiler,[Parameter(Mandatory)][string]$Crt)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$out='dist6/NHShelf-6.0.0'
+$out='dist6/NHShelf-6.1.0'
 if(Test-Path $out){throw 'Use a clean output directory'}
-dotnet publish StudioWin -c Release -r win-x64 --self-contained true -p:Version=6.0.0 -p:ShelfChecks=false -p:NuGetAudit=false -o $out
+dotnet publish StudioWin -c Release -r win-x64 --self-contained true -p:IsolatedPreview=false -p:ShelfChecks=false -p:NuGetAudit=false -o $out
 if($LASTEXITCODE){throw 'publish failed'}
 foreach($name in 'NHShelf.exe','NHShelf.pri','nhshelf_pixels.dll','nhshelf_core.dll','Microsoft.WindowsAppRuntime.dll'){
  if(!(Test-Path "$out/$name")){throw $name}

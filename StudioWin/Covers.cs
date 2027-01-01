@@ -103,6 +103,9 @@ public sealed partial class Main
     }
     void PlanImages()
     {
+#if SHELF_CHECKS
+        if(layerOnly)return;
+#endif
         if(planQueued)return;
         planQueued=true;
         DispatcherQueue.TryEnqueue(()=>{

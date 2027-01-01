@@ -441,6 +441,9 @@ public sealed partial class Main : Window
     }
     void Moved(object sender,ScrollViewerViewChangedEventArgs args)
     {
+#if SHELF_CHECKS
+        if(layerOnly)return;
+#endif
         // A distant jump can leave a focused recycled row as the repeater anchor.
         if(page!="探索" && Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && results.Count>0 && Books.TryGetElement(0)==null){
             Scroll.Focus(FocusState.Programmatic);

@@ -46,6 +46,58 @@ public sealed partial class Main
         }
     }
 
+    [System.Diagnostics.Tracing.EventSource(Name="Shelf-RenderProbe",Guid="84d13477-dbae-4362-a04f-96884293804b")]
+    sealed class LayerEvents:System.Diagnostics.Tracing.EventSource{
+        public void FrameSample(int layer,int frame,int micros)=>WriteEvent(1,layer,frame,micros);
+    }
+    bool layerOnly;
+    async Task Layers(Action<bool,string> check,Func<Func<bool>,Task> wait){
+        await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
+        await wait(()=>page=="搜索结果" && Still.Source==null && decoding.Count==0);
+        desktopPrefs=desktopPrefs with{AutoPage=false};
+        var items=Enumerable.Range(3000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
+        using var events=new LayerEvents();
+        var template=Books.ItemTemplate;
+        int tileHeight=(int)Math.Round(Tile(Books,results[0]).ActualSize.Y);
+        var flat=(DataTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><Grid Margin='4,3,4,10' Height='"+tileHeight+"' Background='SteelBlue'/></DataTemplate>");
+        var images=mounted.Select(i=>i.Source).OfType<Microsoft.UI.Xaml.Media.Imaging.BitmapImage>().Distinct().ToArray();
+        check(images.Length>0,$"cache sources={images.Length}");
+        for(int layer=0;layer<=5;layer++){
+            layerOnly=layer<4;
+            Root.Visibility=layer==0?Visibility.Collapsed:Visibility.Visible;
+            if(layer>0){
+                if(layer==3)foreach(var b in items)cache.Store(b,images[b.Id%images.Length],320,long.MaxValue,_=>false);
+                if(layer==4)cache=new();
+                Books.ItemsSource=null;
+                Books.ItemTemplate=layer==1?flat:template;
+                ShowList(prepared:items);
+                await wait(()=>Scroll.ScrollableHeight>2400 && decoding.Count==0);
+            }
+            await Task.Delay(250);
+            var times=new List<double>();
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            int reads=Book.Requests;
+            double peak=0;
+            void Tick(object sender,object args){
+                times.Add(clock.Elapsed.TotalMilliseconds);
+                int i=times.Count;
+                events.FrameSample(layer,i,(int)(times[^1]*1000));
+                if(layer>0 && i<=80)Scroll.ChangeView(null,(40-Math.Abs(40-i))*60,null,true);
+                peak=Math.Max(peak,Scroll.VerticalOffset);
+                if(i==90)done.TrySetResult();
+            }
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Tick;
+            try{await done.Task.WaitAsync(TimeSpan.FromSeconds(10));}
+            finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Tick;}
+            var gaps=times.Zip(times.Skip(1),(a,b)=>b-a).Order().ToArray();
+            int shown=mounted.Count(i=>i.Source!=null && i.DataContext is Book b && items.Contains(b));
+            check((layer==0 || peak>=2300) && (layer<3?shown==0:shown>0) && (layer>=4 || Book.Requests==reads),
+                $"layer={layer} UTC={DateTime.UtcNow:O} peak={peak} images={shown} reads={Book.Requests-reads} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)}");
+            File.WriteAllLines(Path.Combine(output,$"layer-{layer}.txt"),times.Select(t=>t.ToString("F4",System.Globalization.CultureInfo.InvariantCulture)));
+        }
+    }
+
     async Task ScrollCheck(Action<bool,string> check,Func<Func<bool>,Task> wait){
         await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
         await wait(()=>page=="搜索结果" && Still.Source==null);
@@ -175,6 +227,7 @@ public sealed partial class Main
                 }
                 return;
             }
+            if(Environment.GetCommandLineArgs().Contains("--layers")){await Layers(Check,Wait);return;}
             if(Environment.GetCommandLineArgs().Contains("--scroll-check")){
                 await ScrollCheck(Check,Wait);
                 return;

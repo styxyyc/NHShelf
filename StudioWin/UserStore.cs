@@ -54,21 +54,52 @@ internal sealed class UserStore : IDisposable
     public void Remove(int owner,string kind,string edition){
         db.Run("DELETE FROM shelf WHERE owner=? AND kind=? AND edition=?",owner,kind,edition);
     }
+    // A committed deletion has no history row. A rollback (including process exit)
+    // leaves the row in place, so its staged progress belongs back at the original path.
+    internal void RecoverVisits(int owner,string folder){
+        string pending=Path.Combine(folder,".removing");
+        if(!Directory.Exists(pending))return;
+        foreach(var file in Directory.EnumerateFiles(pending,"*.json")){
+            string key=Path.GetFileNameWithoutExtension(file);
+            string original=Path.Combine(folder,Path.GetFileName(file));
+            if(db.Get("SELECT 1 FROM shelf WHERE owner=? AND kind='history' AND edition=?",r=>r.Number(),owner,key).Count>0){
+                if(!File.Exists(original))File.Move(file,original);
+            }else File.Delete(file);
+        }
+    }
     internal async Task RemoveVisitsAsync(int owner,string edition,string folder){
         await Visits.FlushAsync().ConfigureAwait(false);
         await Task.Run(()=>{
             using var db=new Api.Sqlite(path);
             db.Run("PRAGMA busy_timeout=3000");
             db.Run("PRAGMA secure_delete=ON");
-            db.Transaction(()=>{
-                List<string> keys=edition!=null?[edition]:db.Get("SELECT edition FROM shelf WHERE owner=? AND kind='history'",r=>r.Text(),owner);
-                foreach(var key in keys){
-                    if(key!=Path.GetFileName(key))throw new InvalidDataException("无效阅读记录");
-                    db.Run("DELETE FROM shelf WHERE owner=? AND kind='history' AND edition=?",owner,key);
-                    var file=Path.Combine(folder,key+".json");
-                    if(File.Exists(file))File.Delete(file);
+            string pending=Path.Combine(folder,".removing");
+            var staged=new List<(string File,string Temp)>();
+            try{
+                db.Transaction(()=>{
+                    List<string> keys=edition!=null?[edition]:db.Get("SELECT edition FROM shelf WHERE owner=? AND kind='history' ORDER BY edition",r=>r.Text(),owner);
+                    foreach(var key in keys){
+                        if(key!=Path.GetFileName(key) || string.IsNullOrEmpty(key) || key.Contains(':'))throw new InvalidDataException("无效阅读记录");
+                        var file=Path.Combine(folder,key+".json");
+                        if(Directory.Exists(folder)){
+                            Directory.CreateDirectory(pending);
+                            var temp=Path.Combine(pending,key+".json");
+                            try{File.Move(file,temp);staged.Add((file,temp));}
+                            catch(FileNotFoundException){ /* A visit may have no per-book settings. */ }
+                        }
+                        db.Run("DELETE FROM shelf WHERE owner=? AND kind='history' AND edition=?",owner,key);
+                    }
+                });
+            }catch{
+                foreach(var entry in staged)File.Move(entry.Temp,entry.File);
+                throw;
+            }
+            foreach(var entry in staged){
+                try{File.Delete(entry.Temp);}
+                catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){
+                    System.Diagnostics.Trace.TraceWarning("Deferred progress cleanup until next profile load");
                 }
-            });
+            }
         }).ConfigureAwait(false);
     }
     public void Dispose(){

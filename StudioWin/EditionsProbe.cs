@@ -198,6 +198,19 @@ public sealed partial class Main
                 Summary(0,0,"profile isolated");
                 Login(12);
                 Summary(2,1,"reload counts");
+                var files=history.Select(b=>ProgressPath(b.Edition)).Order(StringComparer.Ordinal).ToArray();
+                var original=File.ReadAllBytes(files[0]);
+                using(var held=File.Open(files[1],FileMode.Open,FileAccess.Read,FileShare.None)){
+                    bool blocked=false;
+                    try{await store.RemoveVisitsAsync(Owner,null,Path.GetDirectoryName(files[0]));}
+                    catch(IOException){blocked=true;}
+                    Check(blocked && File.ReadAllBytes(files[0]).SequenceEqual(original) && store.Read<SavedBook>(Owner,"history").Count==2,"locked second file rolls back first file and both rows");
+                }
+                var pending=Path.Combine(Path.GetDirectoryName(files[0]),".removing");
+                File.Move(files[0],Path.Combine(pending,Path.GetFileName(files[0])));
+                File.WriteAllText(Path.Combine(pending,"committed.json"),"{}");
+                Login(12);
+                Check(File.ReadAllBytes(files[0]).SequenceEqual(original) && !Directory.EnumerateFiles(pending).Any(),"restart restores uncommitted progress and cleans committed deletion");
                 AppWindow.ResizeClient(new((int)(420*Root.XamlRoot.RasterizationScale),(int)(690*Root.XamlRoot.RasterizationScale)));
                 await Shot("history-compact",520);
                 await DeleteVisit(history.Single(b=>b.LocalPath==paths[1]));

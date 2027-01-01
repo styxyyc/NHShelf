@@ -23,6 +23,8 @@ public sealed partial class Main
     }
     void RestoreHistory()
     {
+        try{store.RecoverVisits(Owner,Path.Combine(ProfileRoot,"progress"));}
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException){Tip("部分阅读记录无法恢复或清理，请检查文件权限");}
         readingStates.Clear();
         var restored=new HashSet<int>();
         foreach(var entry in store.Read<SavedBook>(Owner,"history")){
