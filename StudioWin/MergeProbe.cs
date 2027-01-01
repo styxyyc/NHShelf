@@ -79,6 +79,9 @@ public sealed partial class Main
             var file=items[0].Path;
             await OpenArchive(file);
             await Task.Delay(450);
+            // Turning a page alone must not detach a book from the account defaults.
+            Check(readingView.Saved.FollowAccount,"new archive follows account defaults");
+            readingView.Mode(0);
             await readingView.Show(2);
             Check(readingView.Current==2 && readingView.Stats.EndsWith("error="),"reader page 2 "+readingView.Stats);
             CloseReader();
@@ -161,7 +164,7 @@ public sealed partial class Main
                 }
                 var old=await ReadState(file);
                 var fresh=await ReadState(items[1].Path);
-                Check(old.Page==2 && old.Mode==0 && fresh.Mode==1 && fresh.RTL && fresh.Ahead==1,"new book defaults and previous book override");
+                Check(old.Page==2 && !old.FollowAccount && old.Mode==0 && fresh.FollowAccount && fresh.Mode==1 && fresh.RTL && fresh.Ahead==1,"new book defaults and previous book override");
                 Move("下载");
                 await Until(()=>page=="下载");
                 Move("设置",jumpToDownloads:true);
@@ -176,7 +179,7 @@ public sealed partial class Main
             Check(library.Search().Count==2 && File.Exists(file),"removed index stays removed on reopen, file retained");
             var report=await Track(library.ImportAsync([file,Path.GetDirectoryName(file)],session.Token));
             Check(library.Search().Count==3 && report.Issues.Count==0,"file and directory import deduplicated");
-        }catch(Exception e){File.AppendAllText(trace,e.ToString());}
+        }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
         finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }
 }

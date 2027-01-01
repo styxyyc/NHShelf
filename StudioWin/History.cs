@@ -73,7 +73,7 @@ public sealed partial class Main
     async void ClearHistory(object sender,RoutedEventArgs args)
     {
         var confirm=new ContentDialog{XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,Title="清除阅读历史？",
-            Content="清除此身份的阅读记录和进度，保留本地漫画文件。",PrimaryButtonText="清除",CloseButtonText="取消"};
+            Content="将清除当前身份下所有历史作品的阅读记录、续读位置和单本阅读设置。漫画文件和收藏会保留。",PrimaryButtonText="清除",CloseButtonText="取消",DefaultButton=ContentDialogButton.Close};
         bool yes=false;
         confirm.PrimaryButtonClick+=(_,_)=>yes=true;
 #if SHELF_CHECKS

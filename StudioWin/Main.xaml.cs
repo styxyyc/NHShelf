@@ -528,8 +528,16 @@ public sealed partial class Main : Window
         var b=(Book)card.DataContext;
         var menu=new MenuFlyout();
         if(page=="历史" && current==null){
-            var remove=new MenuFlyoutItem{Text="删除阅读记录"};
-            remove.Click+=(_,_)=>{DeleteVisit(b);ShowList(Scroll.VerticalOffset);};
+            var remove=new MenuFlyoutItem{Text="清除此书的阅读记录…"};
+            remove.Click+=async (_,_)=>{
+                var confirm=new ContentDialog{XamlRoot=Root.XamlRoot,RequestedTheme=Root.RequestedTheme,
+                    Title="清除此书的阅读记录？",Content="将同时清除此版本的续读位置和单本阅读设置。漫画文件会保留。",
+                    PrimaryButtonText="清除",CloseButtonText="取消",DefaultButton=ContentDialogButton.Close};
+                bool accepted=false;
+                confirm.PrimaryButtonClick+=(_,_)=>accepted=true;
+                await Present(confirm);
+                if(accepted){DeleteVisit(b);ShowList(Scroll.VerticalOffset);}
+            };
             menu.Items.Add(remove);
             if(b.LocalPath!=null){menu.ShowAt(card,e.GetPosition(card));return;}
         }
