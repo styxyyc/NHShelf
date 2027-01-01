@@ -75,7 +75,12 @@ public sealed partial class Main{
         r.ActivateTile(181);
         await until(()=>r.Current==181);
         check(!r.Opened && r.Saved.Furthest==182,"tile click preserves furthest");
-        CloseReader();
+        var saved=r.Saved;
+        r.Command(VirtualKey.T);
+        await until(()=>r.Tiles>0);
+        check(r.PreviewCommand(VirtualKey.Left,true) && !r.Opened && readingView==r && r.Saved==saved,"Alt+Left closes overview without turning");
+        check(!r.PreviewCommand(VirtualKey.Left,false),"plain Left still reaches page controls");
+        check(r.PreviewCommand(VirtualKey.Left,true) && readingView==null && Root.KeyboardAccelerators.All(k=>k.IsEnabled),"Alt+Left exits reader and restores shortcuts");
         var pages=Enumerable.Range(1,count).Select(i=>new Api.PageImage(i,$"galleries/901/{i}.png",128,128,$"galleries/901/{i}t.png")).ToArray();
         var book=new Api.Book(901,new("网络阅读","","网络阅读"),new(pages[0].Path),new(pages[0].Thumbnail),[],count,0,pages);
         var card=online.Map(book.Summary);

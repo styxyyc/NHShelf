@@ -105,7 +105,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         sheet.PointerReleased += End;
         sheet.PointerCaptureLost += (_, _) => origin = null;
         PreviewKeyDown += (_,e)=>{
-            if(overview!=null && OverviewKey(e.Key))e.Handled=true;
+            if(PreviewCommand(e.Key,e.KeyStatus.IsMenuKeyDown))e.Handled=true;
         };
         KeyDown += Key;
     }
@@ -163,6 +163,16 @@ internal sealed partial class ReaderView : Grid, IDisposable
         e.Handled=true;
         ScrollWheel(point.Properties.MouseWheelDelta,InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
             .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down),point.Position);
+    }
+    internal bool PreviewCommand(VirtualKey key,bool alt)
+    {
+        if(key==VirtualKey.GoBack || (alt && key==VirtualKey.Left)){
+            if(overview!=null)CloseOverview();
+            else if(settings.Visibility==Visibility.Visible)ToggleSettings();
+            else Exit();
+            return true;
+        }
+        return overview!=null && OverviewKey(key);
     }
     void Key(object s, KeyRoutedEventArgs e)
     {
