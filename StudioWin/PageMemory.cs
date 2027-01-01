@@ -11,10 +11,22 @@ public sealed partial class Main
         public int Count=>back.Count;
         public int SavedPages=>pages.Count;
         public void Clear(){pages.Clear();back.Clear();}
-        public void Remember(State state,int membership)=>pages[state.Page]=(state,membership);
+        public void Remember(State state,int membership){
+            pages[state.Page]=(state,membership);
+            // Append extends Items in place but replaces the feed's page cursor.
+            // Keep each visit's own anchor, query and position.
+            if(state.Feed is not {Deck:null} latest || latest.Route.Page<=1)return;
+            for(int i=0;i<back.Count;i++){
+                var previous=back[i].Feed;
+                if(previous?.Items==latest.Items && previous.Route.Page<latest.Route.Page)
+                    back[i]=back[i] with{Feed=latest};
+            }
+        }
         public State Recall(string name,int membership){
             if(!pages.TryGetValue(name,out var slot))return null;
-            return name=="收藏" && slot.Membership!=membership?null:slot.State;
+            if(name!="收藏" || slot.Membership==membership)return slot.State;
+            pages.Remove(name);
+            return null;
         }
         public void Push(State value){
             if(value.Detail is {Data:null})return;
@@ -27,8 +39,11 @@ public sealed partial class Main
         }
         public void Pop()=>back.RemoveAt(back.Count-1);
         public void RemoveUnfavorited(){
-            foreach(var state in back)
-                if(state.Feed?.Route.Area==NativeShelf.Core.Area.Favorites)state.Feed.Items.RemoveAll(b=>!b.Favorite);
+            pages.Remove("收藏");
+            // Multiple detail entries can share a single paged favorites list.
+            foreach(var items in back.Where(s=>s.Feed?.Route.Area==NativeShelf.Core.Area.Favorites)
+                .Select(s=>s.Feed.Items).Distinct())
+                items.RemoveAll(b=>!b.Favorite);
         }
     }
     readonly NavigationJournal trail=new();
@@ -37,25 +52,30 @@ public sealed partial class Main
         if(feed==null && page is "发现" or "探索" or "收藏")return;
         trail.Remember(Snapshot(),membershipRevision);
     }
+    void ApplyPageState(State state){
+        feed=state.Feed;
+        page=state.Page;
+        Search.Text=query=state.Query;
+        changing=true;
+        try{Language.SelectedIndex=state.Filter;}
+        finally{changing=false;}
+        if(feed?.Deck!=null){
+            savedExplore=feed;
+            priorExplore=state.Prior;
+            reviewExplore=state.Reviewing;
+        }
+    }
     bool ResumePage(string name){
         if(name=="收藏" && (account==null || editingFavorites))return false;
-        var state=trail.Recall(name,membershipRevision);
-        if(state==null)return false;
+        if(trail.Recall(name,membershipRevision)==null)return false;
         NextNavigation();
         SwitchList(()=>{
+            // A favorite edit can finish while the outgoing surface is captured.
+            var state=trail.Recall(name,membershipRevision);
+            if(state==null){Move(name);return;}
             trail.Push(Snapshot());
             PrepareList();
-            feed=state.Feed;
-            page=name;
-            Search.Text=query=state.Query;
-            changing=true;
-            Language.SelectedIndex=state.Filter;
-            changing=false;
-            if(feed?.Deck!=null){
-                savedExplore=feed;
-                priorExplore=state.Prior;
-                reviewExplore=state.Reviewing;
-            }
+            ApplyPageState(state);
             ShowList(state.Offset);
             Frame(()=>Restore(state,null));
             if(feed!=null && page!="探索")_=EnrichList(feed.Items,request.Token);
