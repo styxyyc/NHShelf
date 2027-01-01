@@ -90,6 +90,20 @@ public sealed partial class Main
         var book=results[2];
         await wait(()=>Picture(Tile(Books,book))?.Source!=null);
         var origin=Tile(Books,book);
+        check(origin.Children.Count==2,"quick actions deferred");
+        var height=origin.ActualHeight;
+        EnterCardForDevice(origin,Microsoft.UI.Input.PointerDeviceType.Mouse);
+        await wait(()=>origin.Children.Count==4 && ((Button)origin.Children[1]).ActualWidth>0);
+        var heart=(Button)origin.Children[1];
+        var download=(Button)origin.Children[2];
+        check(heart.DataContext==book && download.DataContext==book && heart.IsTabStop && download.IsHitTestVisible &&
+            origin.ActualHeight==height && ((FontIcon)heart.Content).Glyph==book.Glyph,"hover actions bound without changing layout");
+        StopHover(origin,true);origin.Tag=null;
+        Reveal(origin,false);
+        check(!heart.IsTabStop && !download.IsHitTestVisible,"hidden actions leave focus order");
+        Reveal(origin,true);
+        check(origin.Children.Count==4 && origin.Children[1]==heart,"reuse actions on re-entry");
+        Reveal(origin,false);
         await Shot("grid",100);
         await Film("open",()=>Open(book,origin:origin),680);
         await wait(()=>current==book && flightSource==null);

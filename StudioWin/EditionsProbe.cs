@@ -60,6 +60,33 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--card-actions")){
+                void Invoke(Button button)=>((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
+                var first=online.Map(new NativeShelf.Core.Card(901,"First",Thumbnail:"galleries/901/t.png",NumPages:5));
+                var second=online.Map(new NativeShelf.Core.Card(902,"Second",Thumbnail:"galleries/902/t.png",NumPages:5));
+                page="搜索结果";
+                ShowList(prepared:[first,second]);
+                await Until(()=>Tile(Books,first)?.ActualHeight>0);
+                var tile=Tile(Books,first);
+                var main=(Button)tile.Children[0];
+                Check(main.Focus(FocusState.Keyboard),"focus cover");
+                await Until(()=>tile.Children.Count==4 && ((Button)tile.Children[1]).IsTabStop);
+                var heart=(Button)tile.Children[1];
+                var direct=(Button)tile.Children[2];
+                Check(heart.Focus(FocusState.Keyboard) && direct.IsTabStop,"keyboard can reach quick actions");
+                Invoke(heart);
+                await Until(()=>first.Favorite && !editingFavorites);
+                Check(((FontIcon)heart.Content).Glyph==first.Glyph && !second.Favorite,"favorite affects only focused book");
+                Invoke(heart);
+                await Until(()=>!first.Favorite && !editingFavorites);
+                Invoke(direct);
+                await Until(()=>queue.Contains(first));
+                Check(!queue.Contains(second) && manager.Find(first.Id)!=null,"download uses focused edition");
+                StartSelect(null,null);
+                Check(!heart.IsTabStop && !direct.IsHitTestVisible,"selection disables quick actions");
+                Clear();
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--lock-check")){
                 var lockedPath=Path.Combine(checkRoot,"lock.cbz");
                 using(var zip=ZipFile.Open(lockedPath,ZipArchiveMode.Create))

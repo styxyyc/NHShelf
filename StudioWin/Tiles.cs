@@ -70,12 +70,20 @@ public sealed partial class Main
     }
     void Reveal(Grid tile,bool show)
     {
-        if(tile.Children.Count<3 || tile.DataContext is not Book book)return;
+        if(tile.DataContext is not Book book)return;
+        // Standard tiles start with just the cover and edition picker. Keep quick
+        // actions once requested so re-entry and recycling reuse the same controls.
+        if(tile.Children.Count==2){
+            if(!show || selecting || book.WebActions!=Visibility.Visible)return;
+            tile.Children.Insert(1,(Button)((DataTemplate)Root.Resources["CardFavorite"]).LoadContent());
+            tile.Children.Insert(2,(Button)((DataTemplate)Root.Resources["CardDownload"]).LoadContent());
+        }
+        if(tile.Children.Count<3)return;
         for(int i=1;i<=2;i++){
             var action=(Button)tile.Children[i];
             var visible=!selecting && (show || (i==1 && book.Favorite && tile.Name=="Ranked"));
-            if(action.Opacity!=(visible?1:0))
-                action.OpacityTransition=MotionEnabled && tile.IsLoaded?
+            if(action.IsHitTestVisible==visible && action.IsTabStop==visible && action.Opacity==(visible?1:0))continue;
+            action.OpacityTransition=MotionEnabled && tile.IsLoaded?
                     new ScalarTransition{Duration=TimeSpan.FromMilliseconds(visible?90:65)}:null;
             action.Opacity=visible?1:0;
             action.IsHitTestVisible=action.IsTabStop=visible;
