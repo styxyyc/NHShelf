@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace Shelf.Reading{
     internal sealed partial class ReaderView{
         internal Action<int,SoftwareBitmap> OnBitmapAttached;
+        internal bool Detached=>disposed && ProgressChanged==null && ReturnRequested==null && Closed==null;
         internal string SavedPath=>file;
         internal void RestoreDefaults()=>((IInvokeProvider)new ButtonAutomationPeer(restore).GetPattern(PatternInterface.Invoke)).Invoke();
         internal double Offset=>view.VerticalOffset;
@@ -71,6 +72,7 @@ public sealed partial class Main{
         await until(()=>r.Current==12);
         r.Jump(16);
         CloseReader();
+        check(r.Detached,"closed reader releases session subscriptions");
         await Task.Delay(400);
         check(readingView==null && owner.LastPage==12,"late callback cannot change closed reader progress");
     }
@@ -133,6 +135,7 @@ public sealed partial class Main{
         await until(()=>r.Settled);
         var saved=r.Saved;
         check(!saved.FollowAccount && saved.RTL && saved.Zoom==1.25,"keyboard direction and zoom override");
+        var retired=readerSession;
         CloseReader();
         desktopPrefs=desktopPrefs with{Reader=new(Mode:2,Wide:true,Ahead:1)};
         async Task Reopen(){
@@ -141,6 +144,8 @@ public sealed partial class Main{
             await until(()=>r.ReadyPage(32) && r.Settled);
         }
         await Reopen();
+        retired.Dispose();
+        check(retired.View==null && readingView==r && !r.Detached,"retired session cannot close reopened reader");
         check(r.Saved==saved,"book preferences survive changed account defaults");
         r.ToggleSettings();
         await Shot("reader-independent",320);
@@ -160,7 +165,8 @@ public sealed partial class Main{
         File.WriteAllText(file,"""{"Page":32,"Furthest":40,"Mode":1,"RTL":false,"Wide":true,"Ahead":0}""");
         await Reopen();
         check(r.Saved==new Reading.Position(32,40,1,false,true,0),"legacy settings and furthest preserved");
-        CloseReader();
+        r.Dispose();
+        check(readingView==null && r.Detached,"direct window teardown detaches session");
     }
 }
 }

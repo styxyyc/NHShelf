@@ -48,6 +48,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
     Point? origin;
     public event Action<Position> ProgressChanged;
     public event Action ReturnRequested;
+    internal event Action Closed;
     public int Current => state.Page;
     int Step => state.Mode == 1 ? 2 : 1;
     bool Strip => state.Mode == 2;
@@ -490,13 +491,15 @@ internal sealed partial class ReaderView : Grid, IDisposable
     {
         if (disposed) return;
         disposed=true;revision++;
+        Closed?.Invoke();
         try{StopMotion();CloseOverview();Save();}
         finally{
-            foreach(var image in visible.Values)image.Source=null;
-            visible.Clear();
-            sheet.Children.Clear();
-            Trim(1,0);
-            source.Dispose();
+            try{
+                foreach(var image in visible.Values)image.Source=null;
+                visible.Clear();
+                sheet.Children.Clear();
+                Trim(1,0);
+            }finally{source.Dispose();}
         }
     }
 }

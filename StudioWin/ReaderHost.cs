@@ -10,7 +10,8 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    ReaderView readingView;
+    ReaderSession readerSession;
+    ReaderView readingView=>readerSession?.View;
     sealed class WebPages(Api.Book book,OnlineCatalog catalog):IPageSource
     {
         readonly CancellationTokenSource lifetime=new();
@@ -138,18 +139,11 @@ public sealed partial class Main
         if(readingView!=null){source.Dispose();return;}
         try{
             NextNavigation();
-            var folder=Path.Combine(ProfileRoot,"progress");
-            Directory.CreateDirectory(folder);
-            var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader,start);
-            readingView=view;
+            var file=ProgressPath(key);
+            readerSession=new ReaderSession(AppWindow,source,file,desktopPrefs.Reader,start,
+                owner,linked,RecordVisit,()=>current,ReturnPage);
+            var view=readingView;
             if(view.SaveError!=null)Tip(view.SaveError);
-            view.ReturnRequested+=ReturnPage;
-            view.ProgressChanged+=p=>{
-                RecordVisit(owner,p);
-                if(current!=null && current!=owner && (current==linked || owner.LocalKey!=null && current.LocalKey==owner.LocalKey)){
-                    current.LastPage=p.Page;current.Furthest=p.Furthest;current.Visited=owner.Visited;
-                }
-            };
             foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=false;
             SetTitleBar(null);
             ExtendsContentIntoTitleBar=false;
@@ -170,10 +164,11 @@ public sealed partial class Main
         if(view==null)return;
         bool restoreOffset=openedPage!=0;
         EndPageFlight();
-        view.Dispose();
+        var closing=readerSession;
+        readerSession=null;
+        closing.Dispose();
         if(view.SaveError!=null)Tip(view.SaveError);
         Root.Children.Remove(view);
-        readingView=null;
         Bar.Visibility=Nav.Visibility=Visibility.Visible;
         ExtendsContentIntoTitleBar=true;
         SetTitleBar(Bar);
