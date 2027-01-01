@@ -83,7 +83,7 @@ public sealed partial class Main
     {
         var img=(Image)sender;
         viewport.Add(img);
-        img.Source=img.DataContext is Book b?cache.ImageFor(b):null;
+        BindCover(img,img.DataContext as Book);
         PlanImages();
     }
     void Unmount(object sender,RoutedEventArgs args)
@@ -105,10 +105,14 @@ public sealed partial class Main
         if(Picture(tile) is Image cover)cover.Source=null;
         if(sender!=Books)PlanImages();
     }
+    void BindCover(Image image,Book book){
+        var next=book==null?null:cache.ImageFor(book);
+        if(image.Source!=next)image.Source=next;
+    }
     void Rebind(FrameworkElement sender,DataContextChangedEventArgs args)
     {
         var image=(Image)sender;
-        image.Source=args.NewValue is Book b?cache.ImageFor(b):null;
+        BindCover(image,args.NewValue as Book);
         if(sender.IsLoaded)CoverChanged(image);
     }
     static bool Inside(DependencyObject child,DependencyObject parent)
@@ -217,6 +221,12 @@ public sealed partial class Main
             cache.Store(b,image,width,PixelBudget,targets.Contains);
             coverQueue.Delivered(b,width);
             targets.Apply(b,image,AssignCurrent);
+            // A prefetched row may already be bound outside the visible
+            // targets. Fill it now, before it crosses the viewport edge.
+            if(!targets.Contains(b)){
+                foreach(var tile in viewport.Images)
+                    if(tile.DataContext==b && tile.Source==null)tile.Source=image;
+            }
         }catch(OperationCanceledException) when(token.IsCancellationRequested){return;}
         catch(Exception ex) when(ex is OperationCanceledException or NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
             if(token.IsCancellationRequested || !StillCurrent())return;

@@ -8,6 +8,7 @@
 <TextBlock Text="{Binding Paths}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
 </StackPanel></DataTemplate>
 <DataTemplate x:Key="BackupEntry"><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,5"/></DataTemplate>
+<SolidColorBrush x:Key="CoverPlaceholder" Color="#33848A98"/>
 <DataTemplate x:Key="CardFavorite">
 <Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Visibility="{Binding WebActions}" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
 </DataTemplate>
@@ -18,7 +19,7 @@
 <Grid DataContext="{x:Bind}" Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
 <Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
 <StackPanel Spacing="4">
-<Grid Height="{x:Bind Height, Mode=OneWay}" Margin="2" CornerRadius="7" Background="{ThemeResource LayerFillColorDefaultBrush}" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
+<Grid Height="{x:Bind Height, Mode=OneWay}" Margin="2" CornerRadius="7" Background="{StaticResource CoverPlaceholder}" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{x:Bind Lang, Mode=OneWay}">
 <Grid><TextBlock Text="{x:Bind Mark, Mode=OneWay}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>

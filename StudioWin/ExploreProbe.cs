@@ -160,6 +160,13 @@ public sealed partial class Main
         Scroll.ChangeView(null,0,null,true);
         await wait(()=>Scroll.VerticalOffset<1);
         check(!StepList(Scroll.ViewportHeight) && Scroll.VerticalOffset<1,"large scroll falls through after interruption");
+        var (firstVisible,lastVisible)=viewport.Range();
+        var buffered=realized.Where(p=>p.Value>lastVisible && p.Value<items.Count &&
+            cache.ImageFor(items[p.Value])!=null && p.Key is Microsoft.UI.Xaml.Controls.Grid g &&
+            Picture(g)?.IsLoaded==true && g.DataContext==items[p.Value]).ToArray();
+        check(firstVisible==0 && buffered.Length>0 && buffered.All(p=>
+            Picture((Microsoft.UI.Xaml.Controls.Grid)p.Key).Source==cache.ImageFor(items[p.Value])),
+            $"already bound buffered covers are filled before entering viewport n={buffered.Length}");
         var scheduler=new CoverQueue();
         var testTargets=new CoverTargets();
         var launched=new Dictionary<Book,CancellationToken>();
