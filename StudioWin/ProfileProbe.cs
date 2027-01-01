@@ -17,7 +17,11 @@ public sealed partial class Main
             var key=req.Headers.Authorization?.Parameter;
             var status=key=="expired-test"?HttpStatusCode.Unauthorized:HttpStatusCode.OK;
             object payload=new {};
-            if(path.EndsWith("/user"))payload=new Api.Account(key=="first-test-secret"?12:13,"Test");
+            if(path.EndsWith("/galleries/902") && Environment.GetCommandLineArgs().Contains("--detail-pages")){
+                const string image="galleries/902/1.png";
+                payload=new Api.Book(902,new("海岸","","海岸"),new(image),new(image),[new(7,"artist","北川")],1,120,[new(1,image,240,340,image)]);
+            }
+            else if(path.EndsWith("/user"))payload=new Api.Account(key=="first-test-secret"?12:13,"Test");
             else if(path.EndsWith("/favorites"))payload=new Api.Listing([new Api.Card(55,"A",Thumbnail:"galleries/55/t.jpg",NumPages:20)],1,1);
             else if(path.Contains("/66/favorite"))status=HttpStatusCode.BadRequest;
             else if(path.EndsWith("/favorite"))payload=new Api.Favorite(req.Method==HttpMethod.Post,12);

@@ -42,21 +42,22 @@ public sealed partial class Main
         if(gaps.Length<2)throw new InvalidOperationException("insufficient rendering callbacks: "+name);
         File.AppendAllText(Path.Combine(output,"timing.txt"),$"{name} handler={handler:F2} first={times[0]:F2} intervals={gaps.Length} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(x=>x>33.33)} ms{Environment.NewLine}");
     }
-    async Task Film(string name,Action start,int ms){
+    async Task Film(string name,Action start,int ms,Action<long> during=null){
         var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
-        int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
-        var frames=new List<(long Time,byte[] Data)>();
+        var frames=new List<(long Time,int Width,int Height,byte[] Data)>();
         var watch=System.Diagnostics.Stopwatch.StartNew();
         start();
         do{
             await Task.Delay(20);
-            frames.Add((watch.ElapsedMilliseconds,Capture(hwnd,w,h)));
+            during?.Invoke(watch.ElapsedMilliseconds);
+            int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
+            frames.Add((watch.ElapsedMilliseconds,w,h,Capture(hwnd,w,h)));
         }while(watch.ElapsedMilliseconds<ms && frames.Count<28);
         foreach(var frame in frames){
             using var file=File.Create(Path.Combine(output,$"{name}-{frame.Time:0000}.png"));
             using var stream=file.AsRandomAccessStream();
             var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
-            encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)w,(uint)h,96,96,frame.Data);
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)frame.Width,(uint)frame.Height,96,96,frame.Data);
             await encoder.FlushAsync();
         }
     }
@@ -100,21 +101,35 @@ public sealed partial class Main
         await wait(()=>current==book && flightSource==null);
         await MeasureFrames("back",Back,400);
         await wait(()=>current==null && flightSource==null);
-        Open(book,origin:origin);
-        await Task.Delay(85);
-        Back();
+        bool reversed=false;
+        await Film("interrupt",()=>Open(book,origin:origin),560,t=>{
+            if(t>=85 && !reversed){reversed=true;Back();}
+        });
         await wait(()=>current==null && flightSource==null);
         check(Detail.Visibility==Visibility.Collapsed && Picture(origin).Opacity==1,"interrupted transition");
         var slow=results[3];
         Open(slow,origin:Tile(Books,slow));
         check(current==slow && slow.Data==null && !PrimaryRead.IsEnabled,"cold cover opens before delayed detail");
-        await Task.Delay(110);
-        Back();
+        var windowSize=AppWindow.Size;
+        int phase=0;
+        await Film("resize",()=>{},690,t=>{
+            if(phase==0 && t>60){AppWindow.Resize(new(windowSize.Width-160,windowSize.Height-90));phase++;}
+            else if(phase==1 && t>210){Back();phase++;}
+            else if(phase==2 && t>310){AppWindow.Resize(windowSize);phase++;}
+        });
+        check(phase==3,"resize during cold load and reverse");
         await wait(()=>current==null && flightSource==null);
         check(Detail.Visibility==Visibility.Collapsed && !Failure.IsOpen,"cancel pending detail");
         SelectPage("设置");
         await wait(()=>page=="设置" && Still.Source==null);
         await Shot("preferences",160);
+        var settingsSize=AppWindow.Size;
+        AppWindow.ResizeClient(new((int)(1920*Scale),(int)(1080*Scale)));
+        await Shot("settings-wide",350);
+        check(SettingsJump.Visibility==Visibility.Visible && PreferencesPane.ActualWidth>=960 &&
+            SettingsJump.Children.Count==settingSections.Count+1,"wide settings categories and editors");
+        AppWindow.Resize(settingsSize);
+        await Task.Delay(180);
         check(settingSections.Count>=6 && settingSections["外观"].IsExpanded && !settingSections["封面缓存"].IsExpanded,"settings hierarchy");
         check(FindSettings("流畅").Any() && FindSettings("换电脑").Any() && FindSettings("翻页").Any(),"setting search aliases");
         var old=System.Text.Json.JsonSerializer.Deserialize<Preferences>("""{"Cover":204,"Memory":96}""");

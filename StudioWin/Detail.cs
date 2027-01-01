@@ -10,7 +10,8 @@ namespace Shelf;
 public sealed partial class Main
 {
     readonly Windows.UI.ViewManagement.AccessibilitySettings contrast=new();
-    bool Finished=>current.Pages>0 && current.Furthest>=current.Pages;
+    // Furthest is lifetime history. A reread can already be halfway through.
+    bool Finished=>current.Pages>0 && current.LastPage==current.Pages;
     enum BackdropStyle { Light, Blur, Plain }
     BackdropStyle backdropStyle=BackdropStyle.Light;
     void PosterReady(object sender,RoutedEventArgs e){

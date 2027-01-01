@@ -114,7 +114,7 @@ public sealed partial class Main
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
             }
-            if(current==null && StreamPage)Prefetch(plan.reverse);
+            if(current==null && StreamPage && !rangePending && lastScrollFrame==0)Prefetch(plan.reverse,false);
             if(current==null && page!="探索" && plan.list==results)
                 PlanNeighbors();
             missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
@@ -195,7 +195,7 @@ public sealed partial class Main
                 bool discovery=current==null && StreamPage;
                 if(discovery && Loading.Visibility==Visibility.Visible)continue;
                 if(book.LocalPath==null && http.Rates.Remaining>TimeSpan.Zero)continue;
-                if(missedAhead.Contains(book) || preloading.Count>=(discovery?2:1) || decoding.Count>=(discovery?3:2))continue;
+                if(missedAhead.Contains(book) || preloading.Count>=(discovery && !reduceAhead?2:1) || decoding.Count>=(discovery?3:2))continue;
                 preloading.Add(book);
             }
             var job=speculative && current==null && StreamPage

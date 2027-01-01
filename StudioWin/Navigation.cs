@@ -40,7 +40,8 @@ public sealed partial class Main
     {
         EndFlight();
         navigation++;
-        rangePending=false;
+        rangePending=reduceAhead=false;
+        lastScrollFrame=0;
         Failure.IsOpen=false;
         retryRequest=null;
         pendingExplore=default;

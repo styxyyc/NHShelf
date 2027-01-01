@@ -1,5 +1,5 @@
 ﻿#define Product "NHShelf"
-#define Ver "6.0.0"
+#define Ver "6.1.0"
 #define Payload "dist6\" + Product + "-" + Ver
 #define Project "https://github.com/styxyyc/NHShelf"
 

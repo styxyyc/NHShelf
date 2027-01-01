@@ -101,6 +101,11 @@ public sealed partial class Main
         PreferenceRow(title,toggle,hint);
         return toggle;
     }
+    void SizeSettings(){
+        bool split=page=="设置" && Scroll.ActualWidth>=1120;
+        SettingsJump.Visibility=split?Visibility.Visible:Visibility.Collapsed;
+        ContentHost.MaxWidth=split?1280:960;
+    }
     void ShowPreferences(){
         deviceClock.Stop();
         showPeers=null;
@@ -113,12 +118,13 @@ public sealed partial class Main
         settingBody=null;
         settingSections.Clear();
         PreferencesPane.Children.Clear();
+        SettingsJump.Children.Clear();
+        SizeSettings();
         downloadHeading=null;
         if(!show)return;
         Heading.Text="设置";
         ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
         if(page=="设备管理"){DevicePage();return;}
-        PreferencesPane.MaxWidth=800;
         BuildSettingsIndex();
         Section("账户与身份");
         var manage=SettingButton(account==null?"登录账户":"管理账户");
@@ -196,5 +202,12 @@ public sealed partial class Main
         Section("局域网与设备");
         DeviceSettings();
         HelpSettings();
+        SettingsJump.Children.Add(new TextBlock{Text="设置分类",Opacity=.72,Margin=new(12,8,0,10)});
+        foreach(var name in settingSections.Keys){
+            var jump=new Button{Content=name,HorizontalAlignment=HorizontalAlignment.Stretch,
+                HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new(12,9,12,9),BorderThickness=new(0)};
+            jump.Click+=(_,_)=>OpenSettingsGroup(name);
+            SettingsJump.Children.Add(jump);
+        }
     }
 }

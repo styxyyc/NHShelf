@@ -336,7 +336,13 @@ public sealed partial class Main : Window
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
+        bool finishBack=flyingBack;
         EndFlight();
+        if(finishBack && trail.TryPeek(out var previous)){
+            NextNavigation();
+            CommitBack(previous);
+            if(current==null)RevealList();
+        }
         DismissPreview(true);
         bool narrow=Root.ActualWidth<720;
         var slot=narrow?NarrowSearch:WideSearch;
@@ -358,17 +364,21 @@ public sealed partial class Main : Window
         Shortcuts.Margin=compact?new Thickness(-8,6,0,0):new Thickness(16,0,0,0);
         ArrangeCards();
         ArrangeOffer();
+        SizeSettings();
+        double detailWidth=Math.Min(Scroll.ActualWidth,Math.Clamp(Surface.ActualHeight*1.55,1370,1800));
+        DetailContent.MaxWidth=Math.Max(1,detailWidth);
+        DetailTitle.FontSize=detailWidth>=1400?32:26;
         bool wide=Scroll.ActualWidth>=620;
         Hero.ColumnDefinitions[0].Width=wide?GridLength.Auto:new GridLength(1,GridUnitType.Star);
         Hero.ColumnDefinitions[1].Width=wide?new GridLength(1,GridUnitType.Star):new GridLength(0);
-        Hero.ColumnSpacing=wide?30:0;
+        Hero.ColumnSpacing=wide?Math.Clamp(detailWidth*.029,24,52):0;
         Grid.SetColumn(Meta,wide?1:0);
         Grid.SetRow(Meta,wide?0:1);
         bool compactDetail=Surface.ActualHeight<760;
         Hero.Padding=new Thickness(wide?28:14,compactDetail?14:24,wide?28:14,12);
-        Poster.Width=wide?Math.Clamp(Math.Min(Scroll.ActualWidth*.26,Surface.ActualHeight*.31),158,268):128;
+        Poster.Width=wide?Math.Clamp(Math.Min(detailWidth*.26,Surface.ActualHeight*.31),158,424):128;
         Poster.Height=Poster.Width*1.414;
-        Meta.Spacing=compactDetail?5:8;
+        Meta.Spacing=compactDetail?5:Surface.ActualHeight>=1000?12:8;
         FitHeading();
         PlanImages();
         if(current!=null)RenderPages();
@@ -399,14 +409,35 @@ public sealed partial class Main : Window
         }
         StopHover();
         scrollReverse=Scroll.VerticalOffset<prior;
+        scrollMoving=args.IsIntermediate;
         if(!rangePending){
             rangePending=true;
-            Frame(()=>{rangePending=false;Prefetch(scrollReverse);});
+            Frame(()=>{
+                rangePending=false;
+                if(current!=null)return;
+                TrackScrollFrame(scrollMoving);
+                Prefetch(scrollReverse);
+            });
         }
         prior=Scroll.VerticalOffset;
         if(desktopPrefs.AutoPage && current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
     }
-    bool rangePending,scrollReverse;
+    bool rangePending,scrollReverse,scrollMoving;
+    readonly System.Diagnostics.Stopwatch scrollClock=System.Diagnostics.Stopwatch.StartNew();
+    double lastScrollFrame,frameBudget=1000d/60;
+    bool reduceAhead;
+    void TrackScrollFrame(bool moving){
+        double now=scrollClock.Elapsed.TotalMilliseconds;
+        double interval=now-lastScrollFrame;
+        bool limited=false;
+        if(moving && lastScrollFrame>0 && interval<120){
+            // Infer the active cadence from rendering callbacks, including remote displays.
+            limited=interval>frameBudget*1.55;
+            frameBudget+=((Math.Clamp(interval,4,34)-frameBudget)*(interval<frameBudget?.4:.08));
+        }
+        lastScrollFrame=moving?now:0;
+        if(limited!=reduceAhead){reduceAhead=limited;PlanImages();}
+    }
     (int first,int last) VisibleRange()
     {
         int first=int.MaxValue,last=-1;
@@ -419,7 +450,7 @@ public sealed partial class Main : Window
         }
         return(first,last);
     }
-    void Prefetch(bool reverse)
+    void Prefetch(bool reverse,bool schedule=true)
     {
         if(current!=null)return;
         var (first,last)=VisibleRange();
@@ -432,7 +463,7 @@ public sealed partial class Main : Window
             if(desktopPrefs.AutoPage && StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
                 _=Append();
         }
-        PlanImages();
+        if(schedule)PlanImages();
     }
     void Shortcut(object sender,RoutedEventArgs e)
     {
@@ -711,9 +742,6 @@ public sealed partial class Main : Window
     }
     void Similar(object sender,RoutedEventArgs e)=>Explore(current);
     void Read(object sender,RoutedEventArgs e){
-        if(current.LocalPath==null && DetailJob is {State:Phase.Completed} job && File.Exists(job.File) && job.Metadata?.NumPages==current.Pages && job.Metadata.Cover.Path==current.Data.Cover.Path){
-            OpenOutput(job.File);return;
-        }
         Reader(Finished?1:Math.Max(1,current.LastPage),!Finished);
     }
 }

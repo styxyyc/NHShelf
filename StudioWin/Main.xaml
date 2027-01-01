@@ -115,9 +115,9 @@
 <TextBlock Grid.Row="3" x:Name="NoDownloads" HorizontalAlignment="Center" Margin="0,72,0,0" Text="暂无下载任务" IsHitTestVisible="False"/>
 </Grid><ScrollViewer Grid.Row="1" x:Name="Scroll" ViewChanged="Moved" SizeChanged="Resize">
 <Grid>
-<Grid x:Name="ContentHost" Margin="28,0,28,64" Visibility="Collapsed">
-<Grid.ColumnDefinitions><ColumnDefinition Width="*" MaxWidth="890"/></Grid.ColumnDefinitions>
-<StackPanel x:Name="PreferencesPane" Spacing="4">
+<Grid x:Name="ContentHost" Margin="28,0,28,64" MaxWidth="1280" ColumnDefinitions="Auto,*" Visibility="Collapsed">
+<StackPanel x:Name="SettingsJump" Width="206" Margin="0,0,32,0" Spacing="5" Visibility="Collapsed"/>
+<StackPanel x:Name="PreferencesPane" Grid.Column="1" Spacing="4">
 <StackPanel.Resources><Style TargetType="Grid" x:Key="PreferenceRow">
 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
 <Setter Property="CornerRadius" Value="7"/><Setter Property="Padding" Value="16,10"/><Setter Property="MinHeight" Value="56"/>
@@ -125,7 +125,7 @@
 </StackPanel></Grid>
 <StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
 <StackPanel x:Name="ExplorePanel" Visibility="Collapsed" Margin="11,0" Spacing="16">
-<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="784" HorizontalAlignment="Stretch">
+<Grid x:Name="ExploreToolbar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="784" HorizontalAlignment="Stretch">
 <DropDownButton x:Name="ExploreSource" HorizontalAlignment="Left" Loaded="PressReady" Content="今日推荐" AutomationProperties.Name="探索来源">
 <DropDownButton.Flyout><MenuFlyout>
 <MenuFlyoutItem Text="今日推荐" Click="DailyExplore"/>
@@ -144,7 +144,7 @@
 <MenuFlyoutItem x:Name="UndoOffer" Text="撤销推荐反馈" Tag="0" Click="OfferVote"/>
 </MenuFlyout></Button.Flyout></Button>
 </Grid>
-<Grid x:Name="ExploreBody" RowDefinitions="Auto,Auto" MaxWidth="1120" HorizontalAlignment="Stretch">
+<Grid x:Name="ExploreBody" RowDefinitions="Auto,Auto" MaxWidth="1860" HorizontalAlignment="Stretch">
 <Grid x:Name="Offer" Height="350" Background="Transparent" CornerRadius="14" AutomationProperties.Name="浏览推荐封面">
 <Border x:Name="Halo" IsHitTestVisible="False" Opacity=".18"/>
 </Grid>

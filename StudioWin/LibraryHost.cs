@@ -97,7 +97,7 @@ public sealed partial class Main
         try{
             if(await dialog.ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
             if(!int.TryParse(input.Text,out var id) || id<=0){Tip("请输入有效编号");return;}
-            var info=(await online.ApiClient.Details(id,false,token)).Value;
+            var info=(await online.ApiClient.Details(id,true,token)).Value;
             token.ThrowIfCancellationRequested();
             if(info.Id!=id || info.NumPages!=entry.Pages || entry.SiteId>0 && entry.SiteId!=id){Tip("编号或页数不符，未关联");return;}
             dialog.Content=$"#{id} · {info.Summary.EnglishTitle}\n{info.NumPages} 页 · {info.NumFavorites} 人收藏\n请核对版本，仅更新书库索引。";

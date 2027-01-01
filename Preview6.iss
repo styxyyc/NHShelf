@@ -1,12 +1,12 @@
 ﻿#define Product "NHShelf"
-#define Ver "6.0.0"
+#define Ver "6.1.0"
 #define Project "https://github.com/styxyyc/NHShelf"
 
 [Setup]
 AppId=NHShelf.Preview.{#BuildTag}
 AppName={#Product} Preview {#BuildTag}
 AppVersion={#Ver}
-AppVerName={#Product} Preview {#BuildTag} {#Ver}
+AppVerName={#Product} RC1 Preview {#BuildTag} {#Ver}
 AppPublisher=styxyyc
 AppPublisherURL={#Project}
 AppSupportURL={#Project}/issues

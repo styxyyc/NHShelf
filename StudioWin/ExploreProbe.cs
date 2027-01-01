@@ -133,6 +133,12 @@ public sealed partial class Main
             if(Environment.GetCommandLineArgs().Contains("--prototype")){
                 await waitCards();
                 async Task waitCards()=>await Wait(()=>CentralImage?.Source!=null && !flowing);
+                var deckSize=AppWindow.Size;
+                AppWindow.ResizeClient(new((int)(1920*Scale),(int)(1080*Scale)));
+                await Shot("explore-wide",350);
+                Check(coverWidth>350 && OfferRead.TransformToVisual(Scroll).TransformPoint(default).Y+OfferRead.ActualHeight<=Scroll.ActualHeight,"wide deck grows with controls visible");
+                AppWindow.Resize(deckSize);
+                await waitCards();
                 Root.RequestedTheme=ElementTheme.Light;
                 angleFlow=18;gapFactor=1.12;Halo.Opacity=.13;SizeFlow();
                 await Shot("a-light",430);
@@ -175,6 +181,7 @@ public sealed partial class Main
             Check(feed.Deck.Position==1,"similar returns to source queue");
             Back();
             await Wait(()=>page=="发现" && Books.ItemsSource is ObservableCollection<Book>);
+            File.AppendAllText(trace,$"restore panel={ExplorePanel.Visibility} offer={Offered?.Id} books={Books.Visibility} rows={rows.Count}/{results.Count} same={results.SequenceEqual(rows)} offset={offset}->{Scroll.VerticalOffset} max={Scroll.ScrollableHeight} columns={columns} size={Root.ActualWidth}x{Root.ActualHeight}\n");
             Check(ExplorePanel.Visibility==Visibility.Collapsed && Offered==null && Books.Visibility==Visibility.Visible &&
                 results.SequenceEqual(rows) && Math.Abs(Scroll.VerticalOffset-offset)<2,"discovery restored, no exploration layer");
             Check(Still.Source==null && PreviousList.Visibility==Visibility.Collapsed && Detail.Visibility==Visibility.Collapsed &&

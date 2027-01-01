@@ -254,6 +254,8 @@ internal sealed class LocalLibrary : IDisposable
     }
     void SaveDetails(string key,Api.Book data)=>db.Run("INSERT OR REPLACE INTO site_details VALUES(?,?,?)",
         key,data.NumFavorites,System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(data with{IsFavorited=null,Related=null}));
+    internal bool MatchesDownload(string key,int id,int pages)=>
+        db.Get("SELECT 1 FROM books WHERE local_key=? AND site_id=? AND pages=? LIMIT 1",r=>true,key,id,pages).Count!=0;
     internal Api.Book Cached(string key)=>db.Get("SELECT data FROM site_details WHERE local_key=?",
         r=>System.Text.Json.JsonSerializer.Deserialize<Api.Book>(r.Bytes()),key).SingleOrDefault();
     internal void Associate(LibraryEntry entry,Api.Book data){

@@ -16,7 +16,9 @@ public sealed partial class Main
     ExploreDeck flowDeck;
     double offsetFlow,flowGap,coverWidth,angleFlow=22,gapFactor=1.06;
     bool flowing,dragFlow;
-    long flowTime,wheelTime,dragTime;
+    long wheelTime,dragTime;
+    double flowTime;
+    static double FlowMilliseconds=>System.Diagnostics.Stopwatch.GetTimestamp()*(1000d/System.Diagnostics.Stopwatch.Frequency);
     double downX,lastX,velocity,downOffset,wheelSum;
     readonly Dictionary<Book,Color> colors=[];
     uint dragId;
@@ -88,7 +90,9 @@ public sealed partial class Main
     }
     void SizeFlow(){
         double width=Math.Max(120,Offer.ActualWidth>0?Offer.ActualWidth:Scroll.ActualWidth-56);
-        double height=Math.Clamp(Math.Min(Scroll.ActualHeight-338,width*.54),100,475);
+        double height=Math.Clamp(Math.Min(Scroll.ActualHeight-338,width*.49),100,900);
+        ExploreToolbar.MaxWidth=Math.Clamp(height*2,784,1590);
+        OfferMeta.MaxWidth=Math.Clamp(height*1.35,680,960);
         Offer.Height=height+46;
         coverWidth=height*.707;
         flowGap=Math.Min(coverWidth*gapFactor,(width-coverWidth*.52)/2);
@@ -169,12 +173,12 @@ public sealed partial class Main
     void SettleFlow(){
         if(!MotionEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
         PoseFlow();
-        flowTime=Environment.TickCount64;
+        flowTime=FlowMilliseconds;
         if(!flowing)CompositionTarget.Rendering+=FlowTick;
         flowing=true;
     }
     void FlowTick(object sender,object args){
-        long now=Environment.TickCount64;
+        double now=FlowMilliseconds;
         offsetFlow*=Math.Exp(-(now-flowTime)/56d);
         flowTime=now;
         if(Math.Abs(offsetFlow)<.004)SnapFlow();else PoseFlow();

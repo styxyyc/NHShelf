@@ -8,7 +8,7 @@ namespace Shelf;
 public sealed partial class Main{
     async Task CheckDetailPages(Action<bool,string> check,Func<Func<bool>,Task> until){
         void Click(Button b)=>((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke();
-        var originalSize=AppWindow.ClientSize;
+        var originalSize=AppWindow.Size;
         var pages=Enumerable.Range(1,64).Select(i=>new Api.PageImage(i,$"galleries/901/{i}.png",128,128,$"galleries/901/{i}t.png")).ToArray();
         var book=new Api.Book(901,new("远山与海 · 第三卷","","远山与海 · 第三卷"),new(pages[0].Path),new(pages[0].Thumbnail),[],64,0,pages);
         var local=Path.Combine(checkRoot,"[NH-901] 海.cbz");
@@ -28,6 +28,29 @@ public sealed partial class Main{
             check(saved.Likes==84 && index.Cached(saved.LocalKey).Id==901,"updated popularity and offline detail survive reopen");
             check(Library.LocalLibrary.Candidates("NH-22 [NH-33].cbz").Length==2,"ambiguous IDs remain separate");
         }
+        var match=Path.Combine(checkRoot,"海岸 [NH-902].cbz");
+        var ambiguous=Path.Combine(checkRoot,"NH-902 NH-903.cbz");
+        using(var zip=System.IO.Compression.ZipFile.Open(match,System.IO.Compression.ZipArchiveMode.Create)){
+            using var cover=zip.CreateEntry("1.png").Open();
+            await cover.WriteAsync(await SampleArt(2));
+        }
+        File.Copy(match,ambiguous);
+        var original=await File.ReadAllBytesAsync(match);
+        await library.ImportAsync([local,match,ambiguous]);
+        MatchLocal(new MenuFlyoutItem(),null);
+        await until(()=>matchingBooks==null);
+        var ranked=Ordered(LocalBooks(""),1);
+        check(ranked.Select(b=>b.Likes).SequenceEqual(new[]{120,71,-1}) && ranked[0].Author=="北川","network match, popularity order and ambiguous last");
+        var after=await File.ReadAllBytesAsync(match);
+        check(original.SequenceEqual(after) && library.Cached(ranked[0].LocalKey).Id==902,"matched archive unchanged and offline data cached");
+        LocalDetail(ranked[0],null);
+        await until(()=>current==ranked[0] && Poster.Source!=null);
+        Click(PrimaryRead);
+        await until(()=>readingView!=null);
+        check(current.LocalPath==match && readingView.Current==1,"local details read linked archive");
+        CloseReader();
+        Back();
+        await until(()=>current==null && Detail.Visibility==Visibility.Collapsed);
         var card=online.Map(book.Summary);
         card.Data=book;
         ShowDetail(card,true,null,false,null,[]);
@@ -72,9 +95,10 @@ public sealed partial class Main{
             var scale=Root.XamlRoot.RasterizationScale;
             AppWindow.ResizeClient(new((int)(w*scale),(int)(h*scale)));
             await Shot($"size-{w}",240);
+            if(w==1920)check(Poster.ActualWidth>290 && DetailContent.ActualWidth>1450 && PreviewScroll.ScrollableWidth<2,"wide detail and all eight previews");
             if(w>=1280)check(PreviewScroll.TransformToVisual(Detail).TransformPoint(default).Y+PreviewScroll.ActualHeight<=Detail.ActualHeight,$"strip fits {w} scale {Root.XamlRoot.RasterizationScale}");
         }
-        AppWindow.ResizeClient(originalSize);
+        AppWindow.Resize(originalSize);
         Root.RequestedTheme=ElementTheme.Default;
         card.LastPage=card.Furthest=0;card.Labels=[];
         ShowDetail(card,false,null,false,null,[]);
@@ -91,8 +115,40 @@ public sealed partial class Main{
         job.State=Phase.Running;job.Done=32;TaskState();
         check(DownloadLabel.Text=="50%","running progress");
         job.State=Phase.Failed;await until(()=>DownloadLabel.Text=="重试");
-        job.State=Phase.Completed;job.File=local;TaskState();
+        var downloaded=Path.Combine(checkRoot,"NH-901.cbz");
+        var pageBytes=await SampleArt(3);
+        using(var zip=System.IO.Compression.ZipFile.Open(downloaded,System.IO.Compression.ZipArchiveMode.Create)){
+            foreach(var page in pages){
+                using var entry=zip.CreateEntry(page.Number+".png").Open();
+                await entry.WriteAsync(pageBytes);
+            }
+        }
+        var indexed=await library.AddDownloadAsync(downloaded,book,session.Token);
+        job.State=Phase.Completed;job.File=downloaded;job.Metadata=book;job.Indexed=true;TaskState();
         check(DownloadLabel.Text=="打开本地","completed file");
+        card.LastPage=17;card.Furthest=33;Details();
+        var requests=fullRequests;
+        Click(PrimaryRead);
+        await until(()=>readingView?.Current==17 && history.Contains(card));
+        check(fullRequests==requests && ReadLabel.Text=="继续阅读","download resumes online edition at 17 without web pages");
+        readingView.Jump(64);
+        await until(()=>card.LastPage==64);
+        CloseReader();
+        check(ReadLabel.Text=="重新阅读","download completion returns to detail");
+        Click(PrimaryRead);
+        await until(()=>readingView?.Current==1 && card.LastPage==1);
+        CloseReader();
+        check(fullRequests==requests && card.Furthest==64 && !File.Exists(ProgressPath(indexed.LocalKey)),"restart at one keeps furthest and separate archive progress");
+        check(ReadLabel.Text=="继续阅读","reread is resumable even with a completed history");
+        Click(PrimaryRead);
+        await until(()=>readingView?.Current==1);
+        readingView.Jump(8);
+        await until(()=>card.LastPage==8);
+        CloseReader();
+        Click(PrimaryRead);
+        await until(()=>readingView?.Current==8);
+        check(fullRequests==requests && card.Furthest==64,"download resumes reread at 8, not 1 or 64");
+        CloseReader();
         job.File=local+".absent";TaskState();
         check(DownloadLabel.Text=="文件不可用","missing file");
         manager.Change(Phase.Removing,[job]);TaskState();

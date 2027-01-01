@@ -86,7 +86,30 @@ public sealed partial class Main
     {
         if(current?.Data==null){Tip("请重新加载作品详情");return;}
         if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,reading && current.LastPage==0?null:start,current);return;}
-        AttachReader(new WebPages(current.Data,online),current.Edition,reading && current.LastPage==0?null:start,current);
+        int? target=reading && current.LastPage==0?null:start;
+        if(DetailJob is {State:Phase.Completed,Indexed:true,Metadata:{} data} job &&
+           data.Id==current.Id && data.NumPages==current.Pages && data.Cover?.Path==current.Data.Cover.Path && File.Exists(job.File)){
+            _=ReadDownloaded(job.File,current,target);
+            return;
+        }
+        AttachReader(new WebPages(current.Data,online),current.Edition,target,current);
+    }
+    async Task ReadDownloaded(string path,Book book,int? target){
+        var token=request.Token;
+        Archive archive=null;
+        try{
+            archive=await Task.Run(()=>new Archive(path),token);
+            if(token.IsCancellationRequested || current!=book || readingView!=null)return;
+            if(archive.Count==book.Pages && library.MatchesDownload(archive.Key,book.Id,book.Pages)){
+                // The archive supplies pixels. The detail edition still owns progress and preferences.
+                AttachReader(archive,book.Edition,target,book);
+                archive=null;
+                return;
+            }
+        }catch(Exception ex) when(ex is IOException or InvalidDataException or UnauthorizedAccessException or OperationCanceledException){}
+        finally{archive?.Dispose();}
+        if(!token.IsCancellationRequested && current==book && readingView==null)
+            AttachReader(new WebPages(book.Data,online),book.Edition,target,book);
     }
     void AttachReader(IPageSource source,string key,int? start,Book owner)
     {

@@ -86,7 +86,7 @@ public sealed partial class Main
             ReloadImportedShelf();
             var imported=history.Single(b=>b.Id==66);
             Check(imported.Favorite && imported.LastPage==2 && imported.Furthest==4 && authors.ContainsKey(5) && history.Contains(saved),"legacy merge refresh and existing history retained");
-        }catch(Exception e){File.AppendAllText(trace,"FAIL "+e.GetType().Name+" "+(e is InvalidOperationException?e.Message:"")+"\n"+e.StackTrace);}
+        }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e.GetType().Name+" "+(e is InvalidOperationException?e.Message:"")+"\n"+e.StackTrace);}
         finally{await StopDevices();session.Cancel();manager?.Dispose();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }
 }

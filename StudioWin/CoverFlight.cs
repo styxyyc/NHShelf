@@ -141,6 +141,8 @@ public sealed partial class Main
     bool ReturnCover(State state)
     {
         if(flyingBack)return true;
+        // Interrupt an unfinished entrance without jumping to the fully open pose.
+        if(flightSource!=null){EndFlight();return false;}
         if(current==null || state.Detail!=null || state.Feed!=feed || !MotionEnabled)return false;
         var tile=page=="探索"?Offer:Tile(state.Hot?Hot:Books,current);
         if(tile==null || tile.DataContext!=current || Poster.Source==null)return false;
