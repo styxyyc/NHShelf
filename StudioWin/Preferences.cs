@@ -31,7 +31,7 @@ public sealed partial class Main
         desktopPrefs=value;
         Root.RequestedTheme=value.Theme;
         size=value.Cover;
-        if(old.MemoryLimit!=value.MemoryLimit)cache.Trim(PixelBudget,targets.ContainsKey);
+        if(old.MemoryLimit!=value.MemoryLimit)cache.Trim(PixelBudget,targets.Contains);
         if(old.DiskLimit!=value.DiskLimit)online.Thumbnails?.Resize(value.DiskLimit);
     }
     TextBlock Section(string text,string hint=null){

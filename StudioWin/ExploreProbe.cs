@@ -130,12 +130,23 @@ public sealed partial class Main
                 $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={viewport.Ranges} transforms={viewport.Transforms}");
             plansMeasured=viewport.Ranges=viewport.Transforms=0;
         }
+        var bindings=new CoverTargets();
+        var copies=viewport.Images.Take(3).ToArray();
+        bindings.Add(items[0],copies[0]);
+        bindings.Add(items[1],copies[1]);
+        bindings.Add(items[0],copies[2]);
+        var assigned=new List<Microsoft.UI.Xaml.Controls.Image>();
+        bindings.Apply(items[0],null,(_,image,_)=>assigned.Add(image));
+        bindings.Clear();
+        bindings.Apply(items[0],null,(_,image,_)=>assigned.Add(image));
+        check(assigned.SequenceEqual(new[]{copies[0],copies[2]}),"duplicate cover targets route once and clear on reset");
         foreach(double y in new[]{0d,Book.CardHeight+4,1240,2400,315}){
             Scroll.ChangeView(null,y,null,true);
             await wait(()=>Math.Abs(Scroll.VerticalOffset-y)<1);
             var expected=viewport.Images.Where(i=>i.Parent is Microsoft.UI.Xaml.Controls.Grid box && box.ActualWidth>0 && i.DataContext is Book &&
                 !Inside(i,Detail) && Top(box,Scroll)<Scroll.ViewportHeight && Top(box,Scroll)+box.ActualHeight>0).ToHashSet();
-            var actual=viewport.Visible(false,false);
+            var actual=new List<CoverViewport.Target>();
+            viewport.Collect(actual,false,false);
             check(expected.Count>0 && expected.SetEquals(actual.Select(t=>t.Image)),$"visible covers match visual coordinates y={y} n={actual.Count}/{expected.Count}");
         }
     }

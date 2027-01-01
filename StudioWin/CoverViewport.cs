@@ -67,10 +67,10 @@ internal sealed class CoverViewport
 #endif
         return item.TransformToVisual(view).TransformPoint(default);
     }
-    internal List<Target> Visible(bool inDetail,bool forward)
+    internal void Collect(List<Target> visible,bool inDetail,bool forward)
     {
         var view=inDetail?detail:list;
-        var visible=new List<Target>(entries.Count);
+        visible.Clear();
         double height=view.ViewportHeight;
         var origin=inDetail?default:Origin(books,view);
         foreach(var (image,entry) in entries){
@@ -102,6 +102,5 @@ internal sealed class CoverViewport
             if(order!=0)return forward?-order:order;
             return a.Position.X.CompareTo(b.Position.X);
         });
-        return visible;
     }
 }

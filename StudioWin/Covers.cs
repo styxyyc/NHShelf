@@ -42,6 +42,24 @@ internal sealed class CoverCache
     }
 }
 
+// Most books have one target. Only repeated appearances need extra storage.
+internal sealed class CoverTargets
+{
+    readonly Dictionary<Book,Image> primary=[];
+    readonly List<(Book Book,Image View)> extra=[];
+    internal bool Contains(Book book)=>primary.ContainsKey(book);
+    internal void Clear(){primary.Clear();extra.Clear();}
+    internal void Add(Book book,Image view){
+        if(!primary.TryAdd(book,view))extra.Add((book,view));
+    }
+    internal void Apply(Book book,BitmapImage image,Action<Book,Image,BitmapImage> assign){
+        if(!primary.TryGetValue(book,out var first))return;
+        assign(book,first,image);
+        foreach(var other in extra)
+            if(other.Book==book)assign(book,other.View,image);
+    }
+}
+
 public sealed partial class Main
 {
     // One UI-thread owner. A larger decode replaces the previous size for the same book.
@@ -52,7 +70,8 @@ public sealed partial class Main
     readonly HashSet<Book> preloading=[];
     readonly HashSet<Book> missedAhead=[];
     readonly Dictionary<Book,int> demand=[];
-    readonly Dictionary<Book,List<Image>> targets=[];
+    readonly CoverTargets targets=new();
+    readonly List<CoverViewport.Target> visible=[];
     int discarded,merged;
     bool planQueued;
     double Scale=>Root.XamlRoot?.RasterizationScale??1;
@@ -114,10 +133,11 @@ public sealed partial class Main
             targets.Clear();
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
             bool forward=current==null && StreamPage && coverWindow.LeadingEdge;
-            var visible=viewport.Visible(current!=null,forward);
+            viewport.Collect(visible,current!=null,forward);
             if(hoverBuffer!=null && page=="发现" && current==null)
                 hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
             foreach(var item in visible)Want(item.Book,Band(item.Width),item.Image);
+            visible.Clear();
             if(current==null && page=="探索" && Offered!=null){
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
@@ -125,20 +145,17 @@ public sealed partial class Main
             if(current==null && page!="探索" && coverWindow.Matches(results)){
                 int width=Band(Book.CardHeight/1.39);
                 foreach(int i in coverWindow.Neighbors(StreamPage,columns,desktopPrefs.Policy))
-                    if(!targets.ContainsKey(results[i]))Want(results[i],width,null);
+                    if(!targets.Contains(results[i]))Want(results[i],width,null);
             }
-            missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
+            missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.Contains(b));
             foreach(var (book,job) in decoding.ToArray())
-                if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
+                if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.Contains(book)))job.Cancel();
             Pump();
         });
     }
     void Want(Book b,int width,Image target)
     {
-        if(target!=null){
-            if(!targets.TryGetValue(b,out var views))targets[b]=views=[];
-            views.Add(target);
-        }
+        if(target!=null)targets.Add(b,target);
         if(cache.TryGetValue(b,out var entry)){
             if(target!=null && target.Source!=entry.Image){
                 Assign(target,entry.Image);
@@ -148,6 +165,10 @@ public sealed partial class Main
         }
         if(demand.TryGetValue(b,out int existing)){merged++;width=Math.Max(width,existing);}
         demand[b]=width;
+    }
+    void AssignCurrent(Book book,Image target,BitmapImage image){
+        if(target==Poster?current==book:viewport.Contains(target)&&target.DataContext==book)
+            Assign(target,image);
     }
     void Assign(Image target,BitmapImage image)
     {
@@ -162,7 +183,7 @@ public sealed partial class Main
             if(decoding.Count>=4)break;
             if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
             if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
-            bool speculative=!targets.ContainsKey(book);
+            bool speculative=!targets.Contains(book);
             if(speculative){
                 bool discovery=current==null && StreamPage;
                 if(discovery && Loading.Visibility==Visibility.Visible)continue;
@@ -209,12 +230,9 @@ public sealed partial class Main
             Book.Opened++;
             token.ThrowIfCancellationRequested();
             if(!StillCurrent() || !demand.ContainsKey(b)){discarded++;return;}
-            cache.Store(b,image,width,PixelBudget,targets.ContainsKey);
+            cache.Store(b,image,width,PixelBudget,targets.Contains);
             if(demand[b]<=width)demand.Remove(b);
-            if(targets.TryGetValue(b,out var views))
-                foreach(var target in views)
-                    if(target==Poster?current==b:viewport.Contains(target)&&target.DataContext==b)
-                        Assign(target,image);
+            targets.Apply(b,image,AssignCurrent);
         }catch(OperationCanceledException){canceledImages++;}
         catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
             if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
@@ -225,7 +243,7 @@ public sealed partial class Main
         }finally{
             decoding.Remove(b);
             preloading.Remove(b);
-            if(targets.ContainsKey(b))missedAhead.Remove(b);
+            if(targets.Contains(b))missedAhead.Remove(b);
             job.Dispose();
             Pump();
         }
