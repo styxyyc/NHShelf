@@ -174,7 +174,7 @@ public sealed partial class Main
         if(!MotionEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
         PoseFlow();
         flowTime=FlowMilliseconds;
-        if(!flowing)CompositionTarget.Rendering+=FlowTick;
+        if(!flowing){interaction.Pulse();CompositionTarget.Rendering+=FlowTick;}
         flowing=true;
     }
     void FlowTick(object sender,object args){

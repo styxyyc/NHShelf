@@ -96,6 +96,11 @@ public sealed partial class Main
                 $"layer={layer} UTC={DateTime.UtcNow:O} peak={peak} images={shown} reads={Book.Requests-reads} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)}");
             File.WriteAllLines(Path.Combine(output,$"layer-{layer}.txt"),times.Select(t=>t.ToString("F4",System.Globalization.CultureInfo.InvariantCulture)));
         }
+        if(Environment.GetCommandLineArgs().Contains("--clock-check")){
+            bool active=interaction.Active;
+            await Task.Delay(650);
+            check(active && !interaction.Active,"scroll requests precision and idle releases it");
+        }
     }
 
     async Task ScrollCheck(Action<bool,string> check,Func<Func<bool>,Task> wait){

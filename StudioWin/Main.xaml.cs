@@ -32,8 +32,10 @@ public sealed partial class Main : Window
     readonly CoverViewport viewport;
     IReadOnlyDictionary<UIElement,int> realized=>viewport.Tiles;
 
+    readonly InteractionClock interaction;
     public Main()
     {
+        interaction=new(DispatcherQueue);
         InitializeComponent();
         viewport=new(Books,Scroll,Detail);
 #if ISOLATED_PREVIEW
@@ -76,6 +78,7 @@ public sealed partial class Main : Window
             hoverActive=e.WindowActivationState!=WindowActivationState.Deactivated;
             if(!hoverActive)ResetPreviews();
         };
+        Root.AddHandler(UIElement.PointerWheelChangedEvent,new PointerEventHandler((_,_)=>interaction.Pulse()),true);
         Root.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler((_,e)=>{
             DismissPreview(true);
             if(readingView==null && e.GetCurrentPoint(Root).Properties.IsXButton1Pressed){Back();e.Handled=true;}
@@ -88,7 +91,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(DismissPreview(true))return;if(selecting)Clear();else Back();});
         AppWindow.Closing+=ClosingWindow;
-        Closed+=(_,_)=>{ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
+        Closed+=(_,_)=>{interaction.Stop();ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.KeyDown+=ExploreKey;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
@@ -147,6 +150,7 @@ public sealed partial class Main : Window
     void Back()
     {
         if(dialogOpen)return;
+        if(MotionEnabled)interaction.Pulse();
         if(Loading.Visibility==Visibility.Visible){
             if(current is {Data:null}){request.Cancel();Loading.Visibility=Visibility.Collapsed;}
             else{NextNavigation();SyncNav();return;}
@@ -442,6 +446,7 @@ public sealed partial class Main : Window
             Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         }
         StopHover();
+        if(Scroll.VerticalOffset!=prior)interaction.Pulse();
         scrollReverse=Scroll.VerticalOffset<prior;
         scrollMoving=args.IsIntermediate;
         if(!rangePending){
@@ -604,6 +609,7 @@ public sealed partial class Main : Window
     }
     void Open(Book b,bool push=true,Grid origin=null,bool keyboard=false,State restore=null)
     {
+        if(MotionEnabled)interaction.Pulse();
         NextNavigation();
         if(b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
         var related=online.RelatedBooks(b,Math.Max(6,columns));
