@@ -594,17 +594,7 @@ public sealed partial class Main : Window
         Details();
         Meta.IsHitTestVisible=b.Data!=null;
         PrimaryRead.IsEnabled=b.Data!=null;
-        Tags.Children.Clear();
-        foreach(var label in b.Labels.Where(t=>t.Type is "parody" or "character" or "group" or "tag")
-            .DistinctBy(t=>t.Id).OrderBy(t=>t.Type switch{"parody"=>0,"character"=>1,"group"=>2,_=>3})){
-            var kind=label.Type switch{"parody"=>"原作","character"=>"角色","group"=>"社团",_=>"标签"};
-            var button=new Button{Tag=label,Content=kind+" · "+label.Name,FontSize=13,Padding=new Thickness(11,4,11,4),
-                CornerRadius=new CornerRadius(6),MinHeight=30,HorizontalContentAlignment=HorizontalAlignment.Center,
-                VerticalContentAlignment=VerticalAlignment.Center,FocusVisualMargin=new Thickness(-1)};
-            button.Loaded+=PressReady;
-            button.Click+=TagClicked;
-            Tags.Children.Add(button);
-        }
+        RenderDetailTags(b.Labels);
         DetailFlag.Visibility=b.Flag==null?Visibility.Collapsed:Visibility.Visible;
         RenderPages();
         PreviewScroll.ChangeView(0,null,null,true);
@@ -634,10 +624,34 @@ public sealed partial class Main : Window
         Stats.Text=$"{current.Lang}     ·     {current.PagesText}     ·     {current.Likes:N0} 人收藏";
         bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
         ReadLabel.Text=resume?"继续阅读":"开始阅读";
+        ReadingProgress.Visibility=resume && current.Pages>0?Visibility.Visible:Visibility.Collapsed;
+        if(ReadingProgress.Visibility==Visibility.Visible){
+            var percent=Math.Clamp(current.Progress,0,100);
+            ReadingProgressBar.Value=percent;
+            ReadingProgressText.Text=$"第 {current.LastPage} / {current.Pages} 页 · {percent:0}%";
+            ReadingProgressHint.Text=current.Furthest>=current.Pages?"已读完 · 可重新阅读":$"上次阅读至第 {current.LastPage} 页";
+        }
         DownloadLabel.Text=queue.Contains(current)?"已入队":"下载";
         var artists=current.Labels.Where(t=>t.Type=="artist").ToList();
         Follow.IsEnabled=artists.Count>0;
         Follow.Content=artists.Count>1?"管理关注":artists.Count==1 && authors.ContainsKey(artists[0].Id)?"已关注":"+ 关注";
+    }
+    void RenderDetailTags(NativeShelf.Core.Tag[] labels)
+    {
+        Tags.Children.Clear();
+        var groups=new[]{("group","社团"),("parody","原作"),("character","角色"),("tag","题材"),("category","分类")};
+        foreach(var (type,title) in groups){
+            var items=labels.Where(t=>t.Type==type).DistinctBy(t=>t.Id).ToArray();
+            if(items.Length==0)continue;
+            var row=new Grid{ColumnDefinitions={new ColumnDefinition{Width=new GridLength(58)},new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)}},ColumnSpacing=10};
+            row.Children.Add(new TextBlock{Text=title,FontSize=12,Foreground=(SolidColorBrush)Application.Current.Resources["TextFillColorSecondaryBrush"],VerticalAlignment=VerticalAlignment.Center});
+            var panel=new TagPanel();
+            foreach(var label in items){
+                var button=new Button{Tag=label,Content=label.Name,FontSize=13,Padding=new Thickness(10,3,10,3),CornerRadius=new CornerRadius(6),MinHeight=28,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,FocusVisualMargin=new Thickness(-1)};
+                button.Loaded+=PressReady; button.Click+=TagClicked; panel.Children.Add(button);
+            }
+            Grid.SetColumn(panel,1); row.Children.Add(panel); Tags.Children.Add(row);
+        }
     }
     void Author(object sender,RoutedEventArgs e)
     {
@@ -660,6 +674,17 @@ public sealed partial class Main : Window
         data.SetText(((MenuFlyoutItem)sender).Text switch{"复制标题"=>current.Title,"复制编号"=>current.Id.ToString(),_=>$"https://nhentai.net/g/{current.Id}/"});
         Clipboard.SetContent(data);
         Tip("已复制");
+    }
+    void DetailBackgroundA(object sender,RoutedEventArgs e)=>SetDetailBackground(0);
+    void DetailBackgroundB(object sender,RoutedEventArgs e)=>SetDetailBackground(1);
+    void DetailBackgroundC(object sender,RoutedEventArgs e)=>SetDetailBackground(2);
+    void SetDetailBackground(int mode)
+    {
+        Landscape.Visibility=mode==2?Visibility.Collapsed:Visibility.Visible;
+        Art.Opacity=mode==1?.48:0;
+        if(mode==0)Landscape.Background=new SolidColorBrush(Root.ActualTheme==ElementTheme.Dark?Windows.UI.Color.FromArgb(255,32,35,43):Windows.UI.Color.FromArgb(255,232,234,238));
+        else Landscape.Background=new SolidColorBrush(Windows.UI.Color.FromArgb(0,0,0,0));
+        Tip(mode switch{0=>"已切换为纯环境色",1=>"已切换为模糊封面",_=>"已切换为原生极简背景"});
     }
     void TagClicked(object sender,RoutedEventArgs e){
         if(((Button)sender).Tag is NativeShelf.Core.Tag label)SearchTag(label,label.Name);
