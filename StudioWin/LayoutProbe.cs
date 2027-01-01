@@ -48,10 +48,10 @@ public sealed partial class Main
         Move("设置");
         await Task.Delay(400);
         await Shot("dav-link",350);
-        var link=PreferencesPane.Children.OfType<HyperlinkButton>().Single(b=>b.Content.ToString().StartsWith("WebDAV"));
+        var link=((StackPanel)settingSections["账户与身份"].Content).Children.OfType<HyperlinkButton>().Single(b=>b.Content.ToString().StartsWith("WebDAV"));
         ((IInvokeProvider)new HyperlinkButtonAutomationPeer(link).GetPattern(PatternInterface.Invoke)).Invoke();
         await Shot("dav-settings",620);
-        var controls=PreferencesPane.Children.OfType<Grid>().SelectMany(g=>g.Children.OfType<Button>())
+        var controls=((StackPanel)settingSections["备份与同步"].Content).Children.OfType<Grid>().SelectMany(g=>g.Children.OfType<Button>())
             .Where(b=>b.Content as string is "手动连接" or "手动同步").ToArray();
         check(controls.Length==2 && controls.All(b=>b.IsEnabled && Top(b,Scroll)>=0 && Top(b,Scroll)+b.ActualHeight<Scroll.ActualHeight),"WebDAV shortcut reveals both actions");
     }

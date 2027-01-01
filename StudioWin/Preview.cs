@@ -44,6 +44,13 @@ public sealed partial class Main
 
     void RenderPages()
     {
+        if(current?.Data==null){
+            Pages.Tag=null;
+            AllPages.ItemsSource=null;
+            AllPages.Visibility=PreviewScroll.Visibility=ExpandPages.Visibility=Visibility.Collapsed;
+            PreviewHint.Text="正在获取内页";
+            return;
+        }
         if(Pages.Tag!=current)ShowAllPages(false);
         ExpandPages.Visibility=current.Pages>PreviewCount?Visibility.Visible:Visibility.Collapsed;
         double width=Math.Clamp((Scroll.ActualWidth-52-70)/PreviewCount,98,152);

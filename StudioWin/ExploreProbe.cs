@@ -38,6 +38,7 @@ public sealed partial class Main
             }
             if(path.EndsWith("/tags"))return Reply(new[]{new Api.Tag(17249,"language","translated")});
             if(int.TryParse(path.Split('/').Last(),out int id)){
+                if(id==704)await Task.Delay(1200,ct);
                 var pages=Enumerable.Range(1,5).Select(p=>new Api.PageImage(p,$"galleries/{id}/{p}.png",128,128,"")).ToArray();
                 return Reply(new Api.Book(id,new("Synthetic "+id,"","Sample"),new(pages[0].Path),new(pages[0].Path),[],5,0,pages));
             }

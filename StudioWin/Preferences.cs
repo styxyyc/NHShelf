@@ -9,6 +9,14 @@ public sealed partial class Main
     record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null,int LibraryOrder=0,int SavedOrder=0);
     Preferences desktopPrefs=new();
     TextBlock downloadHeading;
+    readonly Dictionary<string,Expander> settingSections=[];
+    readonly Dictionary<string,bool> expandedSettings=[];
+    StackPanel settingBody;
+    void OpenSettingsGroup(string name){
+        if(!settingSections.TryGetValue(name,out var section))return;
+        section.IsExpanded=true;
+        Frame(()=>section.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0}));
+    }
 
     void SavePreference(Preferences value){
         store?.Put(Owner,"preferences","desktop",value);
@@ -21,8 +29,18 @@ public sealed partial class Main
     }
     TextBlock Section(string text,string hint=null){
         var label=new TextBlock{Text=text,FontSize=17,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new(0,16,0,6)};
-        PreferencesPane.Children.Add(label);
-        if(hint!=null)PreferencesPane.Children.Add(new TextBlock{Text=hint,Opacity=.75,TextWrapping=TextWrapping.Wrap,Margin=new(0,0,0,6)});
+        if(page=="设置"){
+            settingBody=new StackPanel{Spacing=4};
+            label.Margin=new(0,6,0,6);
+            var section=new Expander{Header=label,Content=settingBody,HorizontalAlignment=HorizontalAlignment.Stretch,
+                HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(4),Margin=new(0,2,0,2),
+                IsExpanded=expandedSettings.GetValueOrDefault(text,text is "账户与身份" or "外观")};
+            section.Expanding+=(_,_)=>expandedSettings[text]=true;
+            section.Collapsed+=(_,_)=>expandedSettings[text]=false;
+            settingSections[text]=section;
+            PreferencesPane.Children.Add(section);
+        }else PreferencesPane.Children.Add(label);
+        if(hint!=null)(settingBody??PreferencesPane).Children.Add(new TextBlock{Text=hint,Opacity=.75,TextWrapping=TextWrapping.Wrap,Margin=new(0,0,0,6)});
         return label;
     }
     TextBlock PreferenceRow(string title,FrameworkElement editor,string hint=null){
@@ -38,7 +56,7 @@ public sealed partial class Main
         AutomationProperties.SetName(editor,editor is Button button?button.Content.ToString():title);
         Grid.SetColumn(editor,1);
         row.Children.Add(editor);
-        PreferencesPane.Children.Add(row);
+        (settingBody??PreferencesPane).Children.Add(row);
         return note;
     }
     Button SettingButton(string label){
@@ -70,20 +88,21 @@ public sealed partial class Main
         ContentHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         ShelfContent.Visibility=show?Visibility.Collapsed:Visibility.Visible;
         ViewButton.Visibility=RefreshButton.Visibility=show || page is "下载" or "探索"?Visibility.Collapsed:Visibility.Visible;
+        settingBody=null;
+        settingSections.Clear();
         PreferencesPane.Children.Clear();
         downloadHeading=null;
         if(!show)return;
         Heading.Text="设置";
         ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
         if(page=="设备管理"){DevicePage();return;}
-        var jump=new TagPanel{Margin=new(0,0,0,4)};
-        PreferencesPane.Children.Add(jump);
+        PreferencesPane.MaxWidth=800;
         Section("账户与身份");
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
         PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
         var webLink=new HyperlinkButton{Content="WebDAV 备份与同步",Padding=new(0,4,0,4)};
-        PreferencesPane.Children.Add(webLink);
+        settingBody.Children.Add(webLink);
         Section("外观","主题和封面尺寸仅影响浏览界面。");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
         int[] sizes=[126,146,158,204];
@@ -120,17 +139,13 @@ public sealed partial class Main
         upgrade.IsEnabled=store!=null && library!=null;
         upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
         PreferenceRow("从 NHShelf 5.8 导入",upgrade,"6.0 原有书架按身份保留。导入 5.8 请先退出旧版，核对目标并勾选文件。只补缺，原库只读。");
-        Section("备份与同步");
+        Section("备份与同步","备份用于恢复数据。书架同步需手动预览并确认。");
         var webButton=BackupRows();
         webLink.Click+=(_,_)=>{
-            if(webButton.IsEnabled && webLink.FocusState==FocusState.Keyboard)webButton.Focus(FocusState.Keyboard);
-            webButton.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=.3});
+            OpenSettingsGroup("备份与同步");
+            Frame(()=>webButton.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=.3}));
         };
+        Section("局域网与设备");
         DeviceSettings();
-        foreach(var label in PreferencesPane.Children.OfType<TextBlock>().Where(t=>t.FontSize==17)){
-            var link=new Button{Content=label.Text,Style=(Style)Application.Current.Resources["Quiet"]};
-            link.Click+=(_,_)=>label.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0});
-            jump.Children.Add(link);
-        }
     }
 }

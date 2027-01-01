@@ -68,6 +68,7 @@ public sealed partial class Main : Window
             DismissPreview(true);
             if(readingView==null && e.GetCurrentPoint(Root).Properties.IsXButton1Pressed){Back();e.Handled=true;}
         }),true);
+        Loading.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,LoadingChanged);
         WireFlow();
         WireSweep();
         ShortcutKey(VirtualKey.F5,0,Refresh);
@@ -113,7 +114,11 @@ public sealed partial class Main : Window
     void Back()
     {
         if(dialogOpen)return;
-        if(Loading.Visibility==Visibility.Visible){NextNavigation();SyncNav();return;}
+        if(Loading.Visibility==Visibility.Visible){
+            if(current is {Data:null}){request.Cancel();Loading.Visibility=Visibility.Collapsed;}
+            else{NextNavigation();SyncNav();return;}
+        }
+        RememberPage();
         if(!trail.TryPeek(out var state) || ReturnCover(state))return;
         NextNavigation();
         if(current==null && state.Detail==null)SwitchList(()=>CommitBack(state),0,-12);
@@ -165,13 +170,13 @@ public sealed partial class Main : Window
         bool primary=target is "发现" or "探索" or "收藏" or "历史" or "书库" or "下载";
         void Apply()=>SwitchList(()=>{
             CommitMove(target,term,next);
-            if(jumpToDownloads)Frame(()=>{if(page=="设置")downloadHeading?.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0});});
+            if(jumpToDownloads)Frame(()=>{if(page=="设置")OpenSettingsGroup("下载");});
         },primary?0:14,primary?12:0);
         Apply();
     }
     void CommitMove(string target,string term,List<Book> next)
     {
-        trail.Push(Snapshot());
+        PushState(Snapshot());
         PrepareList();
         feed=null;
         page=target;
@@ -197,12 +202,14 @@ public sealed partial class Main : Window
     }
     void SelectPage(string name)
     {
+        if(authenticating)return;
         if(page==name && current==null){
-            NextNavigation();
+            if(Loading.Visibility==Visibility.Visible || Still.Source!=null)NextNavigation();
             SyncNav();
-            Scroll.ChangeView(null,0,null);
+            return;
         }
-        else Move(name);
+        RememberPage();
+        if(!ResumePage(name))Move(name);
     }
     void SyncNav(){
         Nav.SelectedItem=page is "设置" or "设备管理"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "排行榜" or "搜索结果" or "关注作者"?"发现":page));
@@ -557,8 +564,10 @@ public sealed partial class Main : Window
     }
     void ShowDetail(Book b,bool push,Grid origin,bool keyboard,State restore,List<Book> related)
     {
+        var filling=current==b && !push && restore==null && !DetailContent.IsHitTestVisible;
+        DetailContent.IsHitTestVisible=b.Data!=null;
         var cover=(origin?.DataContext==b?OriginImage(origin)?.Source:null)??cache.GetValueOrDefault(b)?.Image;
-        if(push)trail.Push(Snapshot(b,origin?.Name=="Ranked",keyboard));
+        if(push)PushState(Snapshot(b,origin?.Name=="Ranked",keyboard));
         Clear();
         current=b;
         Detail.DataContext=b;
@@ -567,12 +576,14 @@ public sealed partial class Main : Window
         foreach(Button shortcut in Shortcuts.Children)shortcut.IsEnabled=false;
         Scroll.IsEnabled=false;
         Bar.IsBackButtonEnabled=true;
-        Art.ImageSource=Poster.Source=cover;
+        if(!filling)Art.ImageSource=Poster.Source=cover;
         PlanImages();
         Number.Text=$"作品编号   {b.Id:D4}";
         if(b.Data?.UploadDate>0)Number.Text+=$"     ·     {DateTimeOffset.FromUnixTimeSeconds(b.Data.UploadDate):yyyy-MM-dd}";
 
         Details();
+        Meta.IsHitTestVisible=b.Data!=null;
+        PrimaryRead.IsEnabled=b.Data!=null;
         Tags.Children.Clear();
         foreach(var label in b.Labels.Where(t=>t.Type is "parody" or "character" or "group" or "tag")
             .DistinctBy(t=>t.Id).OrderBy(t=>t.Type switch{"parody"=>0,"character"=>1,"group"=>2,_=>3})){
@@ -592,11 +603,12 @@ public sealed partial class Main : Window
         _=online.Enrich(related,request.Token);
         Detail.IsHitTestVisible=true;
         Detail.Visibility=Visibility.Visible;
-        if(flightSource!=null){
+        if(flightSource!=null && !filling){
             Poster.Opacity=0;
             Layer(Detail).Opacity=0;
             Frame(()=>ExpandCover(false));
         }
+        if(filling){PlanImages();return;}
         Detail.ChangeView(null,restore?.DetailOffset??0,null,true);
         if(keyboard)PrimaryRead.Focus(FocusState.Keyboard);
         Frame(()=>{

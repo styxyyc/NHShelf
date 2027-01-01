@@ -111,7 +111,7 @@ public sealed partial class Main
             }
             token.ThrowIfCancellationRequested();
             SwitchList(()=>{
-                if(!replace)trail.Push(Snapshot());
+                if(!replace){RememberPage();PushState(Snapshot());}
                 PrepareList();
                 if(next.Deck!=null){priorExplore=savedExplore;reviewExplore=false;}
                 feed=next;
@@ -182,17 +182,27 @@ public sealed partial class Main
     {
         var ct=BeginRequest();
         try{
-            Lift(origin);
+            var preview=origin?.DataContext as Book;
+            bool staged=current==null && preview!=null && preview.Id==id && preview.Data==null;
+            if(staged){
+                Lift(origin);
+                ShowDetail(preview,true,origin,keyboard,null,[]);
+            }
             if(id==0)id=await online.ApiClient.Random(ct);
             var book=await online.Detail(id,ct);
             ct.ThrowIfCancellationRequested();
             if(account!=null && !editingFavorites && book.Data.IsFavorited is bool saved)SetFavorite(book,saved,true);
             Loading.Visibility=Visibility.Collapsed;
-            if(flightSource!=null && origin?.DataContext==book){
+            if(staged && current==book){
                 var related=(book.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList();
-                ShowDetail(book,true,origin,keyboard,null,related);
+                ShowDetail(book,false,origin,keyboard,null,related);
             }else Open(book,true,origin,keyboard);
-        }catch(Exception e){if(!ct.IsCancellationRequested)EndFlight();Failed(e,ct,()=>_=OpenOnline(id,origin,keyboard));}
+        }catch(Exception e){
+            if(ct.IsCancellationRequested)return;
+            EndFlight();
+            if(current is {Data:null} && trail.TryPeek(out var prior))CommitBack(prior);
+            Failed(e,ct,()=>_=OpenOnline(id,origin,keyboard));
+        }
         finally{if(!ct.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
     }
     void Explore(Book seed)

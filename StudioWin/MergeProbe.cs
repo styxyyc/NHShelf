@@ -93,7 +93,9 @@ public sealed partial class Main
                 Move("设置");
                 await Until(()=>page=="设置" && PreferencesPane.IsLoaded);
                 await Shot("settings",450);
-                T Editor<T>(string label) where T:FrameworkElement=>PreferencesPane.Children.OfType<Grid>()
+                foreach(var section in settingSections.Values)section.IsExpanded=true;
+                await Task.Delay(350);
+                T Editor<T>(string label) where T:FrameworkElement=>settingSections.Values.SelectMany(s=>((StackPanel)s.Content).Children.OfType<Grid>())
                     .SelectMany(g=>g.Children.OfType<T>()).Single(c=>AutomationProperties.GetName(c)==label);
                 Editor<ComboBox>("应用主题").SelectedIndex=2;
                 Editor<ComboBox>("封面尺寸").SelectedIndex=3;

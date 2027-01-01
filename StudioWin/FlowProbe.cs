@@ -87,9 +87,36 @@ public sealed partial class Main
         Back();
         await wait(()=>current==null && flightSource==null);
         check(Detail.Visibility==Visibility.Collapsed && Picture(origin).Opacity==1,"interrupted transition");
-        Move("设置");
+        var slow=results[3];
+        Open(slow,origin:Tile(Books,slow));
+        check(current==slow && slow.Data==null && !PrimaryRead.IsEnabled,"cold cover opens before delayed detail");
+        await Task.Delay(110);
+        Back();
+        await wait(()=>current==null && flightSource==null);
+        check(Detail.Visibility==Visibility.Collapsed && !Failure.IsOpen,"cancel pending detail");
+        SelectPage("设置");
         await wait(()=>page=="设置" && Still.Source==null);
         await Shot("preferences",160);
-        check(PreferencesPane.Children.OfType<TagPanel>().Any(),"settings section navigation");
+        check(settingSections.Count>=6 && settingSections["外观"].IsExpanded && !settingSections["封面缓存"].IsExpanded,"settings hierarchy");
+        settingSections["封面缓存"].IsExpanded=true;
+        ExploreService.Started.TrySetResult();
+        await Browse(new(),"发现");
+        await wait(()=>page=="发现" && Still.Source==null && results.Count>0);
+        await Append();
+        await wait(()=>results.Count==48);
+        Scroll.ChangeView(null,Math.Min(650,Scroll.ScrollableHeight),null,true);
+        await Task.Delay(150);
+        double y=Scroll.VerticalOffset;
+        var original=feed;
+        SelectPage("历史");
+        await wait(()=>page=="历史" && Still.Source==null);
+        SelectPage("发现");
+        await wait(()=>page=="发现" && Still.Source==null);
+        check(y>0 && Math.Abs(Scroll.VerticalOffset-y)<2 && feed==original && results.Count==48,"sidebar restores discovery page two and offset");
+        SelectPage("设置");
+        await wait(()=>page=="设置" && Still.Source==null);
+        check(settingSections["封面缓存"].IsExpanded,"settings remembers expanded group");
+        UseProfile(null,null);
+        check(pagesByName.Count==0 && trail.Count==0,"session clears navigation state");
     }
 }

@@ -31,6 +31,9 @@ public sealed partial class Main
         PrepareList();
         RevealList();
         trail.Clear();
+        pagesByName.Clear();
+        colors.Clear();
+        expandedSettings.Clear();
         savedExplore=priorExplore=null;
         feed=null;
         page="发现";
