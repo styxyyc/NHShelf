@@ -16,7 +16,8 @@ using Microsoft.UI.Input;
 
 namespace Shelf.Reading;
 
-internal record Position(int Page = 1, int Furthest = 1, int Mode = 0, bool RTL = false, bool Wide = false, int Ahead = 2);
+internal record Position(int Page = 1, int Furthest = 1, int Mode = 0, bool RTL = false, bool Wide = false, int Ahead = 2,
+    bool FollowAccount = false, double Zoom = 1);
 
 internal sealed partial class ReaderView : Grid, IDisposable
 {
@@ -30,13 +31,16 @@ internal sealed partial class ReaderView : Grid, IDisposable
     readonly TextBox number = new() { Width = 70, TextAlignment = TextAlignment.Center };
     readonly Slider progress = new() { Minimum = 1, StepFrequency = 1 };
     readonly Button mode = new(), fit = new(), full = new() { Content = "全屏  F11" };
-    readonly StackPanel settings = new() { Spacing = 12, Padding = new(20), Width = 280, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, 66, 15, 0), CornerRadius = new(12) };
+    readonly ScrollViewer settings = new() { Padding = new(20), Width = 280, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, 66, 15, 0), CornerRadius = new(12) };
     readonly ToggleSwitch rtl = new() { Header = "从右向左" };
-    readonly Slider ahead = new() { Minimum = 0, Maximum = 3, StepFrequency = 1, Header = "相邻预读页数" };
+    readonly Slider ahead = new() { Minimum = 0, Maximum = 3, StepFrequency = 1 };
     readonly Dictionary<int, Task<SoftwareBitmapSource>> cache = new();
     readonly Dictionary<int, Image> visible = new();
     readonly double[] ratios, tops;
     readonly System.Threading.SemaphoreSlim decoding = new(2);
+    readonly Position accountDefaults;
+    readonly Button restore = new() { Content = "恢复使用账户默认设置" };
+    readonly TextBlock scope = new() { TextWrapping = TextWrapping.Wrap };
     Position state;
     int target, revision;
     bool disposed, updating, dragging;
@@ -68,7 +72,10 @@ internal sealed partial class ReaderView : Grid, IDisposable
     public ReaderView(AppWindow window, IPageSource source, string progressFile, Position defaults = null)
     {
         save.Tick += (_, _) => Save(); this.window = window; this.source = source; file = progressFile;
-        state = File.Exists(file) ? JsonSerializer.Deserialize<Position>(File.ReadAllText(file)) : defaults ?? new();
+        accountDefaults = (defaults ?? new Position()) with { FollowAccount=true, Zoom=1 };
+        var saved = File.Exists(file) ? JsonSerializer.Deserialize<Position>(File.ReadAllText(file)) : null;
+        state = saved is { FollowAccount:false } ? saved : accountDefaults with { Page=saved?.Page??1, Furthest=saved?.Furthest??1 };
+        zoom = state.Zoom;
         target = state.Page;
         ratios = Enumerable.Repeat(1.4, source.Count + 1).ToArray(); tops = new double[source.Count + 2];
         RequestedTheme = ElementTheme.Dark; Background = Brush(0x101115); IsTabStop = true;
@@ -78,13 +85,20 @@ internal sealed partial class ReaderView : Grid, IDisposable
         Bar(bottom, Row(Btn("上一页", () => Turn(-1)), Btn("下一页", () => Turn(1))), Row(number, new TextBlock { Text = "/ " + source.Count, VerticalAlignment = VerticalAlignment.Center }, Btn("−", () => Zoom(.8)), Btn("适应", () => Zoom(0)), Btn("＋", () => Zoom(1.25))), progress);
         Children.Add(top); Children.Add(bottom); Children.Add(settings);
         settings.Background = Brush(0x25262d); settings.Visibility = Visibility.Collapsed;
-        settings.Children.Add(new TextBlock { Text = "阅读设置", FontSize = 20 });
-        settings.Children.Add(rtl); settings.Children.Add(fit); settings.Children.Add(ahead);
-        settings.Children.Add(new TextBlock { Text = "H  工具栏    G  跳页    T  总览\nR  方向    M  模式    Ctrl + 滚轮  缩放", TextWrapping = TextWrapping.Wrap });
-        rtl.IsOn = state.RTL; ahead.Value = state.Ahead;
-        rtl.Toggled += (_, _) => { state = state with { RTL = rtl.IsOn }; _ = Show(target); };
-        ahead.ValueChanged += (_, e) => { state = state with { Ahead = (int)e.NewValue }; _ = Show(target); };
-        fit.Click += (_, _) => { state = state with { Wide = !state.Wide }; zoom = 1; _ = Show(target); };
+        var panel=new StackPanel { Spacing=12 };
+        settings.Content=panel;
+        panel.Children.Add(new TextBlock { Text="阅读设置",FontSize=20 });
+        panel.Children.Add(scope);
+        panel.Children.Add(restore);
+        panel.Children.Add(rtl);
+        panel.Children.Add(fit);
+        panel.Children.Add(ahead);
+        panel.Children.Add(new TextBlock { Text="H  工具栏    G  跳页    T  总览\nR  方向    M  模式    0  恢复适应\nCtrl + 滚轮  缩放",TextWrapping=TextWrapping.Wrap });
+        ReflectSettings();
+        restore.Click+=(_,_)=>ApplyOptions(accountDefaults,true);
+        rtl.Toggled+=(_,_)=>{if(rtl.IsOn!=state.RTL)ApplyOptions(state with{RTL=rtl.IsOn});};
+        ahead.ValueChanged+=(_,_)=>{if((int)ahead.Value!=state.Ahead)ApplyOptions(state with{Ahead=(int)ahead.Value});};
+        fit.Click+=(_,_)=>ApplyOptions(state with{Wide=!state.Wide,Zoom=1});
         mode.Click += (_, _) => Mode((state.Mode + 1) % 3);
         full.Click += (_, _) => Fullscreen();
         progress.Maximum = source.Count;
@@ -109,7 +123,25 @@ internal sealed partial class ReaderView : Grid, IDisposable
         };
         KeyDown += Key;
     }
-    public void Mode(int m) { StopMotion(); state = state with { Mode = m }; zoom = 1; _ = Show(target); }
+    void ReflectSettings(){
+        rtl.IsOn=state.RTL;
+        rtl.Header=Strip?"左右键和点按从右向左翻页":"从右向左翻页";
+        ahead.Value=state.Ahead;
+        ahead.Header=state.Ahead==0?"提前加载已关闭":$"提前加载相邻 {state.Ahead} 页";
+        restore.Visibility=state.FollowAccount?Visibility.Collapsed:Visibility.Visible;
+        var basis=state.Wide?"适合宽度":"适合窗口";
+        scope.Text=(state.FollowAccount?"跟随账户默认设置 · 修改仅用于本书":"已为本书单独设置")
+            +"\n"+new[]{"单页","双页","连续滚动"}[state.Mode]+" · "+basis+" × "+zoom.ToString("P0");
+        fit.Content=state.Wide?"切换到适合窗口":"切换到适合宽度";
+    }
+    void ApplyOptions(Position options,bool inherit=false){
+        StopMotion();
+        state=options with{Page=state.Page,Furthest=state.Furthest,FollowAccount=inherit};
+        zoom=state.Zoom;
+        ReflectSettings();
+        _=Show(target);
+    }
+    public void Mode(int m)=>ApplyOptions(state with{Mode=m,Zoom=1});
     public void Jump(int p) { StopMotion(); _ = Show(Math.Clamp(p,1,source.Count)); }
     public void Turn(int sign) {
         int next=Math.Clamp(target+sign*Step,1,source.Count);
@@ -325,7 +357,6 @@ internal sealed partial class ReaderView : Grid, IDisposable
             state=state with{Page=p,Furthest=Archive.nh_progress(Current,state.Furthest,Current,p,source.Count)};
             number.Text=p.ToString();progress.Value=p;status.Text="";
             mode.Content=new[]{"单页","双页","连续"}[state.Mode]+"  ·  M";
-            fit.Content=state.Wide?"切换适合窗口":"切换适合宽度";
             updating=false;
             if(!scrolling || changed){
                 ProgressChanged?.Invoke(state);

@@ -1,7 +1,12 @@
 using System.IO.Compression;
+using Windows.System;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 namespace Shelf.Reading{
     internal sealed partial class ReaderView{
+        internal string SavedPath=>file;
+        internal void RestoreDefaults()=>((IInvokeProvider)new ButtonAutomationPeer(restore).GetPattern(PatternInterface.Invoke)).Invoke();
         internal double Offset=>view.VerticalOffset;
         internal double Height=>view.ActualHeight;
         internal bool Settled=>!moving && pending.Count==0;
@@ -22,6 +27,7 @@ public sealed partial class Main{
         await Task.Delay(440);
         var r=readingView;
         await r.Show(12);
+        check(r.Saved.FollowAccount,"new book inherits");
         check(r.ReadyPage(14)&&r.ReadyPage(11),"forward preload and reversal buffer");
         int reads=r.Reads;
         r.ScrollWheel(-30);r.ScrollWheel(-30);r.ScrollWheel(-30);
@@ -67,6 +73,38 @@ public sealed partial class Main{
         r.Turn(1);
         await until(()=>r.Current==32 && r.Settled);
         check(r.ReadyPage(33),"dual-page turn");
+        r.Command(VirtualKey.R);
+        r.Command(VirtualKey.Add);
+        await until(()=>r.Settled);
+        var saved=r.Saved;
+        check(!saved.FollowAccount && saved.RTL && saved.Zoom==1.25,"keyboard direction and zoom override");
+        CloseReader();
+        desktopPrefs=desktopPrefs with{Reader=new(Mode:2,Wide:true,Ahead:1)};
+        async Task Reopen(){
+            await OpenArchive(path);
+            r=readingView;
+            await until(()=>r.ReadyPage(32) && r.Settled);
+        }
+        await Reopen();
+        check(r.Saved==saved,"book preferences survive changed account defaults");
+        r.ToggleSettings();
+        await Shot("reader-independent",320);
+        r.RestoreDefaults();
+        await until(()=>r.Saved.FollowAccount && r.Settled);
+        check(r.Current==32 && r.Saved.Furthest==saved.Furthest && r.Saved.Mode==2 && !r.Saved.RTL && r.Saved.Wide && r.Saved.Ahead==1 && r.Saved.Zoom==1,"reset preserves progress and applies all options");
+        await Shot("reader-inherited",350);
+        CloseReader();
+        desktopPrefs=desktopPrefs with{Reader=new(RTL:true,Ahead:3)};
+        await Reopen();
+        check(r.Saved.FollowAccount && r.Saved.Mode==0 && r.Saved.RTL && r.Saved.Ahead==3 && r.Current==32,"follows subsequent account changes");
+        r.Command(VirtualKey.Left);
+        await until(()=>r.Current==33 && r.Settled);
+        check(r.Saved.FollowAccount,"RTL turn does not detach");
+        var file=r.SavedPath;
+        CloseReader();
+        File.WriteAllText(file,"""{"Page":32,"Furthest":40,"Mode":1,"RTL":false,"Wide":true,"Ahead":0}""");
+        await Reopen();
+        check(r.Saved==new Reading.Position(32,40,1,false,true,0),"legacy settings and furthest preserved");
         CloseReader();
     }
 }

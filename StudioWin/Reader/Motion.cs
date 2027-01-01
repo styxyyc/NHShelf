@@ -78,6 +78,10 @@ internal sealed partial class ReaderView
             if(x>=0 && x<=1 && y>=0 && y<=1){pin=new(page,at,x,y);break;}
         }
         zoom=factor==0?1:Math.Clamp(zoom*factor,.4,5);
+        if(zoom!=state.Zoom){
+            state=state with{Zoom=zoom,FollowAccount=false};
+            ReflectSettings();
+        }
         _=Render(target,true,false,pin);
     }
     void PositionView(double x,double y,Pin? pin){
