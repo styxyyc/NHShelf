@@ -14,28 +14,28 @@
 <DataTemplate x:Key="CardDownload">
 <Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Visibility="{Binding WebActions}" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
 </DataTemplate>
-<DataTemplate x:Key="Card">
-<Grid Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
-<Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
+<DataTemplate x:Key="Card" x:DataType="local:Book">
+<Grid DataContext="{x:Bind}" Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
+<Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
 <StackPanel Spacing="4">
-<Border CornerRadius="8" BorderThickness="2" BorderBrush="{Binding Outline}" Background="{ThemeResource LayerFillColorDefaultBrush}">
-<Grid Height="{Binding Height}" CornerRadius="7" Background="Transparent" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
+<Border CornerRadius="8" BorderThickness="2" BorderBrush="{x:Bind Outline, Mode=OneWay}" Background="{ThemeResource LayerFillColorDefaultBrush}">
+<Grid Height="{x:Bind Height, Mode=OneWay}" CornerRadius="7" Background="Transparent" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
-<Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{Binding Lang}">
-<Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
+<Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{x:Bind Lang, Mode=OneWay}">
+<Grid><TextBlock Text="{x:Bind Mark, Mode=OneWay}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
-<Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7" CornerRadius="4" Background="#CA131317" Padding="6,2"><TextBlock Text="{Binding PagesText}" Foreground="White" FontSize="11"/></Border>
-<Border Margin="7" Background="#E01B1B20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ChartVisibility}" Padding="7,3"><TextBlock Text="{Binding ChartNumber}" Foreground="White" FontWeight="SemiBold"/></Border>
-<ProgressBar VerticalAlignment="Bottom" Height="4" Foreground="{StaticResource Ruby}" Value="{Binding Progress}" Visibility="{Binding Reading}"/>
-<Border Background="#45000000" Visibility="{Binding Check}" CornerRadius="6"><FontIcon Glyph="&#xE73E;" Foreground="White" FontSize="32"/></Border>
+<Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7" CornerRadius="4" Background="#CA131317" Padding="6,2"><TextBlock Text="{x:Bind PagesText, Mode=OneWay}" Foreground="White" FontSize="11"/></Border>
+<Border Margin="7" Background="#E01B1B20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{x:Bind ChartVisibility, Mode=OneWay}" Padding="7,3"><TextBlock Text="{Binding ChartNumber}" Foreground="White" FontWeight="SemiBold"/></Border>
+<ProgressBar VerticalAlignment="Bottom" Height="4" Foreground="{StaticResource Ruby}" Value="{x:Bind Progress, Mode=OneWay}" Visibility="{x:Bind Reading, Mode=OneWay}"/>
+<Border Background="#45000000" Visibility="{x:Bind Check, Mode=OneWay}" CornerRadius="6"><FontIcon Glyph="&#xE73E;" Foreground="White" FontSize="32"/></Border>
 </Grid></Border>
 <Grid ColumnDefinitions="*,Auto" Margin="3,3,3,0">
-<TextBlock ToolTipService.ToolTip="{Binding Title}" Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
-<FontIcon Grid.Column="1" FontSize="13" Margin="4,0,0,0" Foreground="{StaticResource Ruby}" Glyph="&#xEB52;" Visibility="{Binding Saved}"/>
+<TextBlock ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+<FontIcon Grid.Column="1" FontSize="13" Margin="4,0,0,0" Foreground="{StaticResource Ruby}" Glyph="&#xEB52;" Visibility="{x:Bind Saved, Mode=OneWay}"/>
 </Grid>
-<TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Caption}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<TextBlock Text="{x:Bind Caption, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Caption, Mode=OneWay}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="8,4" MinHeight="28" FontSize="12" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="7" Visibility="{Binding VersionBadge}" Content="{Binding VersionLabel}" Click="EditionClick" ToolTipService.ToolTip="切换或管理版本"/>
+<Button x:Name="EditionPicker" x:Load="{x:Bind HasVersions, Mode=OneWay}" Loaded="PressReady" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="8,4" MinHeight="28" FontSize="12" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="7" Content="{x:Bind VersionLabel, Mode=OneWay}" Click="EditionClick" ToolTipService.ToolTip="切换或管理版本"/>
 </Grid>
 </DataTemplate>
 <DataTemplate x:Key="Trending">

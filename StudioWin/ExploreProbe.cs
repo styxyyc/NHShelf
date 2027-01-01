@@ -111,6 +111,7 @@ public sealed partial class Main
             void Tick(object s,object e)=>times.Add(clock.Elapsed.TotalMilliseconds);
             Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Tick;
             int reads=Book.Requests;
+            long startBytes=GC.GetAllocatedBytesForCurrentThread();
             var elapsed=0d;
             try{
                 for(int i=1;i<=80;i++){
@@ -126,7 +127,7 @@ public sealed partial class Main
             var actual=realized.Where(p=>Top(p.Key,Scroll)<Scroll.ViewportHeight && Top(p.Key,Scroll)+p.Key.ActualSize.Y>0).Select(p=>p.Value).ToArray();
             check(first==actual.Min() && last==actual.Max(),"visible range matches visual coordinates");
             check(gaps.Length>1 && Scroll.VerticalOffset<1 && Picture(Tile(Books,items[0]))?.Source!=null,
-                $"scroll {pass} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={rangesMeasured} transforms={transformsMeasured}");
+                $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={rangesMeasured} transforms={transformsMeasured}");
             plansMeasured=rangesMeasured=transformsMeasured=0;
         }
     }

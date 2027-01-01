@@ -65,12 +65,17 @@ public sealed partial class Main
                 var first=online.Map(new NativeShelf.Core.Card(901,"First",Thumbnail:"galleries/901/t.png",NumPages:5));
                 var second=online.Map(new NativeShelf.Core.Card(902,"Second",Thumbnail:"galleries/902/t.png",NumPages:5));
                 page="搜索结果";
-                ShowList(prepared:[first,second]);
+                var grouped=new Book{Id=-3,Title="Local",LocalPath="local.cbz",Language="und",Versions=[
+                    new("a.cbz","a","A","",2,0),new("b.cbz","b","B","",3,0)]};
+                ShowList(prepared:[first,second,grouped]);
+                await Until(()=>Tile(Books,grouped)?.Children.Count==2);
+                var picker=(Button)Tile(Books,grouped).Children[1];
+                Check(picker.DataContext==grouped && picker.Content as string=="2 个版本" && picker.IsTabStop,"local version picker remains available");
                 await Until(()=>Tile(Books,first)?.ActualHeight>0);
                 var tile=Tile(Books,first);
                 var main=(Button)tile.Children[0];
                 Check(main.Focus(FocusState.Keyboard),"focus cover");
-                await Until(()=>tile.Children.Count==4 && ((Button)tile.Children[1]).IsTabStop);
+                await Until(()=>tile.Children.Count==3 && ((Button)tile.Children[1]).IsTabStop);
                 var heart=(Button)tile.Children[1];
                 var direct=(Button)tile.Children[2];
                 Check(heart.Focus(FocusState.Keyboard) && direct.IsTabStop,"keyboard can reach quick actions");

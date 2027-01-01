@@ -71,14 +71,14 @@ public sealed partial class Main
     void Reveal(Grid tile,bool show)
     {
         if(tile.DataContext is not Book book)return;
-        // Standard tiles start with just the cover and edition picker. Keep quick
+        // Only grouped local books have an edition picker. Keep quick
         // actions once requested so re-entry and recycling reuse the same controls.
-        if(tile.Children.Count==2){
+        if(tile.Children.Count<3){
             if(!show || selecting || book.WebActions!=Visibility.Visible)return;
             tile.Children.Insert(1,(Button)((DataTemplate)Root.Resources["CardFavorite"]).LoadContent());
             tile.Children.Insert(2,(Button)((DataTemplate)Root.Resources["CardDownload"]).LoadContent());
         }
-        if(tile.Children.Count<3)return;
+
         for(int i=1;i<=2;i++){
             var action=(Button)tile.Children[i];
             var visible=!selecting && (show || (i==1 && book.Favorite && tile.Name=="Ranked"));

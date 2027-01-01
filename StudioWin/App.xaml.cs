@@ -53,8 +53,9 @@ public class Book : INotifyPropertyChanged
     public static readonly string[] Names=["全部语言","中文","日文","英文","韩文","多语言","未知"];
     public string Lang=>Names[Array.IndexOf(Codes,Language)];
     public string Mark=>Language=="multi"?" 多语 ":Language=="und"?" ? ":"";
+    static readonly Uri Chinese=Icon("cn"),Japanese=Icon("jp"),English=Icon("gb"),Korean=Icon("kr");
     public Uri Flag=>Language switch {
-        "zh"=>Icon("cn"),"ja"=>Icon("jp"),"en"=>Icon("gb"),"ko"=>Icon("kr"),_=>null};
+        "zh"=>Chinese,"ja"=>Japanese,"en"=>English,"ko"=>Korean,_=>null};
     static Uri Icon(string code)=>new(Path.Combine(AppContext.BaseDirectory,"Flags","flag_"+code+".png"));
     public int Rank;
     public int ChartNumber {get;set;}
@@ -69,7 +70,7 @@ public class Book : INotifyPropertyChanged
     internal string LocalPath,LocalKey;
     internal Shelf.Library.LibraryEntry[] Versions=[];
     public string VersionLabel=>$"{Versions.Length} 个版本";
-    public Visibility VersionBadge=>Versions.Length>1?Visibility.Visible:Visibility.Collapsed;
+    public bool HasVersions=>Versions.Length>1;
     internal DateTimeOffset Visited;
     // Same identity as 5.8 ShelfFiles.SiteEdition, plus the site ID.
     internal string Edition {
