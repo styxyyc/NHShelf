@@ -69,7 +69,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         middle.Margin = new(16, 0, 16, 0); panel.Children.Add(left); panel.Children.Add(middle); panel.Children.Add(right);
         panel.Padding = new(14, 10, 14, 10); panel.Background = Brush(0x191b21, 242);
     }
-    public ReaderView(AppWindow window, IPageSource source, string progressFile, Position defaults = null)
+    public ReaderView(AppWindow window, IPageSource source, string progressFile, Position defaults = null, int? start = null)
     {
         save.Tick += (_, _) => Save(); this.window = window; this.source = source; file = progressFile;
         accountDefaults = (defaults ?? new Position()) with { FollowAccount=true, Zoom=1 };
@@ -91,7 +91,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         }
         state = saved is { FollowAccount:false } ? saved : accountDefaults with { Page=saved?.Page??1, Furthest=saved?.Furthest??1 };
         zoom = state.Zoom;
-        target = state.Page;
+        target = Math.Clamp(start ?? state.Page,1,source.Count);
         ratios = Enumerable.Repeat(1.4, source.Count + 1).ToArray(); tops = new double[source.Count + 2];
         RequestedTheme = ElementTheme.Dark; Background = Brush(0x101115); IsTabStop = true;
         view.Content = sheet; sheet.Background = Brush(0x101115); Children.Add(view); Children.Add(status);
@@ -117,7 +117,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         mode.Click += (_, _) => Mode((state.Mode + 1) % 3);
         full.Click += (_, _) => Fullscreen();
         progress.Maximum = source.Count;
-        progress.Value = state.Page;
+        progress.Value = target;
         progress.ValueChanged += (_, e) => { if (!updating && !disposed && e.NewValue==progress.Value && Math.Round(e.NewValue)!=target) Jump((int)Math.Round(e.NewValue)); };
         number.KeyDown += (_, e) => { if (e.Key == VirtualKey.Enter) { if (int.TryParse(number.Text, out int n)) Jump(n); Focus(FocusState.Programmatic); e.Handled = true; } };
         Loaded += (_, _) => { Focus(FocusState.Programmatic); DispatcherQueue.TryEnqueue(() => _ = Show(target)); };
@@ -330,8 +330,9 @@ internal sealed partial class ReaderView : Grid, IDisposable
         int i=Array.BinarySearch(tops,1,source.Count,offset+.5);
         return Math.Clamp(i<0?~i-1:i,1,source.Count);
     }
-    double PageWidth(int i,int count=1)=>Math.Max(1,zoom*(state.Wide?view.ActualWidth:
-        Math.Min((view.ActualWidth-4*(count-1))/count,view.ActualHeight/ratios[i])));
+    double ScaledWidth(double width,double height,double ratio,int count)=>Math.Max(1,zoom*(state.Wide?width:
+        Math.Min((width-4*(count-1))/count,height/ratio)));
+    double PageWidth(int i,int count=1)=>ScaledWidth(view.ActualWidth,view.ActualHeight,ratios[i],count);
     void LayoutStrip(){
         if(!geometryDirty && layoutWidth==view.ActualWidth && layoutHeight==view.ActualHeight &&
             layoutZoom==zoom && layoutWide==state.Wide)return;
@@ -340,10 +341,20 @@ internal sealed partial class ReaderView : Grid, IDisposable
         double y=0;
         for(int i=1;i<=source.Count;i++){
             tops[i]=y;
-            y+=Math.Max(1,zoom*(state.Wide?layoutWidth:Math.Min(layoutWidth,layoutHeight/ratios[i])))*ratios[i]+4;
+            y+=ScaledWidth(layoutWidth,layoutHeight,ratios[i],1)*ratios[i]+4;
         }
         tops[source.Count+1]=y;
         sheet.Height=Math.Max(y,tops[source.Count]+layoutHeight);
+    }
+    internal UIElement PageSurface=>view;
+    internal Image DisplayedPage=>visible.GetValueOrDefault(Current);
+    internal event Action PagePresented;
+    internal IEnumerable<UIElement> Toolbars=>[top,bottom];
+    internal Rect OpeningBounds(double width,double height,double ratio){
+        int count=Math.Min(Step,source.Count-target+1);
+        double w=ScaledWidth(width,height,ratio,count),h=w*ratio;
+        double x=(width-w)/2+(count==1?0:(state.RTL?1:-1)*(w+4)/2);
+        return new(x,Strip?0:Math.Max(0,(height-h)/2),w,h);
     }
     public Task Show(int p,bool keep=false)=>Render(p,keep,false);
     async Task Render(int p,bool keep,bool scrolling,Pin? pin=null){
@@ -402,6 +413,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
             number.Text=p.ToString();progress.Value=p;status.Text="";
             mode.Content=new[]{"单页","双页","连续"}[state.Mode]+"  ·  M";
             updating=false;
+            PagePresented?.Invoke();
             if((!scrolling || changed) && state!=notified){
                 notified=state;
                 ProgressChanged?.Invoke(state);
@@ -429,6 +441,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
             await Task.WhenAll(warm);
         }catch(Exception e){
             if(token!=revision)return;
+            PagePresented?.Invoke();
             updating=false;status.Text="无法显示第 "+p+" 页 · "+e.Message;
         }
     }

@@ -1,8 +1,13 @@
-# NHShelf Windows 6.1.1
+# NHShelf Windows 6.1.2
 
 仅供成年人使用。Windows x64，系统版本至少 10.0.19041，推荐 Windows 11。安装程序未签名。安装前请备份书库和漫画原文件，单独保存恢复码。
 
-[下载 Windows 6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) · 安装前对照同页 SHA256SUMS.txt 核对文件。
+[下载 Windows 6.1.2](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.2) · 安装前对照同页 SHA256SUMS.txt 核对文件。
+
+## 相比 6.1.1 的变化
+
+- 点击相似作品时，封面从原卡片展开。点击内页预览可直接打开所选页，返回时优先缩回当前页的可见预览。可在设置中减少动态效果。
+- 安装与卸载向导更新图标和配色。安装时可选开始菜单快捷方式，完成页可定位快捷方式，再右键固定到开始屏幕。
 
 ## 开始使用
 

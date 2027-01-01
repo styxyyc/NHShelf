@@ -54,7 +54,7 @@ public sealed partial class Main
     void DetailTop(object sender,RoutedEventArgs e)=>Detail.ChangeView(null,0,null,!MotionEnabled);
     void UpdateMini(){
         if(current==null || current.Data==null)return;
-        double bottom=PrimaryRead.TransformToVisual(Detail).TransformPoint(default).Y+PrimaryRead.ActualHeight;
+        double bottom=PrimaryRead.TransformToVisual(DetailContent).TransformPoint(default).Y+PrimaryRead.ActualHeight-Detail.VerticalOffset;
         if(bottom>8)Mini.Visibility=Visibility.Collapsed;
         else if(bottom<0 && Mini.Visibility!=Visibility.Visible){
             Mini.Visibility=Visibility.Visible;

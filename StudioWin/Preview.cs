@@ -60,7 +60,7 @@ public sealed partial class Main
     void OpenPreview(object sender,RoutedEventArgs e)
     {
         var index=AllPages.GetElementIndex((Button)sender);
-        if(index>=0)Reader(index+1);
+        if(index>=0)Reader(index+1,(Button)sender);
     }
 
     void RenderPages()
@@ -81,7 +81,7 @@ public sealed partial class Main
                 int n=i;
                 var tile=new Button{HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,Padding=new Thickness(1),CornerRadius=new CornerRadius(6)};
                 tile.Loaded+=PressReady;
-                tile.Click+=(_,_)=>Reader(stripStart+n-1);
+                tile.Click+=(_,_)=>Reader(stripStart+n-1,tile);
                 ToolTipService.SetToolTip(tile,$"预览第 {i} 页");
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tile,$"预览第 {i} 页");
                 Pages.Children.Add(tile);

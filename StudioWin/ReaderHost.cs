@@ -64,7 +64,7 @@ public sealed partial class Main
         var file=await picker.PickSingleFileAsync();
         if(file!=null)await OpenArchive(file.Path);
     }
-    async Task OpenArchive(string path,int? start=null,Book local=null)
+    async Task OpenArchive(string path,int? start=null,Book local=null,Image preview=null)
     {
         if(openingArchive)return;
         openingArchive=true;
@@ -87,7 +87,7 @@ public sealed partial class Main
                     if(mapped.Edition==key)web=mapped;
                 }
                 if(web!=null){
-                    AttachReader(archive,key,start??web.ReadingStart,web,local);
+                    AttachReader(archive,key,start??web.ReadingStart,web,local,preview);
                     archive=null;
                     return;
                 }
@@ -95,7 +95,7 @@ public sealed partial class Main
             var owner=previous??local??new Book{
                 Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
                 Author="本地漫画",Language="und",Tags=[]};
-            AttachReader(archive,archive.Key,start,owner);
+            AttachReader(archive,archive.Key,start,owner,preview:preview);
             archive=null;
         }catch(Exception ex){if(!token.IsCancellationRequested)Tip(ex.Message);}
         finally{archive?.Dispose();openingArchive=false;}
@@ -103,17 +103,18 @@ public sealed partial class Main
     Job MatchingDownload()=>DetailJob is {State:Phase.Completed,Indexed:true,Metadata:{} data} job &&
         current.Data!=null && data.Id==current.Id && data.NumPages==current.Pages &&
         data.Cover?.Path==current.Data.Cover.Path && File.Exists(job.File)?job:null;
-    void Reader(int? target)
+    void Reader(int? target,Button tile=null)
     {
         if(current?.Data==null){Tip("请重新加载作品详情");return;}
-        if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,target,current);return;}
+        var preview=tile==null?null:(Image)((Grid)tile.Content).Children[0];
+        if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,target,current,preview);return;}
         if(MatchingDownload() is {} job){
-            _=ReadDownloaded(job.File,current,target);
+            _=ReadDownloaded(job.File,current,target,preview:preview);
             return;
         }
-        AttachReader(new WebPages(current.Data,online),current.Edition,target,current);
+        AttachReader(new WebPages(current.Data,online),current.Edition,target,current,preview:preview);
     }
-    async Task ReadDownloaded(string path,Book book,int? target,bool localOnly=false){
+    async Task ReadDownloaded(string path,Book book,int? target,bool localOnly=false,Image preview=null){
         var token=request.Token;
         Archive archive=null;
         try{
@@ -121,7 +122,7 @@ public sealed partial class Main
             if(token.IsCancellationRequested || current!=book || readingView!=null)return;
             if(archive.Count==book.Pages && library.MatchesDownload(archive.Key,book.Id,book.Pages)){
                 // The archive supplies pixels. The detail edition still owns progress and preferences.
-                AttachReader(archive,book.Edition,target,book);
+                AttachReader(archive,book.Edition,target,book,preview:preview);
                 archive=null;
                 return;
             }
@@ -129,20 +130,20 @@ public sealed partial class Main
         finally{archive?.Dispose();}
         if(!token.IsCancellationRequested && current==book && readingView==null){
             if(localOnly)Tip("本地文件无法读取或与当前版本不符");
-            else AttachReader(new WebPages(book.Data,online),book.Edition,target,book);
+            else AttachReader(new WebPages(book.Data,online),book.Edition,target,book,preview:preview);
         }
     }
-    void AttachReader(IPageSource source,string key,int? start,Book owner,Book linked=null)
+    void AttachReader(IPageSource source,string key,int? start,Book owner,Book linked=null,Image preview=null)
     {
         if(readingView!=null){source.Dispose();return;}
         try{
             NextNavigation();
             var folder=Path.Combine(ProfileRoot,"progress");
             Directory.CreateDirectory(folder);
-            var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader);
+            var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader,start);
             readingView=view;
             if(view.SaveError!=null)Tip(view.SaveError);
-            view.ReturnRequested+=CloseReader;
+            view.ReturnRequested+=ReturnPage;
             view.ProgressChanged+=p=>{
                 RecordVisit(owner,p);
                 if(current!=null && current!=owner && (current==linked || owner.LocalKey!=null && current.LocalKey==owner.LocalKey)){
@@ -150,18 +151,25 @@ public sealed partial class Main
                 }
             };
             foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=false;
-            Bar.Visibility=Nav.Visibility=Visibility.Collapsed;
             SetTitleBar(null);
             ExtendsContentIntoTitleBar=false;
             Grid.SetRowSpan(view,2);
-            if(start.HasValue)view.Loaded+=(_,_)=>view.Jump(start.Value);
             Root.Children.Add(view);
-        }catch(Exception ex){source.Dispose();Tip(ex.Message);}
+            if(MotionEnabled && start is int pageNumber && preview!=null && PreviewAt(pageNumber)==preview)
+                EnterPage(view,preview,pageNumber);
+            else Bar.Visibility=Nav.Visibility=Visibility.Collapsed;
+        }catch(Exception ex){
+            if(readingView!=null)CloseReader();
+            else source.Dispose();
+            Tip(ex.Message);
+        }
     }
     void CloseReader()
     {
         var view=readingView;
         if(view==null)return;
+        bool restoreOffset=openedPage!=0;
+        EndPageFlight();
         view.Dispose();
         if(view.SaveError!=null)Tip(view.SaveError);
         Root.Children.Remove(view);
@@ -171,6 +179,11 @@ public sealed partial class Main
         SetTitleBar(Bar);
         foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=true;
         if(current!=null){Details();MarkPages();if(Mini.Visibility!=Visibility.Visible)PrimaryRead.Focus(FocusState.Programmatic);}
+        if(restoreOffset){
+            // Title bar and progress visibility both change the detail extent on return.
+            Root.UpdateLayout();
+            Detail.ChangeView(null,pageOffset,null,true);
+        }
         if(current==null && page is "历史" or "书库")ShowList(Scroll.VerticalOffset);
         PlanImages();
     }
