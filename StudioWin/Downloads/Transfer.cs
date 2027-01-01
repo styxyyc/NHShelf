@@ -5,16 +5,26 @@ using Api=NativeShelf.Core;
 using Shelf;
 namespace NativeShelf.Bookshelf;
 
-class PackageUnavailable(string reason):Exception(reason);
+class PackageUnavailable(string reason,bool denied=false):Exception(reason)
+{
+    internal bool Denied=>denied;
+}
 partial class Engine
 {
-    static readonly HttpClient http=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
+    static readonly HttpClient packageClient=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
+#if SHELF_CHECKS
+    internal HttpClient http {get;init;}=packageClient;
+#else
+    static HttpClient http=>packageClient;
+#endif
     static long hold;
     static Task Delay429(CancellationToken ct)=>Task.Delay((int)Math.Clamp(Interlocked.Read(ref hold)-Environment.TickCount64,0,300000),ct);
     static void PackageStatus(HttpResponseMessage response)
     {
         if((int)response.StatusCode==429)Interlocked.Exchange(ref hold,Environment.TickCount64+300000);
-        if(response.StatusCode!=HttpStatusCode.OK)throw new PackageUnavailable("整包 HTTP "+(int)response.StatusCode);
+        if(response.StatusCode!=HttpStatusCode.OK)throw new PackageUnavailable(
+            (int)response.StatusCode is 401 or 403 or 404?"官网整包不可用，请检查权限或改用逐页下载。":"整包 HTTP "+(int)response.StatusCode,
+            (int)response.StatusCode is 401 or 403 or 404);
     }
     // From App/Bookshelf/Engine.Book and QueueFiles.Available.
  static string Format(byte[] b){
@@ -35,6 +45,18 @@ partial class Engine
         return candidate;
     }
 
+    internal static string FileName(Options opt,int id,string title,string author)
+    {
+        string name=opt.ByArtist?$"[{author}] {title}":title;
+        name=string.Concat(name.Select(c=>Path.GetInvalidFileNameChars().Contains(c)?'_':c).Take(130)).TrimEnd(' ','.');
+        if(name.Length>0&&char.IsHighSurrogate(name[^1]))name=name[..^1];
+        return opt.ByArtist?$"{name} [NH-{id}].cbz":$"{id} - {name}.cbz";
+    }
+
+    // One process-wide budget for actual payloads, including old jobs still
+    // winding down after an account switch. Do not hold a slot during retry delay.
+    internal const int PayloadLimit=4;
+    static readonly SemaphoreSlim payloads=new(PayloadLimit,PayloadLimit);
     internal async Task<string> Fetch(Job job, Options opt, Api.Book data,
         Func<string,CancellationToken,Task<byte[]>> media, Func<CancellationToken,Task<Uri>> grant, CancellationToken ct)
     {
@@ -43,10 +65,7 @@ partial class Engine
         job.Metadata=data;
         var author=string.Join("、",data.Tags.Where(t=>t.Type=="artist").Select(t=>t.Name));
         if(author.Length>0)job.Author=author;
-        string name=opt.ByArtist?$"[{job.Author}] {job.Request.Title}":job.Request.Title;
-        name=string.Concat(name.Select(c=>Path.GetInvalidFileNameChars().Contains(c)?'_':c).Take(130)).TrimEnd(' ','.');
-        if(name.Length>0&&char.IsHighSurrogate(name[^1]))name=name[..^1];
-        string target=Path.Combine(opt.Folder,opt.ByArtist?$"{name} [NH-{id}].cbz":$"{id} - {name}.cbz");
+        string target=Path.Combine(opt.Folder,FileName(opt,id,job.Request.Title,job.Author));
         Directory.CreateDirectory(opt.Folder);
         if(File.Exists(target)&&!opt.KeepBoth){
             ArchiveCheck.Verify(target,pages.Length,ct,b=>Format(b)!=null);
@@ -57,12 +76,35 @@ partial class Engine
         string tmp=Path.Combine(folder,Guid.NewGuid()+".tmp");
         var files=new (string file,string name)[pages.Length];
         try{
-            if(grant!=null && opt.Package){
-                var meter=new PackageMeter();
-                await ReceivePackage(await grant(ct),null,tmp,meter,s=>{
-                    job.Note=s;Interlocked.Exchange(ref job.Bytes,meter.Saved);
-                },ct);
-            }else{
+            bool received=false;
+            bool automatic=opt.Method==DownloadMode.Automatic;
+            if(opt.Method==DownloadMode.Official && grant==null)
+                throw new PackageUnavailable("官网整包需要登录并获得下载权限，请登录或改用逐页下载。");
+            if(grant!=null && opt.Method!=DownloadMode.Pages){
+                try{
+                    job.Note="正在申请官网整包";
+                    var address=await grant(ct);
+                    await payloads.WaitAsync(ct);
+                    try{
+                        var meter=new PackageMeter();
+                        await ReceivePackage(address,null,tmp,meter,s=>{
+                            job.Note=s;Interlocked.Exchange(ref job.Bytes,meter.Saved);
+                        },ct);
+                        received=true;
+                    }finally{payloads.Release();}
+                }catch(Api.UserError e) when(e.Kind is Api.ErrorKind.Auth or Api.ErrorKind.Missing){
+                    if(!automatic)throw new PackageUnavailable("官网未提供整包，请检查账户权限或改用逐页下载。");
+                }catch(PackageUnavailable e) when(automatic && e.Denied){}
+            }
+            if(!received){
+                ct.ThrowIfCancellationRequested();
+                Cleanup(tmp);
+                job.Note="正在逐页下载";
+                async Task<byte[]> PageBytes(string path,CancellationToken token){
+                    await payloads.WaitAsync(token);
+                    try{return await media(path,token);}
+                    finally{payloads.Release();}
+                }
                 await Parallel.ForEachAsync(pages,new ParallelOptions{CancellationToken=ct,MaxDegreeOfParallelism=opt.Images},async (page,token)=>{
                     var path=page.Path.TrimStart('/');
 
@@ -71,10 +113,10 @@ partial class Engine
                     var ext=File.Exists(file)?Format(await File.ReadAllBytesAsync(file,token)):null;
                     if(ext==null){
                         byte[] bytes;
-                        try{bytes=await media(path,token);}
+                        try{bytes=await PageBytes(path,token);}
                         catch(Api.UserError e) when(opt.Retry && e.Kind==Api.ErrorKind.Network){
                             await Task.Delay(1000,token);
-                            bytes=await media(path,token);
+                            bytes=await PageBytes(path,token);
                         }
                         ext=Format(bytes)??throw new InvalidDataException($"第 {page.Number} 页图片不完整");
                         Interlocked.Add(ref job.Bytes,bytes.Length);

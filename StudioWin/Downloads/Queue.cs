@@ -1,8 +1,17 @@
 using Api=NativeShelf.Core;
 namespace Shelf;
 
+internal enum DownloadMode { Automatic, Pages, Official }
 internal record Options(string Folder,int Tasks=2,int Images=2,bool ByArtist=false,bool KeepBoth=false,
-    bool Package=false,bool Metadata=true,bool Retry=true,bool Auto=true);
+    bool Package=false,bool Metadata=true,bool Retry=true,bool Auto=true,DownloadMode? Mode=null)
+{
+    // Missing mode is a pre-upgrade queue. Keep the original explicit preference.
+    internal DownloadMode Method=>Mode??(Package?DownloadMode.Official:DownloadMode.Pages);
+    internal Options Normalize()=>this with{
+        Tasks=Math.Clamp(Tasks,1,4),Images=Math.Clamp(Images,1,4),
+        Mode=Enum.IsDefined(Method)?Method:DownloadMode.Pages,Package=Method==DownloadMode.Official
+    };
+}
 internal enum Phase { Waiting, Running, Paused, Failed, Completed, Removing }
 internal sealed class Job
 {
@@ -10,6 +19,7 @@ internal sealed class Job
     public string Key {get;init;}=Guid.NewGuid().ToString("N");
     public Phase State {get;set;}
     public bool Indexed {get;set;}
+    public string Destination {get;set;}
     public string File {get;set;}
     public string Error {get;set;}
     public string Author {get;set;}
@@ -42,12 +52,14 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
         Directory.CreateDirectory(root);
         transfer=run;
         var saved=File.Exists(path)?JsonSerializer.Deserialize<Store>(File.ReadAllBytes(path)):null;
-        Settings=saved?.Settings??new(Path.Combine(root,"Files"));
+        Settings=saved?.Settings?.Normalize()??new(Path.Combine(root,"Files"),Mode:DownloadMode.Automatic);
         jobs=saved?.Jobs??[];
         hold=saved?.Hold??false;
         jobs.RemoveAll(j=>j.State==Phase.Removing);
         foreach(var j in jobs){
+            j.Destination??=Settings.Folder;
             if(j.State==Phase.Running)j.State=Phase.Waiting;
+
             if(j.State==Phase.Completed)j.Done=j.Total;
         }
     }
@@ -59,7 +71,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
         lock(gate){
             int before=jobs.Count;
             foreach(var r in requests)
-                if(!jobs.Any(j=>j.Request.Id==r.Id&&j.State!=Phase.Removing))jobs.Add(new(){Request=r,Author=r.Author,
+                if(!jobs.Any(j=>j.Request.Id==r.Id&&j.State!=Phase.Removing))jobs.Add(new(){Request=r,Author=r.Author,Destination=Settings.Folder,
                     State=r.AutoStart&&Settings.Auto&&!hold?Phase.Waiting:Phase.Paused});
             try{Save();}catch{jobs.RemoveRange(before,jobs.Count-before);throw;}
             Pump();
@@ -74,22 +86,37 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
         }
     }
     internal void Configure(Options value){
-        lock(gate){Settings=value;Save();Pump();}
+        lock(gate){
+            ObjectDisposedException.ThrowIf(closed,this);
+            var previous=Settings;
+            Settings=value.Normalize();
+            try{Save();}catch{Settings=previous;throw;}
+            Pump();
+        }
     }
     internal void Change(Phase target,IEnumerable<Job> selected=null,bool retry=false){
         lock(gate){
+            var previous=jobs.Select(j=>(Job:j,j.State)).ToArray();
+            bool wasHeld=hold;
             if(selected==null&&!retry)hold=target==Phase.Paused;
             foreach(var j in selected??jobs.ToArray()){
                 if(target==Phase.Waiting){
                     if(j.State==(retry?Phase.Failed:Phase.Paused))j.State=Phase.Waiting;
                 }else if(target==Phase.Removing || target==Phase.Paused && j.State is Phase.Waiting or Phase.Running){
                     j.State=target;
-                    j.Stop?.Cancel();
                     if(target==Phase.Removing&&j.Stop==null)jobs.Remove(j);
                 }
             }
-            if(!jobs.Any(j=>j.State==Phase.Paused))hold=false;
-            Save();Pump();
+            if(target!=Phase.Paused && !jobs.Any(j=>j.State==Phase.Paused))hold=false;
+            try{Save();}catch{
+                hold=wasHeld;
+                jobs.Clear();
+                foreach(var item in previous){item.Job.State=item.State;jobs.Add(item.Job);}
+                throw;
+            }
+            foreach(var j in jobs)
+                if(j.State is Phase.Paused or Phase.Removing)j.Stop?.Cancel();
+            Pump();
         }
     }
     internal void Pump(){
@@ -101,7 +128,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
                 j.State=Phase.Running;
                 j.Done=0;j.Bytes=j.Last=0;j.Tick=Environment.TickCount64;
                 j.Note=j.Error=null;
-                var opt=Settings;
+                var opt=Settings with{Folder=j.Destination??Settings.Folder};
                 _=Task.Run(()=>Run(j,opt));
             }
         }

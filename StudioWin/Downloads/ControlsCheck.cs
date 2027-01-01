@@ -15,6 +15,10 @@ public sealed partial class Main
             await Task.Delay(250);
         }
         try{
+            if(Environment.GetCommandLineArgs().Contains("--prefs-download")){
+                await CheckDownloadPreferences();
+                return;
+            }
             page="下载";ShowList();
             foreach(int width in new[]{390,740}){
                 Tools.Width=DownloadPane.Width=width;
@@ -39,7 +43,7 @@ public sealed partial class Main
             await Press(StartDownloads);
             if(manager.Jobs.Any(j=>j.State==Phase.Paused))throw new Exception("resume");
             File.WriteAllText(report,"PASS widths 390/740, counts, empty, start without selection, multi-select, filtered pause and resume all");
-        }catch(Exception e){File.WriteAllText(report,e.ToString());}
+        }catch(Exception e){Environment.ExitCode=1;File.WriteAllText(report,e.ToString());}
         finally{manager.Dispose();Application.Current.Exit();}
     }
 }
