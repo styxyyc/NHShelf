@@ -1,4 +1,5 @@
-using System.Runtime.InteropServices.WindowsRuntime;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml.Hosting;
 using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,22 +11,23 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    sealed record Slot(Grid Card,Image Art,Border Shade,TextBlock Hint);
+    sealed record Slot(Grid Card,Image Art,Border Shade,TextBlock Hint){
+        internal readonly Visual Face=Layer(Card),Dim=Layer(Shade);
+    }
     readonly List<Slot> slots=[];
     Image CentralImage=>slots.FirstOrDefault(s=>s.Art.DataContext==Offered)?.Art;
     ExploreDeck flowDeck;
     double offsetFlow,flowGap,coverWidth,angleFlow=22,gapFactor=1.06;
     bool flowing,dragFlow;
-    long wheelTime,dragTime;
-    double flowTime;
+    long wheelTime;
+    double flowTime,dragTime;
     static double FlowMilliseconds=>System.Diagnostics.Stopwatch.GetTimestamp()*(1000d/System.Diagnostics.Stopwatch.Frequency);
     double downX,lastX,velocity,downOffset,wheelSum;
     readonly Dictionary<Book,Color> colors=[];
     uint dragId;
     double downY,travel;
     readonly DispatcherTimer flowStatus=new(){Interval=TimeSpan.FromMilliseconds(300)};
-    readonly Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap wash=new(120,72);
-    readonly byte[] washPixels=new byte[120*72*4];
+    readonly List<(CompositionColorGradientStop Stop,byte Alpha)> glow=[];
     Color lastTint;
 
     void WireFlow(){
@@ -33,7 +35,7 @@ public sealed partial class Main
         flowStatus.Tick+=(_,_)=>CheckSlots();
         Closed+=(_,_)=>ClearFlow();
         Offer.SizeChanged+=(_,e)=>{if(e.NewSize.Width!=e.PreviousSize.Width && flowDeck!=null)SizeFlow();};
-        Halo.Background=new ImageBrush{ImageSource=wash,Stretch=Stretch.Fill};
+        CreateGlow();
         for(int i=0;i<5;i++){
             var card=new Grid{CornerRadius=new(12),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,
                 Background=new SolidColorBrush(Color.FromArgb(24,128,128,128)),IsHitTestVisible=false,Shadow=new ThemeShadow()};
@@ -132,7 +134,7 @@ public sealed partial class Main
             var s=slots[(i+5)%5];
             var book=i>=0 && i<results.Count?results[i]:null;
             s.Card.Visibility=book==null?Visibility.Collapsed:Visibility.Visible;
-            s.Card.DataContext=book;
+            if(s.Card.DataContext!=book)s.Card.DataContext=book;
             if(book==null)s.Art.Source=null;
             else if(cache.TryGetValue(book,out var entry))s.Art.Source=entry.Image;
         }
@@ -140,7 +142,7 @@ public sealed partial class Main
         CheckSlots();
         if(colors.TryGetValue(Offered,out var color))TintFlow(color);
         else{
-            TintFlow(Color.FromArgb(0,0,0,0));
+            if(!same || !MotionEnabled)Halo.Visibility=Visibility.Collapsed;
             if(CentralImage?.Source!=null)_=CachedHalo(Offered,CentralImage);
         }
         if(same && MotionEnabled)Appear(OfferText,.42f,175);
@@ -148,20 +150,19 @@ public sealed partial class Main
     }
     void PoseFlow(){
         if(flowDeck==null)return;
+        var center=new Vector3((float)coverWidth/2,(float)slots[0].Card.Height/2,0);
+        var perspective=Matrix4x4.Identity;
+        perspective.M34=-1f/(float)(slots[0].Card.Height*3.2);
         for(int d=-2;d<=2;d++){
             var s=slots[(focusIndex+d+5)%5];
             var x=d+offsetFlow;
             var side=(float)Math.Min(1,Math.Abs(x));
-            var v=Layer(s.Card);
-            var center=new Vector3((float)coverWidth/2,(float)s.Card.Height/2,0);
-            var perspective=Matrix4x4.Identity;
-            perspective.M34=-1f/(float)(s.Card.Height*3.2);
-            v.TransformMatrix=Matrix4x4.CreateTranslation(-center)
+            s.Face.TransformMatrix=Matrix4x4.CreateTranslation(-center)
                 *Matrix4x4.CreateScale(1-.15f*side)
                 *Matrix4x4.CreateRotationY((float)(-Math.Sign(x)*side*angleFlow*Math.PI/180))
                 *perspective*Matrix4x4.CreateTranslation(center+new Vector3((float)(flowGap*x),0,0));
-            v.Opacity=(float)Math.Clamp((1.65-Math.Abs(x))/.65,0,1);
-            Layer(s.Shade).Opacity=.24f*side;
+            s.Face.Opacity=(float)Math.Clamp((1.65-Math.Abs(x))/.65,0,1);
+            s.Dim.Opacity=.24f*side;
             s.Card.Translation=new(0,0,28-18*side);
         }
     }
@@ -174,7 +175,8 @@ public sealed partial class Main
         if(!MotionEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
         PoseFlow();
         flowTime=FlowMilliseconds;
-        if(!flowing){interaction.Pulse();CompositionTarget.Rendering+=FlowTick;}
+        interaction.Pulse();
+        if(!flowing)CompositionTarget.Rendering+=FlowTick;
         flowing=true;
     }
     void FlowTick(object sender,object args){
@@ -192,14 +194,14 @@ public sealed partial class Main
         if(flowDeck==null || flowGap<=0 || !p.Properties.IsLeftButtonPressed || dragFlow || !Offer.CapturePointer(e.Pointer))return;
         StopFlow();dragFlow=true;dragId=e.Pointer.PointerId;downOffset=offsetFlow;
         downX=lastX=p.Position.X;downY=p.Position.Y;travel=0;
-        dragTime=Environment.TickCount64;velocity=0;e.Handled=true;
+        interaction.Pulse();dragTime=FlowMilliseconds;velocity=0;e.Handled=true;
     }
     void FlowMove(object sender,PointerRoutedEventArgs e){
         if(!dragFlow || dragId!=e.Pointer.PointerId)return;
         var pos=e.GetCurrentPoint(Offer).Position;
         double x=pos.X;
         travel=Math.Max(travel,Math.Max(Math.Abs(x-downX),Math.Abs(pos.Y-downY)));
-        long now=Environment.TickCount64;
+        double now=FlowMilliseconds;
         double speed=(x-lastX)/Math.Max(1,now-dragTime);
         velocity=speed*velocity<0 || now-dragTime>90?speed:.55*velocity+.45*speed;
         lastX=x;dragTime=now;
@@ -222,7 +224,7 @@ public sealed partial class Main
                 if(focusIndex+hit<results.Count)step=hit;
             }
         }else if(Math.Abs(dx)>Math.Abs(pos.Y-downY)){
-            bool fling=Environment.TickCount64-dragTime<85 && Math.Abs(velocity)>.45;
+            bool fling=FlowMilliseconds-dragTime<85 && Math.Abs(velocity)>.45;
             if(fling && dx*velocity<0)step=0;
             else if(fling || Math.Abs(dx)>flowGap*.23)step=-Math.Sign(dx);
         }
@@ -270,29 +272,40 @@ public sealed partial class Main
             if(book==Offered)TintFlow(tint);
         }catch(Exception ex) when(ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException){}
     }
+    // Keep the falloff fixed. Animate color on the compositor without rebuilding
+    // a bitmap or fading the entire light to transparent between adjacent covers.
+    void CreateGlow(){
+        var compositor=Layer(Halo).Compositor;
+        var brush=compositor.CreateRadialGradientBrush();
+        brush.EllipseCenter=brush.EllipseRadius=new(.5f,.5f);
+        foreach(float radius in new[]{0f,.5f,.6f,.7f,.8f,.9f,1f}){
+            double t=Math.Clamp((1-radius*radius)*1.4,0,1);
+            byte alpha=(byte)(255*t*t*(3-2*t));
+            var stop=compositor.CreateColorGradientStop(radius,default);
+            brush.ColorStops.Add(stop);
+            glow.Add((stop,alpha));
+        }
+        var sprite=compositor.CreateSpriteVisual();
+        sprite.RelativeSizeAdjustment=Vector2.One;
+        sprite.Brush=brush;
+        ElementCompositionPreview.SetElementChildVisual(Halo,sprite);
+    }
     void TintFlow(Color tint){
-        if(tint.A==0){Halo.Visibility=Visibility.Collapsed;return;}
+        bool blend=MotionEnabled && lastTint.A!=0 && Halo.Visibility==Visibility.Visible;
         Halo.Visibility=Visibility.Visible;
         if(tint.Equals(lastTint))return;
         lastTint=tint;
         double avg=(tint.R+tint.G+tint.B)/3d;
-        double Boost(byte c)=>Math.Clamp(132+(c-avg)*2.6,16,242);
-        double r=Boost(tint.R),g=Boost(tint.G),b=Boost(tint.B);
-        // Premultiplied BGRA. Keep the brightest band outside the center cover.
-        for(int y=0,k=0;y<72;y++){
-            double dy=(y-35.5)/35.5;
-            for(int x=0;x<120;x++){
-                double dx=(x-59.5)/59.5;
-                double t=Math.Clamp((1-dx*dx-dy*dy)*1.4,0,1);
-                double a=t*t*(3-2*t);
-                washPixels[k++]=(byte)(a*b);
-                washPixels[k++]=(byte)(a*g);
-                washPixels[k++]=(byte)(a*r);
-                washPixels[k++]=(byte)(a*255);
-            }
+        byte Boost(byte c)=>(byte)Math.Clamp(132+(c-avg)*2.6,16,242);
+        var color=Color.FromArgb(255,Boost(tint.R),Boost(tint.G),Boost(tint.B));
+        foreach(var (stop,alpha) in glow){
+            color.A=alpha;
+            if(blend){
+                var change=stop.Compositor.CreateColorKeyFrameAnimation();
+                change.Duration=TimeSpan.FromMilliseconds(180);
+                change.InsertKeyFrame(1,color);
+                stop.StartAnimation("Color",change);
+            }else stop.Color=color;
         }
-        using(var stream=wash.PixelBuffer.AsStream())stream.Write(washPixels);
-        wash.Invalidate();
-        if(MotionEnabled)FadePart(Halo,0,(float)Halo.Opacity,0,180);
     }
 }

@@ -100,12 +100,19 @@ public sealed partial class Main
             _=>"今日推荐"};
         PreviousQueue.IsEnabled=priorExplore!=null;
         PreviousQueue.Text=reviewExplore?"返回当前批":"回看上一批";
+        ShowOffer(deck);
+    }
+
+    void ShowOffer(ExploreDeck deck)
+    {
         bool visible=results.Count>0 && !deck.Finished;
         Offer.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
         OfferText.Visibility=OfferRead.Visibility=OfferHeart.Visibility=visible?Visibility.Visible:Visibility.Collapsed;
         OfferRead.IsEnabled=OfferHeart.IsEnabled=OfferDetailsItem.IsEnabled=SeedItem.IsEnabled=MoreOffer.IsEnabled=LessOffer.IsEnabled=visible;
-        UndoOffer.IsEnabled=false;
-        OfferPosition.Text=OfferInfo.Text=OfferTags.Text="";
+        if(!visible){
+            UndoOffer.IsEnabled=false;
+            OfferPosition.Text=OfferInfo.Text=OfferTags.Text="";
+        }
         Offer.DataContext=visible?results[deck.Position]:null;
         BackOffer.IsEnabled=results.Count>0 && (deck.Position>0 || deck.Finished);
         ForwardOffer.IsEnabled=!deck.Finished && (visible || deck.More);
@@ -187,8 +194,8 @@ public sealed partial class Main
             finally{if(!token.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
         }
         deck.Step(results,delta);
-        ShowExplore();
-        Scroll.ChangeView(null,0,null,true);
+        ShowOffer(deck);
+        if(Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
     }
 
     void OfferDetail(object sender,RoutedEventArgs e){if(Offered is Book b){SnapFlow();Open(b,origin:Offer);}}

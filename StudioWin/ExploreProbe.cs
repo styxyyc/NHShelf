@@ -252,6 +252,26 @@ public sealed partial class Main
                 }
                 return;
             }
+            if(Environment.GetCommandLineArgs().Contains("--glide")){
+                await Browse(new(),"探索",replace:true);
+                await Wait(()=>Offered!=null && CentralImage?.Source!=null && !flowing && Still.Source==null);
+                await MoveOffer(1);
+                await Wait(()=>focusIndex==1 && !flowing && slots.Count(s=>s.Art.Source!=null)>=4);
+                File.WriteAllText(Path.Combine(output,"timing.txt"),"");
+                foreach(int step in new[]{1,1,-1,-1}){
+                    int target=focusIndex+step;
+                    await MeasureFrames("slide"+target,()=>_=MoveOffer(step),370);
+                    Check(!flowing && focusIndex==target && CentralImage?.DataContext==results[target] && CentralImage.Source!=null,"settled "+target);
+                }
+                bool reversed=false;
+                await Film("reverse",()=>_=MoveOffer(1),530,t=>{
+                    if(!reversed && t>=95){reversed=true;_=MoveOffer(-1);}
+                });
+                Check(reversed && focusIndex==1 && !flowing && offsetFlow==0 && Offered==results[1],"reversal returns to original center");
+                await Film("slide",()=>_=MoveOffer(1),420);
+                Check(focusIndex==2 && !flowing && CentralImage.Source!=null,"forward slide keeps center");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--layers")){await Layers(Check,Wait);return;}
             if(Environment.GetCommandLineArgs().Contains("--scroll-check")){
                 await ScrollCheck(Check,Wait);
