@@ -240,8 +240,15 @@ public sealed partial class Main{
         await until(()=>PreviewScroll.Visibility==Visibility.Visible);
         Detail.ChangeView(null,Detail.ScrollableHeight,null,true);
         await until(()=>PreviewAt(8)!=null);
+        var activeDetail=detailSession.Token;
+        var neighborTile=(Button)Pages.Children[6];
+        var neighbor=(Image)((Grid)neighborTile.Content).Children[0];
+        neighbor.Source=null;
+        var pendingNeighbor=Thumbnail(current.Data.Pages[6],neighborTile,neighbor,activeDetail);
         Click((Button)Pages.Children[7]);
         await Task.Delay(470);
+        await pendingNeighbor;
+        check(!activeDetail.IsCancellationRequested && neighbor.Source!=null,"opening reader preserves pending detail previews");
         check(pageTransition?.Overlay?.Source!=null && readingView?.DisplayedPage==null,"strip thumbnail held during delayed original");
         await until(()=>readingView?.Current==8 && pageTransition?.Overlay==null);
         ReturnPage();
@@ -250,5 +257,8 @@ public sealed partial class Main{
         AppWindow.ResizeClient(new((int)(420*Root.XamlRoot.RasterizationScale),(int)(720*Root.XamlRoot.RasterizationScale)));
         await Shot("detail-small",600);
         check(actions.Children.Cast<Button>().All(b=>b.TransformToVisual(Detail).TransformPoint(default).X+b.ActualWidth<=Detail.ActualWidth),"420 DIP actions fit");
+        Back();
+        await until(()=>current==null);
+        check(activeDetail.IsCancellationRequested && detailSession==null,"detail lifetime ends on list return");
     }
 }

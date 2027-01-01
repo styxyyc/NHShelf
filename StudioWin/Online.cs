@@ -196,7 +196,7 @@ public sealed partial class Main
             if(account!=null && !editingFavorites && book.Data.IsFavorited is bool saved)SetFavorite(book,saved,true);
             Loading.Visibility=Visibility.Collapsed;
             if(staged && current==book){
-                var related=(book.Data.Related??[]).Where(c=>!c.Blacklisted && c.Id!=book.Id).DistinctBy(c=>c.Id).Select(online.Map).Take(Math.Max(6,columns)).ToList();
+                var related=online.RelatedBooks(book,Math.Max(6,columns));
                 ShowDetail(book,false,origin,keyboard,null,related);
             }else Open(book,true,origin,keyboard);
         }catch(Exception e){

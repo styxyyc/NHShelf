@@ -108,6 +108,10 @@ internal sealed class OnlineCatalog : Api.ICache
         }catch(Api.UserError){}
         catch(OperationCanceledException) when(ct.IsCancellationRequested){}
     }
+    internal List<Book> RelatedBooks(Book book,int count)=>
+        (book.Data.Related??[]).Where(c=>!c.Blacklisted && c.Id!=book.Id)
+            .DistinctBy(c=>c.Id).Take(count).Select(Map).ToList();
+
     public async Task<Book> Detail(int id,CancellationToken ct)
     {
         var data=(await ApiClient.Details(id,ApiClient.Authorized,ct)).Value;

@@ -7,9 +7,8 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    const int PreviewCount=8;
-    int stripStart=1;
-    readonly Dictionary<int,ImageSource> stripCache=[];
+    const int PreviewCount=DetailSession.StripSize;
+    int stripStart=>detailSession?.Start??1;
     void JumpRead(object sender,RoutedEventArgs e){
         if(double.IsNaN(PageInput.Value) || PageInput.Value%1!=0)return;
         JumpFlyout.Hide();
@@ -23,7 +22,7 @@ public sealed partial class Main
         PageInput.Value=Math.Max(1,current.LastPage);
     }
     void SwitchStart(object sender,RoutedEventArgs e){
-        stripStart=stripStart==1?Math.Min(current.LastPage,current.Pages-7):1;
+        detailSession.ToggleStart();
         Pages.Tag=null;RenderPages();PreviewScroll.ChangeView(0,null,null,true);
     }
     void TogglePages(object sender,RoutedEventArgs e)=>ShowAllPages(AllPages.ItemsSource==null);
@@ -42,7 +41,7 @@ public sealed partial class Main
     {
         var tile=(Button)args.Element;
         var image=(Image)((Grid)tile.Content).Children[0];
-        var pending=CancellationTokenSource.CreateLinkedTokenSource(request.Token);
+        var pending=CancellationTokenSource.CreateLinkedTokenSource(detailSession.Token);
         tile.ContextFlyout=null;
         tile.Tag=pending;
         MarkPage(tile,args.Index+1);
@@ -104,9 +103,9 @@ public sealed partial class Main
                 Child=new TextBlock{Text=(stripStart+i).ToString(),FontSize=12,Foreground=new SolidColorBrush(Microsoft.UI.Colors.White)}});
             tile.Content=grid;
             tile.ContextFlyout=null;
-            if(stripCache.TryGetValue(stripStart+i,out var cached)){
+            if(detailSession.Cached(stripStart+i) is {} cached){
                 image.Source=cached;ToolTipService.SetToolTip(tile,"点击阅读");
-            }else _=Thumbnail(current.Data.Pages[stripStart+i-1],tile,image,request.Token);
+            }else _=Thumbnail(current.Data.Pages[stripStart+i-1],tile,image,detailSession.Token);
         }
         Pages.Tag=current;
         MarkPages();
@@ -134,22 +133,11 @@ public sealed partial class Main
         }
         hint.Text="加载中";
         try{
-            using var priority=NativeShelf.Core.NetworkScope.Enter(NativeShelf.Core.Feature.Hover,NativeShelf.Core.Urgency.Batch);
-            bool thumb=NativeShelf.Core.MediaAddress.ValidPath(page.Thumbnail);
-            if(current.LocalPath==null && thumbnailOnly && !thumb){hint.Text="暂无预览";ToolTipService.SetToolTip(tile,"无缩略图 · 点击阅读");return;}
             ToolTipService.SetToolTip(tile,"正在加载");
-            byte[] bytes;
-            if(current.LocalPath is string path){
-                using var archive=await Task.Run(()=>new Reading.Archive(path),token);
-                bytes=await archive.PreviewAsync(page.Number,token);
-            }else bytes=await online.Media(thumb?page.Thumbnail:page.Path,thumb,token);
-            using var stream=new MemoryStream(bytes);
-            using var random=stream.AsRandomAccessStream();
-            var source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage{DecodePixelWidth=224};
-            await source.SetSourceAsync(random);
+            var source=await detailSession.LoadPreview(page,online,thumbnailOnly,token);
+            if(source==null){hint.Text="暂无预览";ToolTipService.SetToolTip(tile,"无缩略图 · 点击阅读");return;}
             if(!token.IsCancellationRequested && ReferenceEquals(content,tile.Content)){
                 hint.Text="";
-                if(!thumbnailOnly && stripCache.Count<16)stripCache[page.Number]=source;
                 image.Source=source;
                 ToolTipService.SetToolTip(tile,"点击阅读");
                 tile.ContextFlyout=null;

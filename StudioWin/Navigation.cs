@@ -191,7 +191,8 @@ public sealed partial class Main
     void PrepareList()
     {
         if(current==null)return;
-        current=null;
+        detailSession.Dispose();
+        detailSession=null;
         Detail.IsHitTestVisible=false;
         Tools.IsHitTestVisible=true;
         Language.IsEnabled=ViewButton.IsEnabled=RefreshButton.IsEnabled=true;
@@ -213,7 +214,7 @@ public sealed partial class Main
             Related.ItemsSource=null;
             foreach(Button page in Pages.Children)page.Content=null;
             AllPages.ItemsSource=null;
-            Pages.Tag=null;stripCache.Clear();
+            Pages.Tag=null;
         }
         if(tile!=null && keyboard)((Button)tile.Children[0]).Focus(FocusState.Keyboard);
     }

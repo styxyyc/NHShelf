@@ -23,7 +23,9 @@ public sealed partial class Main : Window
     readonly List<Book> history=[], queue=[];
     readonly HashSet<Book> selection=[];
     string page="发现", query="";
-    Book current,anchor;
+    Book anchor;
+    DetailSession detailSession;
+    Book current=>detailSession?.Book;
     int columns, size=146, noticeVersion;
     bool changing=true;
     double prior;
@@ -652,19 +654,20 @@ public sealed partial class Main : Window
     {
         NextNavigation();
         if(b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
-        var related=(b.Data.Related??[]).Where(c=>!c.Blacklisted && c.Id!=b.Id).DistinctBy(c=>c.Id).Select(online.Map).Take(Math.Max(6,columns)).ToList();
+        var related=online.RelatedBooks(b,Math.Max(6,columns));
         if(origin?.DataContext!=b)origin=null;
         if(push)Lift(origin);
         ShowDetail(b,push,origin,keyboard,restore,related);
     }
     void ShowDetail(Book b,bool push,Grid origin,bool keyboard,State restore,List<Book> related)
     {
-        var filling=current==b && !push && restore==null && !DetailContent.IsHitTestVisible;
+        var filling=current==b && !push && restore==null && detailSession.Pending;
         DetailContent.IsHitTestVisible=b.Data!=null;
         var cover=(origin?.DataContext==b?OriginImage(origin)?.Source:null)??cache.ImageFor(b);
         if(push)trail.Push(Snapshot(b,origin?.Name=="Ranked",keyboard));
         Clear();
-        current=b;
+        detailSession?.Dispose();
+        detailSession=new(b,restore?.StartPage??1,session.Token);
         Detail.DataContext=b;
         DetailHeart.Visibility=MiniHeart.Visibility=DetailDownload.Visibility=Mini.Children[3].Visibility=b.WebActions;
         if(b.LocalPath!=null)DownloadLabel.Text="本地";
@@ -693,15 +696,13 @@ public sealed partial class Main : Window
         PrimaryRead.IsEnabled=b.Data!=null;
         RenderDetailTags(b.Labels.Where(t=>t.Type!="group" || t.Name!=b.Author || b.Labels.Any(a=>a.Type=="artist")).ToArray());
         DetailFlag.Visibility=b.Flag==null?Visibility.Collapsed:Visibility.Visible;
-        stripCache.Clear();
-        stripStart=restore?.StartPage??1;
         Pages.Tag=null;
         RenderPages();
         if(restore?.Expanded==true)ShowAllPages(true);
         PreviewScroll.ChangeView(0,null,null,true);
         if(Related.ItemsSource is not List<Book> previous || !previous.SequenceEqual(related))
             Related.ItemsSource=related;
-        _=online.Enrich(related,request.Token);
+        _=online.Enrich(related,detailSession.Token);
         Detail.IsHitTestVisible=true;
         Detail.Visibility=Visibility.Visible;
         if(flightSource!=null && !filling){
