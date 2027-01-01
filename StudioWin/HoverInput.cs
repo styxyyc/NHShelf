@@ -23,7 +23,7 @@ public sealed partial class Main
     }
     void CoverMove(object sender,PointerRoutedEventArgs args)
     {
-        if(!hoverActive || page!="发现" || current!=null || selecting || ReferenceEquals(sender,dismissedCover) ||
+        if(!desktopPrefs.Hover || !hoverActive || page!="发现" || current!=null || selecting || ReferenceEquals(sender,dismissedCover) ||
            args.Pointer.PointerDeviceType!=PointerDeviceType.Mouse)return;
         var cover=(Grid)sender;
         var point=args.GetCurrentPoint(cover);

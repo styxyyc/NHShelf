@@ -6,7 +6,13 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null,int LibraryOrder=0,int SavedOrder=0);
+    record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null,int LibraryOrder=0,int SavedOrder=0,
+        int LanguageIndex=0,int SearchOrder=0,int ChartPeriod=0,bool ShowHot=true,bool AutoPage=true,bool Hover=true,bool ReduceMotion=false,int CacheMode=-1){
+        internal int Policy=>CacheMode<0?(Memory==48 && Disk==256?0:3):CacheMode;
+        internal int MemoryLimit=>Policy switch{1=>32,2=>96,3=>Memory,_=>48};
+        internal int DiskLimit=>Policy switch{1=>64,2=>512,3=>Disk,_=>256};
+    }
+    bool MotionEnabled=>preferences.AnimationsEnabled && !desktopPrefs.ReduceMotion;
     Preferences desktopPrefs=new();
     TextBlock downloadHeading;
     readonly Dictionary<string,Expander> settingSections=[];
@@ -24,8 +30,8 @@ public sealed partial class Main
         desktopPrefs=value;
         Root.RequestedTheme=value.Theme;
         size=value.Cover;
-        if(old.Memory!=value.Memory)TrimImages();
-        if(old.Disk!=value.Disk)online.Thumbnails?.Resize(value.Disk);
+        if(old.MemoryLimit!=value.MemoryLimit)TrimImages();
+        if(old.DiskLimit!=value.DiskLimit)online.Thumbnails?.Resize(value.DiskLimit);
     }
     TextBlock Section(string text,string hint=null){
         var label=new TextBlock{Text=text,FontSize=17,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new(0,16,0,6)};
@@ -57,6 +63,10 @@ public sealed partial class Main
         Grid.SetColumn(editor,1);
         row.Children.Add(editor);
         (settingBody??PreferencesPane).Children.Add(row);
+        if(page=="设置" && settingSections.Count>0){
+            var section=settingSections.Keys.Last();
+            settingsIndex.Add(new(section,title,$"{section} {title} {hint} {Synonyms(title)}",row));
+        }
         return note;
     }
     Button SettingButton(string label){
@@ -88,6 +98,8 @@ public sealed partial class Main
         ContentHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         ShelfContent.Visibility=show?Visibility.Collapsed:Visibility.Visible;
         ViewButton.Visibility=RefreshButton.Visibility=show || page is "下载" or "探索"?Visibility.Collapsed:Visibility.Visible;
+        settingsSearch=null;
+        settingsIndex.Clear();
         settingBody=null;
         settingSections.Clear();
         PreferencesPane.Children.Clear();
@@ -97,48 +109,74 @@ public sealed partial class Main
         ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
         if(page=="设备管理"){DevicePage();return;}
         PreferencesPane.MaxWidth=800;
+        BuildSettingsIndex();
         Section("账户与身份");
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
         PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
         var webLink=new HyperlinkButton{Content="WebDAV 备份与同步",Padding=new(0,4,0,4)};
         settingBody.Children.Add(webLink);
-        Section("外观","主题和封面尺寸仅影响浏览界面。");
+        Section("外观","主题立即生效。封面尺寸用于浏览列表。");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
         int[] sizes=[126,146,158,204];
         Choice("封面尺寸",["紧凑","默认","标准","大封面"],Array.IndexOf(sizes,size),i=>SavePreference(desktopPrefs with{Cover=sizes[i]}));
-        Section("阅读默认值","首次打开作品时使用。已有阅读记录的作品沿用各自的设置。");
+        SwitchSetting("减少动态效果",desktopPrefs.ReduceMotion,v=>SavePreference(desktopPrefs with{ReduceMotion=v}),"简化封面和导航转场。系统关闭动画时始终生效。");
+        ResetGroup("外观",p=>p with{Theme=ElementTheme.Default,Cover=146,ReduceMotion=false},"恢复跟随系统、默认封面大小与系统动画偏好。");
+        BrowseOptions();
+        Section("阅读默认值","新作品跟随账户默认值。单独调整过的作品可在阅读设置中恢复跟随。");
         Position Defaults()=>desktopPrefs.Reader??new();
         void Read(Position value)=>SavePreference(desktopPrefs with{Reader=value});
         Choice("阅读模式",["单页","双页","连续"],Defaults().Mode,i=>Read(Defaults() with{Mode=i}));
         Choice("页面适应",["适合窗口","适合宽度"],Defaults().Wide?1:0,i=>Read(Defaults() with{Wide=i==1}));
         SwitchSetting("从右向左翻页",Defaults().RTL,v=>Read(Defaults() with{RTL=v}));
-        Choice("相邻预读",["不预读","1 页","2 页","3 页"],Defaults().Ahead,i=>Read(Defaults() with{Ahead=i}));
+        Choice("提前加载阅读页面",["不预读","1 页","2 页","3 页"],Defaults().Ahead,i=>Read(Defaults() with{Ahead=i}));
+        ResetGroup("阅读默认值",p=>p with{Reader=null},"恢复单页、适合窗口、从左向右、提前加载两页。保留作品进度和独立设置。");
         if(manager!=null)DownloadSettings();
-        Section("封面缓存","仅用于加快浏览，与阅读器的相邻页预读、下载文件分开管理。");
+        Section("封面缓存","自动管理会根据滚动速度调整预加载。节省资源会缩小预加载范围和缓存。阅读页面与下载文件单独管理。");
+        var capacityRows=new List<UIElement>();
+        void ShowCapacity(){
+            foreach(var row in capacityRows)row.Visibility=desktopPrefs.Policy==3?Visibility.Visible:Visibility.Collapsed;
+        }
+        Choice("浏览性能",["自动管理","节省资源","优先流畅","自定义"],desktopPrefs.Policy,i=>{
+            SavePreference(desktopPrefs with{CacheMode=i});
+            ShowCapacity();
+        });
         int[] mem=[32,48,96,192],disk=[64,128,256,512,1024];
-        Choice("内存缓存上限",mem.Select(n=>n+" MiB").ToArray(),Array.IndexOf(mem,desktopPrefs.Memory),
+        Choice("封面内存占用上限",mem.Select(n=>n+" MiB").ToArray(),Array.IndexOf(mem,desktopPrefs.Memory),
             i=>SavePreference(desktopPrefs with{Memory=mem[i]}));
+        capacityRows.Add(settingBody.Children.Last());
         if(online.Thumbnails is ThumbnailCache cache){
-            Choice("磁盘缓存上限",disk.Select(n=>n+" MiB").ToArray(),Array.IndexOf(disk,desktopPrefs.Disk),
+            Choice("封面缓存空间上限",disk.Select(n=>n+" MiB").ToArray(),Array.IndexOf(disk,desktopPrefs.Disk),
                 i=>SavePreference(desktopPrefs with{Disk=disk[i]}));
+            capacityRows.Add(settingBody.Children.Last());
             var clear=SettingButton("立即清理");
             var token=session.Token;
+            TextBlock usage=null;
             clear.Click+=async (_,_)=>{
                 clear.IsEnabled=false;
                 try{
                     await cache.ClearAsync(token);
-                    if(!token.IsCancellationRequested)Tip("已清理磁盘缩略图");
+                    if(!token.IsCancellationRequested){Tip("已清理封面缓存");await RefreshUsage();}
                 }catch(Exception e){if(!token.IsCancellationRequested)Tip(e.Message);}
                 finally{clear.IsEnabled=true;}
             };
-            PreferenceRow("清理缩略图",clear,"仅清理当前身份的磁盘缩略图，保留下载文件和阅读记录");
+            usage=PreferenceRow("清理封面缓存",clear,"正在统计…");
+            async Task RefreshUsage(){
+                try{
+                    var bytes=await cache.MeasureAsync(token);
+                    if(!token.IsCancellationRequested)usage.Text=$"当前账户占用 {bytes/1048576d:N1} MiB。仅清理封面，保留漫画、任务和阅读记录。";
+                }catch(Exception){usage.Text="暂时无法统计。仅清理封面。";}
+            }
+            _=RefreshUsage();
+
         }
+        ShowCapacity();
+        ResetGroup("封面缓存",p=>p with{Memory=48,Disk=256,CacheMode=0},"恢复默认封面容量。超出限制的旧封面会逐步清理，不影响漫画文件。");
         Section("旧版导入");
         var upgrade=SettingButton("预览导入");
         upgrade.IsEnabled=store!=null && library!=null;
         upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
-        PreferenceRow("从 NHShelf 5.8 导入",upgrade,"6.0 原有书架按身份保留。导入 5.8 请先退出旧版，核对目标并勾选文件。只补缺，原库只读。");
+        PreferenceRow("从旧版本导入",upgrade,"6.0 原有书架按身份保留。导入 5.8 请先退出旧版，核对目标并勾选文件。只补缺，原库只读。");
         Section("备份与同步","备份用于恢复数据。书架同步需手动预览并确认。");
         var webButton=BackupRows();
         webLink.Click+=(_,_)=>{
@@ -147,5 +185,6 @@ public sealed partial class Main
         };
         Section("局域网与设备");
         DeviceSettings();
+        HelpSettings();
     }
 }

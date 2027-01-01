@@ -72,7 +72,7 @@ public sealed partial class Main : Window
         WireFlow();
         WireSweep();
         ShortcutKey(VirtualKey.F5,0,Refresh);
-        ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
+        ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>(settingsSearch??Search).Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(DismissPreview(true))return;if(selecting)Clear();else Back();});
         Closed+=(_,_)=>{ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
@@ -298,7 +298,9 @@ public sealed partial class Main : Window
         HistoryTools.Visibility=page=="历史"?Visibility.Visible:Visibility.Collapsed;
         if(page=="历史")ShowReadingSummary();
         Shortcuts.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
-        Home.Visibility=page=="发现" && feed?.Hot.Any(b=>Language.SelectedIndex==0 || b.Language==Book.Codes[Language.SelectedIndex])==true?Visibility.Visible:Visibility.Collapsed;
+        Home.Visibility=page=="发现"?Visibility.Visible:Visibility.Collapsed;
+        var hasHot=desktopPrefs.ShowHot && feed?.Hot.Any(b=>Language.SelectedIndex==0 || b.Language==Book.Codes[Language.SelectedIndex])==true;
+        Hot.Visibility=HotAll.Visibility=HotTitle.Visibility=hasHot?Visibility.Visible:Visibility.Collapsed;
         Empty.Visibility=results.Count>0 || page=="关注作者" && authors.Count>0?Visibility.Collapsed:Visibility.Visible;
         UpdateMore();
         ChooseBooks.IsEnabled=results.Count>0 && page!="下载";
@@ -387,7 +389,7 @@ public sealed partial class Main : Window
             foreach(var b in all)b.Update(nameof(Book.Height));
         }
         IEnumerable<Book> popular=feed!=null?feed.Hot.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]):Enumerable.Empty<Book>();
-        var hot=page=="发现"?popular.Take(Math.Max(1,(int)(width/292))).ToList():null;
+        var hot=page=="发现" && desktopPrefs.ShowHot?popular.Take(Math.Max(1,(int)(width/292))).ToList():null;
         if(hot!=null)for(int i=0;i<hot.Count;i++)hot[i].Rank=i+1;
         if(hot==null || Hot.ItemsSource is not List<Book> previous || !hot.SequenceEqual(previous))Hot.ItemsSource=hot;
     }
@@ -401,7 +403,7 @@ public sealed partial class Main : Window
         StopHover();
         Prefetch(Scroll.VerticalOffset<prior);
         prior=Scroll.VerticalOffset;
-        if(current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
+        if(desktopPrefs.AutoPage && current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
     }
     (int first,int last) VisibleRange()
     {
@@ -425,7 +427,7 @@ public sealed partial class Main : Window
         if(last>=0 && last<results.Count){
             var window=Core.WindowPlan(first,last,results.Count,reverse);
             ahead=window.indices;
-            if(StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
+            if(desktopPrefs.AutoPage && StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
                 _=Append();
         }
         PlanImages();

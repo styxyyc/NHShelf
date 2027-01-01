@@ -52,9 +52,12 @@ public sealed partial class Main
         votes.Clear();
         cache.Clear();lru.Clear();resident=0;failedImages.Clear();
         desktopPrefs=store.Read<Preferences>(Owner,"preferences").FirstOrDefault()??new();
+        changing=true;
+        Language.SelectedIndex=Math.Clamp(desktopPrefs.LanguageIndex,0,Book.Names.Length-1);
+        changing=false;
         Root.RequestedTheme=desktopPrefs.Theme;
         size=desktopPrefs.Cover;
-        online=new(http,all){Thumbnails=new ThumbnailCache(ProfileRoot,desktopPrefs.Disk)};
+        online=new(http,all){Thumbnails=new ThumbnailCache(ProfileRoot,desktopPrefs.DiskLimit)};
         online.ApiClient.UseKey(key);
         downloadAccess=new(online.ApiClient,Owner,session.Token);
         foreach(var label in store.Read<Api.Tag>(Owner,"artist"))authors[label.Id]=label;

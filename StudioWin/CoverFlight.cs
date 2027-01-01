@@ -49,7 +49,7 @@ public sealed partial class Main
     }
     bool Lift(Grid origin)
     {
-        if(!preferences.AnimationsEnabled || origin==null || current!=null)return false;
+        if(!MotionEnabled || origin==null || current!=null)return false;
         var image=OriginImage(origin);
         if(image?.Source==null || !image.IsLoaded || image.ActualWidth<1)return false;
         EndFlight();
@@ -77,7 +77,7 @@ public sealed partial class Main
     {
         var id=flightId;
         var image=flightSource;
-        if(image==null || !image.IsLoaded || image.DataContext!=current || !preferences.AnimationsEnabled){
+        if(image==null || !image.IsLoaded || image.DataContext!=current || !MotionEnabled){
             EndFlight();done?.Invoke();return;
         }
         var from=((Grid)image.Parent).TransformToVisual(Surface).TransformPoint(default);
@@ -141,7 +141,7 @@ public sealed partial class Main
     bool ReturnCover(State state)
     {
         if(flyingBack)return true;
-        if(current==null || state.Detail!=null || state.Feed!=feed || !preferences.AnimationsEnabled)return false;
+        if(current==null || state.Detail!=null || state.Feed!=feed || !MotionEnabled)return false;
         var tile=page=="探索"?Offer:Tile(state.Hot?Hot:Books,current);
         if(tile==null || tile.DataContext!=current || Poster.Source==null)return false;
         var source=OriginImage(tile);

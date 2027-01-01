@@ -19,7 +19,7 @@ public sealed partial class Main
            device!=Microsoft.UI.Input.PointerDeviceType.Mouse)return;
         if(hovering!=null && hovering!=tile)StopHover(hovering);
         hovering=tile;
-        if(preferences.AnimationsEnabled){
+        if(MotionEnabled){
             tile.TranslationTransition=new Vector3Transition{Duration=TimeSpan.FromMilliseconds(145)};
             tile.Translation=new(0,-3,0);
         }
@@ -34,7 +34,7 @@ public sealed partial class Main
         if(tile==null)return;
         if(tile==hovering)hovering=null;
         else if(!reset || tile.TranslationTransition==null)return;
-        if(reset || !preferences.AnimationsEnabled)tile.TranslationTransition=null;
+        if(reset || !MotionEnabled)tile.TranslationTransition=null;
         tile.Translation=default;
     }
     void LeaveCard(object sender,PointerRoutedEventArgs args){ var tile=(Grid)sender; StopHover(tile); tile.Tag=null; Reveal(tile,HasFocus(tile)); }
@@ -75,7 +75,7 @@ public sealed partial class Main
             var action=(Button)tile.Children[i];
             var visible=!selecting && (show || (i==1 && book.Favorite && tile.Name=="Ranked"));
             if(action.Opacity!=(visible?1:0))
-                action.OpacityTransition=preferences.AnimationsEnabled && tile.IsLoaded?
+                action.OpacityTransition=MotionEnabled && tile.IsLoaded?
                     new ScalarTransition{Duration=TimeSpan.FromMilliseconds(visible?90:65)}:null;
             action.Opacity=visible?1:0;
             action.IsHitTestVisible=action.IsTabStop=visible;

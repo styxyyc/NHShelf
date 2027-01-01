@@ -139,7 +139,7 @@ public sealed partial class Main
             TintFlow(Color.FromArgb(0,0,0,0));
             if(CentralImage?.Source!=null)_=CachedHalo(Offered,CentralImage);
         }
-        if(same && preferences.AnimationsEnabled)Appear(OfferText,.42f,175);
+        if(same && MotionEnabled)Appear(OfferText,.42f,175);
         SettleFlow();
     }
     void PoseFlow(){
@@ -167,7 +167,7 @@ public sealed partial class Main
     }
     void SnapFlow(){StopFlow();offsetFlow=0;PoseFlow();}
     void SettleFlow(){
-        if(!preferences.AnimationsEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
+        if(!MotionEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
         PoseFlow();
         flowTime=Environment.TickCount64;
         if(!flowing)CompositionTarget.Rendering+=FlowTick;
@@ -287,6 +287,6 @@ public sealed partial class Main
         }
         using(var stream=wash.PixelBuffer.AsStream())stream.Write(washPixels);
         wash.Invalidate();
-        if(preferences.AnimationsEnabled)FadePart(Halo,0,(float)Halo.Opacity,0,180);
+        if(MotionEnabled)FadePart(Halo,0,(float)Halo.Opacity,0,180);
     }
 }

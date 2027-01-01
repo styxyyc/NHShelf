@@ -164,7 +164,7 @@
 </Grid>
 </Grid></StackPanel>
 <StackPanel x:Name="Home">
-<Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Popular">排行榜</Button><Button Style="{StaticResource Quiet}" Click="SeeHot">查看全部  ›</Button></StackPanel></Grid>
+<Grid Margin="11,0,11,6"><TextBlock x:Name="HotTitle" Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Popular">排行榜</Button><Button x:Name="HotAll" Style="{StaticResource Quiet}" Click="SeeHot">查看全部  ›</Button></StackPanel></Grid>
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Trending}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <TextBlock Margin="11,16,0,8" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>

@@ -27,10 +27,10 @@ public sealed partial class Main
             var adapters=LanInterface.Available();
             var adapter=new ComboBox{ItemsSource=adapters,SelectedIndex=0,MaxWidth=290};
             var port=new NumberBox{Minimum=1024,Maximum=65535,Value=MobileHost.DefaultPort,Width=112};
-            PreferenceRow("本机地址",adapter,"只监听选中的 IPv4 地址");
+            PreferenceRow("用于设备连接的网络",adapter,"只监听选中的 IPv4 地址");
             PreferenceRow("端口",port);
             var trust=new ToggleSwitch{OnContent="开",OffContent="关",MinWidth=92};
-            PreferenceRow("允许记住设备",trust,"信任记录与当前账号、地址及端口绑定，更改地址或端口可能需要重新配对。");
+            PreferenceRow("信任已配对设备",trust,"信任记录与当前账号、地址及端口绑定，更改地址或端口可能需要重新配对。");
             start.Click+=async (_,_)=>{
                 if(adapter.SelectedItem is not LanInterface selected || !double.IsInteger(port.Value)){
                     Tip("请选择地址并填写有效端口");return;

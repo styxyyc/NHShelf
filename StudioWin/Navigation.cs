@@ -57,7 +57,7 @@ public sealed partial class Main
         var visual=ElementCompositionPreview.GetElementVisual(element);
         visual.StopAnimation("Translation");
         element.Translation=Vector3.Zero;
-        if(!preferences.AnimationsEnabled)return;
+        if(!MotionEnabled)return;
         var compositor=visual.Compositor;
         var slide=compositor.CreateVector3KeyFrameAnimation();
         slide.InsertKeyFrame(0,new Vector3(x,y,0));
@@ -73,7 +73,7 @@ public sealed partial class Main
     async void SwitchList(Action commit,float x,float y)
     {
         int version=navigation;
-        if(Detail.Visibility==Visibility.Visible || !preferences.AnimationsEnabled){
+        if(Detail.Visibility==Visibility.Visible || !MotionEnabled){
             commit();
             return;
         }
@@ -101,7 +101,7 @@ public sealed partial class Main
         // Keep one viewport until the destination has been arranged. Only the
         // outgoing animations own its lifetime, never the longer incoming slide.
         Frame(()=>{
-            if(!preferences.AnimationsEnabled || duration==0){DropStill();return;}
+            if(!MotionEnabled || duration==0){DropStill();return;}
             var batch=Layer(Still).Compositor.CreateScopedBatch(Microsoft.UI.Composition.CompositionBatchTypes.Animation);
             FadePart(Still,1,0,0,fade);
             if(exit!=0)Slide(Still,0,exit,fade);
@@ -136,7 +136,7 @@ public sealed partial class Main
     void Appear(UIElement element,float from,int milliseconds)
     {
         var visual=ElementCompositionPreview.GetElementVisual(element);
-        if(!preferences.AnimationsEnabled){visual.Opacity=1;return;}
+        if(!MotionEnabled){visual.Opacity=1;return;}
         var animation=visual.Compositor.CreateScalarKeyFrameAnimation();
         animation.InsertKeyFrame(0,from);
         animation.InsertKeyFrame(1,1);

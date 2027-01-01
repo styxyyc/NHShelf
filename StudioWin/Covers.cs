@@ -13,7 +13,7 @@ namespace Shelf;
 public sealed partial class Main
 {
     // One UI-thread owner. A larger decode replaces the previous size for the same book.
-    long PixelBudget=>desktopPrefs.Memory*1024L*1024;
+    long PixelBudget=>desktopPrefs.MemoryLimit*1024L*1024;
     void TrimImages(){
         while(resident>PixelBudget){
             // Prefer evicting offscreen pixels over a visible cover during speculative fills.
@@ -150,6 +150,8 @@ public sealed partial class Main
         int depth=Math.Clamp(Math.Max(ahead.Length,row*(fastScroll?4:2)),1,fastScroll?32:24);
         // Finish a partial row without extending the 32-image ceiling.
         depth=Math.Min(32,((depth+row-1)/row)*row);
+        if(desktopPrefs.Policy==1)depth=Math.Min(row,depth);
+        if(desktopPrefs.Policy==2)depth=Math.Min(32,depth+row);
         int step=plan.reverse?-1:1;
         int edge=plan.reverse?plan.first:plan.last;
         for(int n=1;n<=depth;n++)QueueIndex(edge+step*n);

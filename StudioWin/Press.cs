@@ -76,7 +76,7 @@ public sealed partial class Main
     void Animate(FrameworkElement target, bool pressed, float depth)
     {
         var visual = ElementCompositionPreview.GetElementVisual(target);
-        if (!preferences.AnimationsEnabled)
+        if (!MotionEnabled)
         {
             visual.Scale = Vector3.One;
             return;

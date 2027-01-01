@@ -35,7 +35,7 @@ public sealed partial class Main
             }
         }
     }
-    void OpenChart()=>_=Browse(new(Api.Area.Search,"pages:>0",Sort:"popular-today"),"排行榜");
+    void OpenChart()=>_=Browse(new(Api.Area.Search,"pages:>0",Sort:Api.Route.Orders[1+Math.Clamp(desktopPrefs.ChartPeriod,0,3)]),"排行榜");
     string[] Choices=>page switch{"书库" or "收藏"=>localOrders,"排行榜"=>periods,"搜索结果"=>searchOrders,_=>[]};
     int OrderIndex=>page switch{
         "书库"=>desktopPrefs.LibraryOrder,"收藏"=>desktopPrefs.SavedOrder,

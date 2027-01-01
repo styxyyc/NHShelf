@@ -98,10 +98,12 @@ public sealed partial class Main
     }
     async Task Browse(Api.Route route,string target,string term="",bool replace=false,Book seed=null,ExploreMode mode=ExploreMode.Daily)
     {
+        if(target=="搜索结果" && !replace && route.Sort=="date")
+            route=route with{Sort=Api.Route.Orders[Math.Clamp(desktopPrefs.SearchOrder,0,4)]};
         var token=BeginRequest();
         try{
             if(feed==null)_=online.Hosts(token);
-            var hot=target is "发现" or "探索"?PopularItems(replace,token):null;
+            var hot=target=="探索" || target=="发现" && desktopPrefs.ShowHot?PopularItems(replace,token):null;
             var next=await FetchFeed(route,replace,token);
             if(target is "发现" or "排行榜" or "搜索结果")
                 foreach(var book in next.Items.Take(4))_=Prime(book,token);

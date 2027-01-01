@@ -12,6 +12,14 @@ internal sealed class ThumbnailCache
         Volatile.Write(ref limit,mib);
         Trim();
     }
+    internal Task<long> MeasureAsync(CancellationToken token)=>Task.Run(()=>{
+        long total=0;
+        foreach(var file in new DirectoryInfo(folder).EnumerateFiles("*.img")){
+            token.ThrowIfCancellationRequested();
+            if(file.Exists)total+=file.Length;
+        }
+        return total;
+    },token);
     internal Task ClearAsync(CancellationToken token)=>Task.Run(async ()=>{
         foreach(var file in Directory.EnumerateFiles(folder,"*.img")){
             var gate=locks[(uint)file.GetHashCode()%locks.Length];
