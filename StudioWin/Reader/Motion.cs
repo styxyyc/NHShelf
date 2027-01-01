@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Foundation;
@@ -11,9 +13,37 @@ internal sealed partial class ReaderView
     bool moving;
     double goal,position,wheelRemainder;
     long lastFrame,lastWheel;
+    CompositionPropertySet motion;
+    ScalarKeyFrameAnimation glide;
+    ExpressionAnimation compensate;
+    const double DecayMs=34;
+    double animatedGoal;
+    CubicBezierEasingFunction ease;
+    // ScrollViewer owns layout, hit testing and progress. Only interpolate the
+    // difference between its translation and the eased page offset on screen.
+    void StartGlide(){
+        if(motion==null){
+            ElementCompositionPreview.SetIsTranslationEnabled(sheet,true);
+            var compositor=ElementCompositionPreview.GetElementVisual(sheet).Compositor;
+            motion=compositor.CreatePropertySet();
+            glide=compositor.CreateScalarKeyFrameAnimation();
+            glide.Duration=TimeSpan.FromMilliseconds(6*DecayMs);
+            ease=compositor.CreateCubicBezierEasingFunction(new(.16f,.96f),new(.4f,1));
+            compensate=compositor.CreateExpressionAnimation("Vector3(0, -scroll.Translation.Y - motion.Y, 0)");
+            compensate.SetReferenceParameter("motion",motion);
+            compensate.SetReferenceParameter("scroll",ElementCompositionPreview.GetScrollViewerManipulationPropertySet(view));
+        }
+        motion.InsertScalar("Y",(float)position);
+        animatedGoal=double.NaN;
+        ElementCompositionPreview.GetElementVisual(sheet).StartAnimation("Translation",compensate);
+    }
     void StopMotion(){
         if(!moving)return;
         moving=false;
+        var visual=ElementCompositionPreview.GetElementVisual(sheet);
+        visual.StopAnimation("Translation");
+        visual.Properties.InsertVector3("Translation",default);
+        motion.StopAnimation("Y");
         CompositionTarget.Rendering-=Advance;
     }
     void ScrollBy(double distance){
@@ -32,6 +62,7 @@ internal sealed partial class ReaderView
             moving=true;
             CompositionTarget.Rendering+=Advance;
         }
+        StartGlide();
         lastFrame=Stopwatch.GetTimestamp();
         MoveTo(position+distance*.32);
     }
@@ -39,13 +70,21 @@ internal sealed partial class ReaderView
         long now=Stopwatch.GetTimestamp();
         double elapsed=Stopwatch.GetElapsedTime(lastFrame,now).TotalMilliseconds;
         lastFrame=now;
-        MoveTo(goal+(position-goal)*Math.Exp(-elapsed/34d));
+        MoveTo(goal+(position-goal)*Math.Exp(-elapsed/DecayMs));
     }
     void MoveTo(double y){
         position=Math.Clamp(y,Math.Min(position,goal),Math.Max(position,goal));
         if(Math.Abs(goal-position)<.6){
             position=goal;
             StopMotion();
+        }
+        if(moving && animatedGoal!=goal){
+            animatedGoal=goal;
+            // Rebase on the logical offset. Restarting at the previous visual
+            // value would hold a frame on every new wheel target.
+            glide.InsertKeyFrame(0,(float)position);
+            glide.InsertKeyFrame(1,(float)goal,ease);
+            motion.StartAnimation("Y",glide);
         }
         view.ChangeView(null,position,null,true);
     }
