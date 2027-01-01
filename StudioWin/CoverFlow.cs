@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,67 +10,117 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    sealed record Slot(Grid Card,Image Art,Border Shade);
+    sealed record Slot(Grid Card,Image Art,Border Shade,TextBlock Hint);
     readonly List<Slot> slots=[];
     Image CentralImage=>slots.FirstOrDefault(s=>s.Art.DataContext==Offered)?.Art;
     ExploreDeck flowDeck;
-    double offsetFlow,flowGap,coverWidth,angleFlow=22,gapFactor=1.04;
+    double offsetFlow,flowGap,coverWidth,angleFlow=22,gapFactor=1.06;
     bool flowing,dragFlow;
     long flowTime,wheelTime,dragTime;
     double downX,lastX,velocity,downOffset,wheelSum;
     readonly Dictionary<Book,Color> colors=[];
-    readonly GradientStop glow=new(){Offset=0};
-    readonly GradientStop rim=new(){Offset=1};
+    uint dragId;
+    double downY,travel;
+    readonly DispatcherTimer flowStatus=new(){Interval=TimeSpan.FromMilliseconds(300)};
+    readonly Microsoft.UI.Xaml.Media.Imaging.WriteableBitmap wash=new(120,72);
+    readonly byte[] washPixels=new byte[120*72*4];
+    Color lastTint;
 
     void WireFlow(){
-        var wash=new RadialGradientBrush{RadiusX=.5,RadiusY=.5,Center=new(.5,.5),GradientOrigin=new(.5,.5)};
-        wash.GradientStops.Add(glow);wash.GradientStops.Add(rim);Halo.Background=wash;
+        Halo.Opacity=.33;
+        flowStatus.Tick+=(_,_)=>CheckSlots();
+        Closed+=(_,_)=>ClearFlow();
+        Offer.SizeChanged+=(_,e)=>{if(e.NewSize.Width!=e.PreviousSize.Width && flowDeck!=null)SizeFlow();};
+        Halo.Background=new ImageBrush{ImageSource=wash,Stretch=Stretch.Fill};
         for(int i=0;i<5;i++){
             var card=new Grid{CornerRadius=new(12),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,
                 Background=new SolidColorBrush(Color.FromArgb(24,128,128,128)),IsHitTestVisible=false,Shadow=new ThemeShadow()};
             var art=new Image{Stretch=Stretch.UniformToFill};
             art.Loaded+=Mount;art.Unloaded+=Unmount;art.DataContextChanged+=Rebind;
             var shade=new Border{Background=new SolidColorBrush(Microsoft.UI.Colors.Black)};
-            card.Children.Add(new TextBlock{Text="正在加载",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Opacity=.65});
+            var hint=new TextBlock{Text="正在加载",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Opacity=.65};
+            card.Children.Add(hint);
             card.Children.Add(art);card.Children.Add(shade);
             Offer.Children.Add(card);
-            slots.Add(new(card,art,shade));
+            slots.Add(new(card,art,shade,hint));
+            art.RegisterPropertyChangedCallback(Image.SourceProperty,(_,_)=>{
+                hint.Visibility=art.Source==null?Visibility.Visible:Visibility.Collapsed;
+                if(art.Source!=null && art.DataContext is Book b && b==Offered && !colors.ContainsKey(b))
+                    _=CachedHalo(b,art);
+            });
         }
         Offer.PointerPressed+=FlowDown;
         Offer.PointerMoved+=FlowMove;
         Offer.PointerReleased+=FlowUp;
-        Offer.PointerCaptureLost+=(_,_)=>{if(dragFlow){dragFlow=false;SettleFlow();}};
+        Offer.PointerCaptureLost+=CancelDrag;
+        Offer.PointerCanceled+=CancelDrag;
         Offer.PointerWheelChanged+=(_,e)=>{
+            if(Down(Windows.System.VirtualKey.Control) || dragFlow || flowDeck==null)return;
             var p=e.GetCurrentPoint(Offer).Properties;
-            if(Down(Windows.System.VirtualKey.Control))return;
+            int delta=p.MouseWheelDelta*(p.IsHorizontalMouseWheel?1:-1);
+            if(delta==0)return;
             e.Handled=true;
-            var now=Environment.TickCount64;
-            if(now-wheelTime>240)wheelSum=0;
-            wheelSum+=p.MouseWheelDelta*(p.IsHorizontalMouseWheel?1:-1);
-            if(Math.Abs(wheelSum)<80 || now-wheelTime<115)return;
+            long now=Environment.TickCount64;
+            if(now-wheelTime>190 || Math.Sign(delta)!=Math.Sign(wheelSum))wheelSum=0;
             wheelTime=now;
-            _=MoveOffer(Math.Sign(wheelSum));wheelSum=0;
+            wheelSum+=delta;
+            if(Math.Abs(wheelSum)<90)return;
+            int step=Math.Sign(wheelSum);
+            wheelSum=0;
+            if(Math.Abs(delta)<120 && now-lastWheelStep<135 && step==wheelDirection)return;
+            wheelDirection=step;lastWheelStep=now;
+            if(CanSlide(step))_=MoveOffer(step);
         };
     }
+    int wheelDirection;
+    long lastWheelStep;
+    bool CanSlide(int step)=>flowDeck!=null && (step<0?focusIndex>0:focusIndex+1<results.Count || flowDeck.More);
+    long statusUntil;
+    void CheckSlots(){
+        bool waiting=false;
+        foreach(var s in slots){
+            if(s.Card.DataContext is not Book b || s.Art.Source!=null)continue;
+            bool failed=failedImages.Contains(b) || string.IsNullOrWhiteSpace(b.FileName) || Environment.TickCount64>=statusUntil;
+            s.Hint.Text=failed?"封面不可用":"正在加载";
+            waiting|=!failed;
+        }
+        if(waiting && flowDeck!=null)flowStatus.Start();else flowStatus.Stop();
+    }
     void SizeFlow(){
-        double width=Math.Max(240,Scroll.ActualWidth-56);
-        double height=Math.Clamp(Math.Min(Scroll.ActualHeight-338,width*.79),162,475);
+        double width=Math.Max(120,Offer.ActualWidth>0?Offer.ActualWidth:Scroll.ActualWidth-56);
+        double height=Math.Clamp(Math.Min(Scroll.ActualHeight-338,width*.54),100,475);
         Offer.Height=height+46;
         coverWidth=height*.707;
-        flowGap=Math.Min(coverWidth*gapFactor,(width-coverWidth*.32)/2);
+        flowGap=Math.Min(coverWidth*gapFactor,(width-coverWidth*.52)/2);
         foreach(var s in slots){s.Card.Width=coverWidth;s.Card.Height=height;}
         PoseFlow();
     }
     void ClearFlow(){
-        StopFlow();flowDeck=null;dragFlow=false;
-        foreach(var s in slots){s.Card.DataContext=null;s.Card.Visibility=Visibility.Collapsed;}
+        // The shared transition batch also waits for the longer shelf slide.
+        // Release our snapshot as soon as its own opacity transition ends.
+        if(flowDeck!=null && page=="发现" && Still.Source!=null){
+            var snapshot=Still.Source;
+            Frame(()=>Frame(async ()=>{
+                await Task.Delay(135);
+                if(Still.Source==snapshot)DropStill();
+            }));
+        }
+        StopFlow();flowDeck=null;dragFlow=false;offsetFlow=wheelSum=0;
+        Offer.ReleasePointerCaptures();
+        flowStatus.Stop();
+        colors.Clear();lastTint=default;Halo.Visibility=Visibility.Collapsed;
+        foreach(var s in slots){s.Card.DataContext=null;s.Art.Source=null;s.Card.Visibility=Visibility.Collapsed;}
     }
     int focusIndex;
     void BindFlow(){
         if(Offered==null){ClearFlow();return;}
         var deck=feed.Deck;
-        bool same=flowDeck==deck;
-        offsetFlow=same?Math.Clamp(offsetFlow+deck.Position-focusIndex,-1.5,1.5):0;
+        bool same=flowDeck==deck && Math.Abs(deck.Position-focusIndex)<=1;
+        if(!same)wheelSum=0;
+        // Retry a failed neighbor once when it becomes the selected cover.
+        if(!same || focusIndex!=deck.Position)failedImages.Remove(Offered);
+        if(dragFlow){dragFlow=false;Offer.ReleasePointerCaptures();}
+        offsetFlow=same?Math.Clamp(offsetFlow+deck.Position-focusIndex,-1,1):0;
         focusIndex=deck.Position;
         flowDeck=deck;
         for(int d=-2;d<=2;d++){
@@ -78,10 +129,16 @@ public sealed partial class Main
             var book=i>=0 && i<results.Count?results[i]:null;
             s.Card.Visibility=book==null?Visibility.Collapsed:Visibility.Visible;
             s.Card.DataContext=book;
-            if(book!=null)s.Art.Source=cache.GetValueOrDefault(book)?.Image;
+            if(book==null)s.Art.Source=null;
+            else if(cache.TryGetValue(book,out var entry))s.Art.Source=entry.Image;
         }
+        statusUntil=Environment.TickCount64+15000;
+        CheckSlots();
         if(colors.TryGetValue(Offered,out var color))TintFlow(color);
-        else if(CentralImage?.Source!=null)_=CachedHalo(Offered,CentralImage);
+        else{
+            TintFlow(Color.FromArgb(0,0,0,0));
+            if(CentralImage?.Source!=null)_=CachedHalo(Offered,CentralImage);
+        }
         if(same && preferences.AnimationsEnabled)Appear(OfferText,.42f,175);
         SettleFlow();
     }
@@ -96,7 +153,7 @@ public sealed partial class Main
             var perspective=Matrix4x4.Identity;
             perspective.M34=-1f/(float)(s.Card.Height*3.2);
             v.TransformMatrix=Matrix4x4.CreateTranslation(-center)
-                *Matrix4x4.CreateScale(1-.145f*side)
+                *Matrix4x4.CreateScale(1-.15f*side)
                 *Matrix4x4.CreateRotationY((float)(-Math.Sign(x)*side*angleFlow*Math.PI/180))
                 *perspective*Matrix4x4.CreateTranslation(center+new Vector3((float)(flowGap*x),0,0));
             v.Opacity=(float)Math.Clamp((1.65-Math.Abs(x))/.65,0,1);
@@ -118,44 +175,59 @@ public sealed partial class Main
     }
     void FlowTick(object sender,object args){
         long now=Environment.TickCount64;
-        offsetFlow*=Math.Exp(-(now-flowTime)/66d);
+        offsetFlow*=Math.Exp(-(now-flowTime)/56d);
         flowTime=now;
         if(Math.Abs(offsetFlow)<.004)SnapFlow();else PoseFlow();
     }
+    void CancelDrag(object sender,PointerRoutedEventArgs e){
+        if(!dragFlow || e.Pointer.PointerId!=dragId)return;
+        dragFlow=false;SettleFlow();
+    }
     void FlowDown(object sender,PointerRoutedEventArgs e){
         var p=e.GetCurrentPoint(Offer);
-        if(!p.Properties.IsLeftButtonPressed || dragFlow || !Offer.CapturePointer(e.Pointer))return;
-        StopFlow();dragFlow=true;downOffset=offsetFlow;
-        downX=lastX=p.Position.X;dragTime=Environment.TickCount64;velocity=0;e.Handled=true;
+        if(flowDeck==null || flowGap<=0 || !p.Properties.IsLeftButtonPressed || dragFlow || !Offer.CapturePointer(e.Pointer))return;
+        StopFlow();dragFlow=true;dragId=e.Pointer.PointerId;downOffset=offsetFlow;
+        downX=lastX=p.Position.X;downY=p.Position.Y;travel=0;
+        dragTime=Environment.TickCount64;velocity=0;e.Handled=true;
     }
     void FlowMove(object sender,PointerRoutedEventArgs e){
-        if(!dragFlow)return;
-        double x=e.GetCurrentPoint(Offer).Position.X;
+        if(!dragFlow || dragId!=e.Pointer.PointerId)return;
+        var pos=e.GetCurrentPoint(Offer).Position;
+        double x=pos.X;
+        travel=Math.Max(travel,Math.Max(Math.Abs(x-downX),Math.Abs(pos.Y-downY)));
         long now=Environment.TickCount64;
-        velocity=.55*velocity+.45*(x-lastX)/Math.Max(1,now-dragTime);
+        double speed=(x-lastX)/Math.Max(1,now-dragTime);
+        velocity=speed*velocity<0 || now-dragTime>90?speed:.55*velocity+.45*speed;
         lastX=x;dragTime=now;
         offsetFlow=Math.Clamp(downOffset+(x-downX)/flowGap,-1,1);
-        if(focusIndex==0 && offsetFlow>0)offsetFlow*=.18;
+        if(!CanSlide(-Math.Sign(offsetFlow)))offsetFlow*=.16;
         PoseFlow();e.Handled=true;
     }
     async void FlowUp(object sender,PointerRoutedEventArgs e){
-        if(!dragFlow)return;
+        if(!dragFlow || dragId!=e.Pointer.PointerId)return;
         dragFlow=false;Offer.ReleasePointerCapture(e.Pointer);e.Handled=true;
-        var x=e.GetCurrentPoint(Offer).Position.X;
-        var dx=x-downX;
+        var pos=e.GetCurrentPoint(Offer).Position;
+        double dx=pos.X-downX;
         int step=0;
-        if(Math.Abs(dx)<6){
-            double slot=(x-Offer.ActualWidth/2)/flowGap-offsetFlow;
-            if(Math.Abs(slot)<.48){OfferDetail(null,null);return;}
-            if(Math.Abs(slot)<1.45 && focusIndex+Math.Sign(slot)>=0 && focusIndex+Math.Sign(slot)<results.Count)step=Math.Sign(slot);
-        }else if(Math.Abs(dx)>flowGap*.24 || Environment.TickCount64-dragTime<95 && Math.Abs(velocity)>.42)
-            step=-Math.Sign(dx);
-        if(step!=0)await MoveOffer(step);
-        if(!flowing)SettleFlow();
+        if(travel<6 && Math.Abs(dx)<6 && Math.Abs(pos.Y-downY)<6){
+            double slot=(pos.X-Offer.ActualWidth/2)/flowGap-offsetFlow;
+            int hit=(int)Math.Round(slot);
+            if(Math.Abs(hit)<=1 && Math.Abs(slot-hit)*flowGap<coverWidth*(hit==0?.5:.40)
+                && Math.Abs(pos.Y-Offer.ActualHeight/2)<slots[0].Card.Height*(hit==0?.5:.425)){
+                if(hit==0){OfferDetail(null,null);return;}
+                if(focusIndex+hit<results.Count)step=hit;
+            }
+        }else if(Math.Abs(dx)>Math.Abs(pos.Y-downY)){
+            bool fling=Environment.TickCount64-dragTime<85 && Math.Abs(velocity)>.45;
+            if(fling && dx*velocity<0)step=0;
+            else if(fling || Math.Abs(dx)>flowGap*.23)step=-Math.Sign(dx);
+        }
+        if(step!=0 && CanSlide(step))await MoveOffer(step);
+        if(!flowing && !dragFlow && flowDeck!=null)SettleFlow();
     }
     async Task CachedHalo(Book book,Image image){
         await Task.Yield();
-        if(Offered!=book || image.DataContext!=book || !image.IsLoaded)return;
+        if(Offered!=book || image.DataContext!=book || !image.IsLoaded || colors.ContainsKey(book))return;
         try{
             var bitmap=new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
             await bitmap.RenderAsync(image,6,6);
@@ -167,12 +239,13 @@ public sealed partial class Main
                 r+=red;g+=green;b+=blue;n++;
             }
             if(n>0 && Offered==book){
-                if(colors.Count>96)colors.Clear();
+                if(colors.Count>=96)colors.Remove(colors.Keys.First());
                 TintFlow(colors[book]=Color.FromArgb(255,(byte)(r/n),(byte)(g/n),(byte)(b/n)));
             }
         }catch(System.Runtime.InteropServices.COMException){}
     }
     async Task SampleHalo(Book book,byte[] data){
+        if(colors.ContainsKey(book) || flowDeck==null || !slots.Any(s=>s.Card.DataContext==book))return;
         try{
             using var stream=new MemoryStream(data).AsRandomAccessStream();
             var decoder=await BitmapDecoder.CreateAsync(stream);
@@ -185,18 +258,35 @@ public sealed partial class Main
             }
             if(n==0)return;
             var tint=Color.FromArgb(255,(byte)(r/n),(byte)(g/n),(byte)(b/n));
-            if(colors.Count>96)colors.Clear();
+            if(flowDeck==null || !slots.Any(s=>s.Card.DataContext==book))return;
+            if(colors.Count>=96)colors.Remove(colors.Keys.First());
             colors[book]=tint;
             if(book==Offered)TintFlow(tint);
         }catch(Exception ex) when(ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException){}
     }
     void TintFlow(Color tint){
-        rim.Color=Color.FromArgb(0,tint.R,tint.G,tint.B);
-        if(!preferences.AnimationsEnabled){glow.Color=tint;return;}
-        var change=new Microsoft.UI.Xaml.Media.Animation.ColorAnimation{To=tint,Duration=new Duration(TimeSpan.FromMilliseconds(275)),EnableDependentAnimation=true};
-        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(change,glow);
-        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(change,"Color");
-        var story=new Microsoft.UI.Xaml.Media.Animation.Storyboard();
-        story.Children.Add(change);story.Begin();
+        if(tint.A==0){Halo.Visibility=Visibility.Collapsed;return;}
+        Halo.Visibility=Visibility.Visible;
+        if(tint.Equals(lastTint))return;
+        lastTint=tint;
+        double avg=(tint.R+tint.G+tint.B)/3d;
+        double Boost(byte c)=>Math.Clamp(132+(c-avg)*2.6,16,242);
+        double r=Boost(tint.R),g=Boost(tint.G),b=Boost(tint.B);
+        // Premultiplied BGRA. Keep the brightest band outside the center cover.
+        for(int y=0,k=0;y<72;y++){
+            double dy=(y-35.5)/35.5;
+            for(int x=0;x<120;x++){
+                double dx=(x-59.5)/59.5;
+                double t=Math.Clamp((1-dx*dx-dy*dy)*1.4,0,1);
+                double a=t*t*(3-2*t);
+                washPixels[k++]=(byte)(a*b);
+                washPixels[k++]=(byte)(a*g);
+                washPixels[k++]=(byte)(a*r);
+                washPixels[k++]=(byte)(a*255);
+            }
+        }
+        using(var stream=wash.PixelBuffer.AsStream())stream.Write(washPixels);
+        wash.Invalidate();
+        if(preferences.AnimationsEnabled)FadePart(Halo,0,(float)Halo.Opacity,0,180);
     }
 }
