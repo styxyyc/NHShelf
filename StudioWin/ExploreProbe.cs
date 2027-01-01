@@ -179,6 +179,7 @@ public sealed partial class Main
         bindings.Clear();
         bindings.Apply(items[0],null,(_,image,_)=>assigned.Add(image));
         check(assigned.SequenceEqual(new[]{copies[0],copies[2]}),"duplicate cover targets route once and clear on reset");
+        bool Bound(CoverViewport.Target t)=>t.Image.Source!=null && t.Image.Source==cache.ImageFor(t.Book);
         foreach(double y in new[]{0d,Book.CardHeight+4,1240,2400,315}){
             Scroll.ChangeView(null,y,null,true);
             await wait(()=>Math.Abs(Scroll.VerticalOffset-y)<1);
@@ -187,6 +188,25 @@ public sealed partial class Main
             var actual=new List<CoverViewport.Target>();
             viewport.Collect(actual,false,false);
             check(expected.Count>0 && expected.SetEquals(actual.Select(t=>t.Image)),$"visible covers match visual coordinates y={y} n={actual.Count}/{expected.Count}");
+            check(actual.All(Bound),$"visible covers bound to current book y={y}");
+        }
+        var files=Enumerable.Range(0,72).Select(i=>Path.Combine(checkRoot,$"Volume-{i:D3}.cbz")).ToArray();
+        var pixels=await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"));
+        foreach(var file in files){
+            using var archive=System.IO.Compression.ZipFile.Open(file,System.IO.Compression.ZipArchiveMode.Create);
+            using var target=archive.CreateEntry("page.png").Open();
+            await target.WriteAsync(pixels);
+        }
+        await library.ImportAsync(files);
+        SelectPage("书库");
+        await wait(()=>page=="书库" && Still.Source==null && Scroll.ScrollableHeight>0);
+        foreach(double ratio in new[]{1d,.4,0}){
+            double y=ratio*Scroll.ScrollableHeight;
+            Scroll.ChangeView(null,y,null,true);
+            await wait(()=>Math.Abs(Scroll.VerticalOffset-y)<1 && coverQueue.Running==0);
+            var local=new List<CoverViewport.Target>();
+            viewport.Collect(local,false,false);
+            check(local.Count>0 && local.All(t=>t.Book.LocalPath!=null && Bound(t)),$"local covers after recycling y={y} n={local.Count}");
         }
     }
     int plansMeasured;

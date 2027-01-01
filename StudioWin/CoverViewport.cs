@@ -43,6 +43,9 @@ internal sealed class CoverViewport
     readonly Dictionary<Image,(Grid Box,UIElement Tile,bool Detail)> entries=[];
     internal IEnumerable<Image> Images=>entries.Keys;
     internal bool Contains(Image image)=>entries.ContainsKey(image);
+    internal bool Buffered(Image image,CoverWindow window,List<Book> items)=>
+        entries.TryGetValue(image,out var entry) && entry.Tile is {} tile &&
+        (!indices.TryGetValue(tile,out var index) || window.Outside(items,index));
     internal void Remove(Image image)=>entries.Remove(image);
 
     internal void Add(Image image)

@@ -71,7 +71,13 @@ public sealed partial class Main
     bool planQueued;
     double Scale=>Root.XamlRoot?.RasterizationScale??1;
 
-    void CoverSized(object sender,SizeChangedEventArgs args)=>PlanImages();
+    // Recycled buffer rows still bind cached images. Prefetch schedules the
+    // next plan when their indices enter the visible range.
+    void CoverChanged(Image image){
+        if(viewport.Buffered(image,coverWindow,results))return;
+        PlanImages();
+    }
+    void CoverSized(object sender,SizeChangedEventArgs args)=>CoverChanged((Image)sender);
     void DetailMoved(object sender,ScrollViewerViewChangedEventArgs args){UpdateMini();PlanImages();}
     void Mount(object sender,RoutedEventArgs args)
     {
@@ -96,13 +102,13 @@ public sealed partial class Main
         tile.Tag=null;
         Reveal(tile,false);
         if(Picture(tile) is Image cover)cover.Source=null;
-        PlanImages();
+        if(sender!=Books)PlanImages();
     }
     void Rebind(FrameworkElement sender,DataContextChangedEventArgs args)
     {
         var image=(Image)sender;
         image.Source=args.NewValue is Book b?cache.ImageFor(b):null;
-        if(sender.IsLoaded)PlanImages();
+        if(sender.IsLoaded)CoverChanged(image);
     }
     static bool Inside(DependencyObject child,DependencyObject parent)
     {

@@ -71,7 +71,7 @@ public sealed partial class Main : Window
             list.ElementPrepared+=(_,e)=>{
                 if(e.Element is Grid tile && Picture(tile) is Image image && list.ItemsSource is IList<Book> items)
                     image.Source=cache.ImageFor(items[e.Index]);
-                PlanImages();
+                if(list!=Books || !coverWindow.Outside(results,e.Index))PlanImages();
             };
         }
         Activated+=(_,e)=>{

@@ -14,6 +14,7 @@ internal sealed class CoverWindow
     internal bool Limited {get;private set;}
     internal bool Reverse {get;private set;}
     internal bool LeadingEdge=>!Reverse && first>0;
+    internal bool Outside(List<Book> items,int index)=>source==items && last>=0 && (index<first || index>last);
     internal bool Matches(List<Book> items)=>source==items;
 
     internal void Reset(){
