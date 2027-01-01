@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Shelf;
@@ -65,17 +65,11 @@ public sealed partial class Main
     // One UI-thread owner. A larger decode replaces the previous size for the same book.
     long PixelBudget=>desktopPrefs.MemoryLimit*1024L*1024;
     CoverCache cache=new();
-    readonly Dictionary<Book,CancellationTokenSource> decoding=[];
-    int canceledImages;
-    readonly HashSet<Book> preloading=[];
-    readonly HashSet<Book> missedAhead=[];
-    readonly Dictionary<Book,int> demand=[];
+    readonly CoverQueue coverQueue=new();
     readonly CoverTargets targets=new();
     readonly List<CoverViewport.Target> visible=[];
-    int discarded,merged;
     bool planQueued;
     double Scale=>Root.XamlRoot?.RasterizationScale??1;
-    int Band(double dip)=>(dip*Scale) switch {<=160=>160,<=224=>224,<=288=>288,<=352=>352,_=>420};
 
     void CoverSized(object sender,SizeChangedEventArgs args)=>PlanImages();
     void DetailMoved(object sender,ScrollViewerViewChangedEventArgs args){UpdateMini();PlanImages();}
@@ -129,14 +123,16 @@ public sealed partial class Main
             plansMeasured++;
 #endif
             // Replace unstarted work, including stale Rust suggestions, on every change of viewport.
-            demand.Clear();
+            var scale=Scale;
+            int Band(double dip)=>(dip*scale) switch {<=160=>160,<=224=>224,<=288=>288,<=352=>352,_=>420};
+            coverQueue.Begin();
             targets.Clear();
-            if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
+            if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster,Poster.Source);
             bool forward=current==null && StreamPage && coverWindow.LeadingEdge;
             viewport.Collect(visible,current!=null,forward);
             if(hoverBuffer!=null && page=="发现" && current==null)
                 hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
-            foreach(var item in visible)Want(item.Book,Band(item.Width),item.Image);
+            foreach(var item in visible)Want(item.Book,Band(item.Width),item.Image,item.Source);
             visible.Clear();
             if(current==null && page=="探索" && Offered!=null){
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
@@ -147,24 +143,21 @@ public sealed partial class Main
                 foreach(int i in coverWindow.Neighbors(StreamPage,columns,desktopPrefs.Policy))
                     if(!targets.Contains(results[i]))Want(results[i],width,null);
             }
-            missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.Contains(b));
-            foreach(var (book,job) in decoding.ToArray())
-                if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.Contains(book)))job.Cancel();
+            coverQueue.Reconcile(targets);
             Pump();
         });
     }
-    void Want(Book b,int width,Image target)
+    void Want(Book b,int width,Image target,ImageSource displayed=null)
     {
         if(target!=null)targets.Add(b,target);
         if(cache.TryGetValue(b,out var entry)){
-            if(target!=null && target.Source!=entry.Image){
+            if(target!=null && displayed!=entry.Image){
                 Assign(target,entry.Image);
                 if(entry.Width>=width)Book.Hits++;
             }
             if(entry.Width>=width)return;
         }
-        if(demand.TryGetValue(b,out int existing)){merged++;width=Math.Max(width,existing);}
-        demand[b]=width;
+        coverQueue.Want(b,width);
     }
     void AssignCurrent(Book book,Image target,BitmapImage image){
         if(target==Poster?current==book:viewport.Contains(target)&&target.DataContext==book)
@@ -175,32 +168,15 @@ public sealed partial class Main
         target.Source=image;
         if(target==Poster && current!=null)Frame(()=>{if(current!=null)PosterReady(null,null);});
     }
-    readonly HashSet<Book> failedImages=[];
     void Pump()
     {
-        if(session.IsCancellationRequested)return;
-        foreach(var (book,width) in demand){
-            if(decoding.Count>=4)break;
-            if(cache.TryGetValue(book,out var entry)&&entry.Width>=width)continue;
-            if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
-            bool speculative=!targets.Contains(book);
-            if(speculative){
-                bool discovery=current==null && StreamPage;
-                if(discovery && Loading.Visibility==Visibility.Visible)continue;
-                if(book.LocalPath==null && http.Rates.Remaining>TimeSpan.Zero)continue;
-                if(missedAhead.Contains(book) || preloading.Count>=(discovery && !coverWindow.Limited?2:1) || decoding.Count>=(discovery?3:2))continue;
-                preloading.Add(book);
-            }
-            var job=speculative && current==null && StreamPage
-                ?CancellationTokenSource.CreateLinkedTokenSource(session.Token,request.Token)
-                :CancellationTokenSource.CreateLinkedTokenSource(session.Token);
-            decoding[book]=job;
-            Decode(book,width,job,speculative);
-        }
+        if(planQueued || !coverQueue.HasPending)return;
+        bool stream=current==null && StreamPage;
+        int ahead=stream && Loading.Visibility==Visibility.Visible?0:stream && !coverWindow.Limited?2:1;
+        coverQueue.Dispatch(targets,stream,ahead,http.Rates,session.Token,request.Token,Decode);
     }
-    async void Decode(Book b,int width,CancellationTokenSource job,bool speculative)
+    async void Decode(Book b,int width,CancellationToken token,bool speculative)
     {
-        var token=job.Token;
         bool full=b==current && b.Data!=null;
         string path=full?b.Data.Cover.Path:b.FileName;
         var source=online;
@@ -208,7 +184,7 @@ public sealed partial class Main
         bool StillCurrent()=>ReferenceEquals(source,online) && local==b.LocalPath &&
             (local!=null || path==(full?b.Data?.Cover.Path:b.FileName));
         var priority=speculative?NativeShelf.Core.Urgency.Prefetch:
-            decoding.Count==1 || full?NativeShelf.Core.Urgency.Immediate:NativeShelf.Core.Urgency.Interactive;
+            coverQueue.Running==1 || full?NativeShelf.Core.Urgency.Immediate:NativeShelf.Core.Urgency.Interactive;
         await Task.Yield();
         try{
             token.ThrowIfCancellationRequested();
@@ -219,7 +195,8 @@ public sealed partial class Main
                 bytes=await archive.ReadAsync(1);
             }else bytes=await source.Media(path,true,token);
             token.ThrowIfCancellationRequested();
-            if(!StillCurrent() || !demand.TryGetValue(b,out var size)){discarded++;return;}
+            int size=coverQueue.Width(b);
+            if(!StillCurrent() || size==0)return;
             width=full?420:Math.Max(width,size);
             if(page=="探索")_=SampleHalo(b,bytes);
             using var file=new MemoryStream(bytes);
@@ -229,22 +206,17 @@ public sealed partial class Main
             await image.SetSourceAsync(stream);
             Book.Opened++;
             token.ThrowIfCancellationRequested();
-            if(!StillCurrent() || !demand.ContainsKey(b)){discarded++;return;}
+            if(!StillCurrent() || coverQueue.Width(b)==0)return;
             cache.Store(b,image,width,PixelBudget,targets.Contains);
-            if(demand[b]<=width)demand.Remove(b);
+            coverQueue.Delivered(b,width);
             targets.Apply(b,image,AssignCurrent);
-        }catch(OperationCanceledException){canceledImages++;}
-        catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
+        }catch(OperationCanceledException) when(token.IsCancellationRequested){return;}
+        catch(Exception ex) when(ex is OperationCanceledException or NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
+            if(token.IsCancellationRequested || !StillCurrent())return;
             if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
-            if(!token.IsCancellationRequested && StillCurrent()){
-                if(speculative)missedAhead.Add(b);
-                else failedImages.Add(b);
-            }
+            coverQueue.Fail(b,speculative);
         }finally{
-            decoding.Remove(b);
-            preloading.Remove(b);
-            if(targets.Contains(b))missedAhead.Remove(b);
-            job.Dispose();
+            coverQueue.Finish(b,speculative,targets.Contains(b));
             Pump();
         }
     }

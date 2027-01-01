@@ -288,7 +288,7 @@ public sealed partial class Main : Window
     void Reload(object sender,RoutedEventArgs e)=>Refresh();
     void Refresh()
     {
-        failedImages.Clear();
+        coverQueue.RetryFailed();
         if(current==null && page=="探索"){RenewExplore(null,null);return;}
         if(current==null && (feed!=null || page=="发现")){
             _=Browse(feed==null?new():feed.Route with{Page=1},page,query,true,feed?.Seed);

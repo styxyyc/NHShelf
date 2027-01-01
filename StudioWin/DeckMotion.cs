@@ -85,7 +85,7 @@ internal sealed class DeckMotion
         var batch=active=state.Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
         started=Stopwatch.GetTimestamp();
         state.StartAnimation("Time",elapsed);
-        batch.Completed+=(sender,_)=>{if(active==sender)Offset=0;};
+        batch.Completed+=(sender,_)=>{if(ReferenceEquals(active,sender))Offset=0;};
         batch.End();
     }
 }

@@ -57,7 +57,7 @@ internal sealed class CoverViewport
         entries[image]=(box,null,false);
     }
 
-    internal readonly record struct Target(Book Book,Image Image,double Width,Point Position,bool Filled);
+    internal readonly record struct Target(Book Book,Image Image,double Width,Point Position,ImageSource Source);
 #if SHELF_CHECKS
     internal int Ranges,Transforms;
 #endif
@@ -92,11 +92,12 @@ internal sealed class CoverViewport
                 point=Origin(box,view);
                 if(point.Y+box.ActualHeight<=0 || point.Y>=height)continue;
             }
-            if(box.ActualWidth>0 && image.DataContext is Book book)
-                visible.Add(new(book,image,box.ActualWidth,point,image.Source!=null));
+            double width=box.ActualWidth;
+            if(width>0 && image.DataContext is Book book)
+                visible.Add(new(book,image,width,point,image.Source));
         }
         visible.Sort((a,b)=>{
-            int order=a.Filled.CompareTo(b.Filled);
+            int order=(a.Source!=null).CompareTo(b.Source!=null);
             if(order!=0)return order;
             order=a.Position.Y.CompareTo(b.Position.Y);
             if(order!=0)return forward?-order:order;

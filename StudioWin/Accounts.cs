@@ -19,7 +19,7 @@ public sealed partial class Main
     {
         if(readingView!=null)CloseReader();
         NextNavigation();
-        demand.Clear();targets.Clear();
+        coverQueue.Reset();targets.Clear();
         _=StopDevices();
         DisconnectDownloads();
         session.Cancel();
@@ -52,7 +52,7 @@ public sealed partial class Main
         queue.Clear();
         authors.Clear();
         votes.Clear();
-        cache=new();failedImages.Clear();
+        cache=new();
         desktopPrefs=store.Read<Preferences>(Owner,"preferences").FirstOrDefault()??new();
         changing=true;
         Language.SelectedIndex=Math.Clamp(desktopPrefs.LanguageIndex,0,Book.Names.Length-1);

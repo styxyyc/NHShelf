@@ -53,7 +53,7 @@ public sealed partial class Main
     bool layerOnly;
     async Task Layers(Action<bool,string> check,Func<Func<bool>,Task> wait){
         await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
-        await wait(()=>page=="搜索结果" && Still.Source==null && decoding.Count==0);
+        await wait(()=>page=="搜索结果" && Still.Source==null && coverQueue.Running==0);
         desktopPrefs=desktopPrefs with{AutoPage=false};
         var items=Enumerable.Range(3000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
         using var events=new LayerEvents();
@@ -71,7 +71,7 @@ public sealed partial class Main
                 Books.ItemsSource=null;
                 Books.ItemTemplate=layer==1?flat:template;
                 ShowList(prepared:items);
-                await wait(()=>Scroll.ScrollableHeight>2400 && decoding.Count==0);
+                await wait(()=>Scroll.ScrollableHeight>2400 && coverQueue.Running==0);
             }
             await Task.Delay(250);
             var times=new List<double>();
@@ -109,7 +109,7 @@ public sealed partial class Main
         desktopPrefs=desktopPrefs with{AutoPage=false};
         var items=Enumerable.Range(2000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
         ShowList(prepared:items);
-        await wait(()=>Scroll.ScrollableHeight>2000 && decoding.Count==0);
+        await wait(()=>Scroll.ScrollableHeight>2000 && coverQueue.Running==0);
         for(int pass=0;pass<2;pass++){
             var clock=System.Diagnostics.Stopwatch.StartNew();
             var times=new List<double>();
@@ -135,6 +135,40 @@ public sealed partial class Main
                 $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={viewport.Ranges} transforms={viewport.Transforms}");
             plansMeasured=viewport.Ranges=viewport.Transforms=0;
         }
+        var scheduler=new CoverQueue();
+        var testTargets=new CoverTargets();
+        var launched=new Dictionary<Book,CancellationToken>();
+        using var owner=new CancellationTokenSource();
+        using var route=new CancellationTokenSource();
+        void Dispatch()=>scheduler.Dispatch(testTargets,true,2,http.Rates,owner.Token,route.Token,
+            (book,width,token,prefetch)=>launched.Add(book,token));
+        testTargets.Add(items[0],new Microsoft.UI.Xaml.Controls.Image());
+        scheduler.Want(items[0],160);
+        scheduler.Want(items[0],352);
+        foreach(var b in items.Skip(1).Take(4))scheduler.Want(b,224);
+        Dispatch();
+        check(scheduler.Width(items[0])==352 && launched.Count==3,"merged width and two speculative slots");
+        route.Cancel();
+        check(!launched[items[0]].IsCancellationRequested && launched[items[1]].IsCancellationRequested &&
+            launched[items[2]].IsCancellationRequested,"page cancellation stops speculative work only");
+        scheduler.Fail(items[0],false);
+        scheduler.Finish(items[0],false,true);
+        scheduler.Begin();
+        scheduler.Want(items[0],352);
+        scheduler.Reconcile(testTargets);
+        Dispatch();
+        check(scheduler.Failed(items[0]) && scheduler.Running==2,"visible failure does not retry while canceled work drains");
+        scheduler.Begin();
+        scheduler.Reconcile(testTargets);
+        scheduler.Finish(items[1],true,false);
+        scheduler.Finish(items[2],true,false);
+        check(!scheduler.Failed(items[0]) && scheduler.Running==0,"out-of-window failure and drained jobs released");
+        launched.Clear();
+        scheduler.Want(items[0],224);
+        Dispatch();
+        owner.Cancel();
+        check(launched[items[0]].IsCancellationRequested,"reentry can retry and profile cancellation stops visible work");
+        scheduler.Finish(items[0],false,true);
         var bindings=new CoverTargets();
         var copies=viewport.Images.Take(3).ToArray();
         bindings.Add(items[0],copies[0]);
@@ -245,7 +279,7 @@ public sealed partial class Main
                     SelectPage("下载");
                     await Wait(()=>page=="下载" && Still.Source==null);
                     SelectPage("发现");
-                    await Wait(()=>page=="发现" && Still.Source==null && decoding.Count==0);
+                    await Wait(()=>page=="发现" && Still.Source==null && coverQueue.Running==0);
                     process.Refresh();
                     Check(history.Any(b=>b.LocalPath==path && b.LastPage==i+2),
                         $"mixed {i+1} private={process.PrivateMemorySize64>>20} working={process.WorkingSet64>>20} managed={GC.GetTotalMemory(false)>>20} handles={process.HandleCount} threads={process.Threads.Count} covers={cache.Bytes>>20} cpuMs={process.TotalProcessorTime.TotalMilliseconds:F0}");
@@ -327,10 +361,10 @@ public sealed partial class Main
                     Back();
                     await Wait(()=>current==null && Detail.Visibility==Visibility.Collapsed);
                     process.Refresh();
-                    File.AppendAllText(trace,$"cycle={i+1} privateMiB={process.PrivateMemorySize64>>20} workingMiB={process.WorkingSet64>>20} handles={process.HandleCount} coversMiB={cache.Bytes>>20} decoding={decoding.Count} managedMiB={GC.GetTotalMemory(false)>>20}\n");
+                    File.AppendAllText(trace,$"cycle={i+1} privateMiB={process.PrivateMemorySize64>>20} workingMiB={process.WorkingSet64>>20} handles={process.HandleCount} coversMiB={cache.Bytes>>20} decoding={coverQueue.Running} managedMiB={GC.GetTotalMemory(false)>>20}\n");
                 }
                 AppWindow.Resize(size);
-                await Wait(()=>decoding.Count==0);
+                await Wait(()=>coverQueue.Running==0);
                 Check(page=="搜索结果" && books.All(b=>b.Data!=null) && cache.Bytes<=PixelBudget,"20 details returned, decoders drained, covers within budget");
                 return;
             }

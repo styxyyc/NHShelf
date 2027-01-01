@@ -86,7 +86,7 @@ public sealed partial class Main
         bool waiting=false;
         foreach(var s in slots){
             if(s.Card.DataContext is not Book b || s.Art.Source!=null)continue;
-            bool failed=failedImages.Contains(b) || string.IsNullOrWhiteSpace(b.FileName) || Environment.TickCount64>=statusUntil;
+            bool failed=coverQueue.Failed(b) || string.IsNullOrWhiteSpace(b.FileName) || Environment.TickCount64>=statusUntil;
             s.Hint.Text=failed?"封面不可用":"正在加载";
             waiting|=!failed;
         }
@@ -126,7 +126,7 @@ public sealed partial class Main
         bool same=flowDeck==deck && Math.Abs(deck.Position-focusIndex)<=1;
         if(!same)wheelSum=0;
         // Retry a failed neighbor once when it becomes the selected cover.
-        if(!same || focusIndex!=deck.Position)failedImages.Remove(Offered);
+        if(!same || focusIndex!=deck.Position)coverQueue.Retry(Offered);
         if(dragFlow){dragFlow=false;Offer.ReleasePointerCaptures();}
         deckMotion.Offset=same?Math.Clamp(deckMotion.Offset+deck.Position-focusIndex,-1,1):0;
         focusIndex=deck.Position;
