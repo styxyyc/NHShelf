@@ -21,8 +21,11 @@ public sealed partial class Main
         var journal=new NavigationJournal();
         journal.Push(firstPage with{Offset=123});
         desktopPrefs=desktopPrefs with{AutoPage=true};
+        Prefetch(true);
         await Append();
         await wait(()=>feed.Route.Page==2 && results.Count==48 && appending==null);
+        await wait(()=>coverWindow.Matches(results));
+        check(coverWindow.Reverse,"append retargets prefetch without losing reverse direction");
         journal.Remember(Snapshot(),membershipRevision);
         check(journal.TryPeek(out var restored) && restored.Feed==feed && restored.Offset==123 &&
             restored.Feed.Items==firstPage.Feed.Items,"shared list advances cursor without moving earlier anchor");

@@ -42,8 +42,8 @@ public sealed partial class Main
     {
         EndFlight();
         navigation++;
-        rangePending=reduceAhead=false;
-        lastScrollFrame=0;
+        rangePending=false;
+        coverWindow.Reset();
         Failure.IsOpen=false;
         retryRequest=null;
         pendingExplore=default;

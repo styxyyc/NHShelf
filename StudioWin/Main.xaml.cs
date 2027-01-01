@@ -449,42 +449,21 @@ public sealed partial class Main : Window
             Frame(()=>{
                 rangePending=false;
                 if(current!=null)return;
-                TrackScrollFrame(scrollMoving);
+                bool recovered=coverWindow.Track(scrollMoving);
                 Prefetch(scrollReverse);
+                if(recovered && !planQueued)Pump();
             });
         }
         prior=Scroll.VerticalOffset;
         if(desktopPrefs.AutoPage && current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
     }
     bool rangePending,scrollReverse,scrollMoving;
-    readonly System.Diagnostics.Stopwatch scrollClock=System.Diagnostics.Stopwatch.StartNew();
-    double lastScrollFrame,frameBudget=1000d/60;
-    bool reduceAhead;
-    void TrackScrollFrame(bool moving){
-        double now=scrollClock.Elapsed.TotalMilliseconds;
-        double interval=now-lastScrollFrame;
-        bool limited=false;
-        if(moving && lastScrollFrame>0 && interval<120){
-            // Infer the active cadence from rendering callbacks, including remote displays.
-            limited=interval>frameBudget*1.55;
-            frameBudget+=((Math.Clamp(interval,4,34)-frameBudget)*(interval<frameBudget?.4:.08));
-        }
-        lastScrollFrame=moving?now:0;
-        if(limited!=reduceAhead){reduceAhead=limited;PlanImages();}
-    }
+    readonly CoverWindow coverWindow=new();
     void Prefetch(bool reverse)
     {
-        if(current!=null)return;
-        var (first,last)=viewport.Range();
-        if(plan==(results,first,last,reverse))return;
-        plan=(results,first,last,reverse);
-        ahead=[];
-        if(last>=0 && last<results.Count){
-            var window=Core.WindowPlan(first,last,results.Count,reverse);
-            ahead=window.indices;
-            if(desktopPrefs.AutoPage && StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
-                _=Append();
-        }
+        if(current!=null || !coverWindow.Update(results,viewport.Range(),reverse,columns,out bool more))return;
+        if(more && desktopPrefs.AutoPage && StreamPage && !reverse && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
+            _=Append();
         PlanImages();
     }
     void Shortcut(object sender,RoutedEventArgs e)

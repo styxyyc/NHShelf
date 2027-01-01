@@ -173,7 +173,7 @@ public sealed partial class Main
             Frame(()=>{
                 if(token.IsCancellationRequested || !ReferenceEquals(feed,appended) || current!=null)return;
                 if(!incremental)Scroll.ChangeView(null,offset,null,true);
-                if(!incremental || !plan.reverse)Prefetch(false);
+                Prefetch(incremental && coverWindow.Reverse);
                 PlanImages();
             });
             _=EnrichList(added,token);

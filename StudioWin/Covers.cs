@@ -55,8 +55,6 @@ public sealed partial class Main
     readonly Dictionary<Book,List<Image>> targets=[];
     int discarded,merged;
     bool planQueued;
-    (List<Book> list,int first,int last,bool reverse) plan;
-    int[] ahead=[];
     double Scale=>Root.XamlRoot?.RasterizationScale??1;
     int Band(double dip)=>(dip*Scale) switch {<=160=>160,<=224=>224,<=288=>288,<=352=>352,_=>420};
 
@@ -115,7 +113,7 @@ public sealed partial class Main
             demand.Clear();
             targets.Clear();
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
-            bool forward=current==null && StreamPage && !plan.reverse && plan.first>0;
+            bool forward=current==null && StreamPage && coverWindow.LeadingEdge;
             var visible=viewport.Visible(current!=null,forward);
             if(hoverBuffer!=null && page=="发现" && current==null)
                 hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
@@ -124,49 +122,16 @@ public sealed partial class Main
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
             }
-            if(current==null && page!="探索" && plan.list==results)
-                PlanNeighbors();
+            if(current==null && page!="探索" && coverWindow.Matches(results)){
+                int width=Band(Book.CardHeight/1.39);
+                foreach(int i in coverWindow.Neighbors(StreamPage,columns,desktopPrefs.Policy))
+                    if(!targets.ContainsKey(results[i]))Want(results[i],width,null);
+            }
             missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
             foreach(var (book,job) in decoding.ToArray())
                 if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
             Pump();
         });
-    }
-    int previousFirst=-1;
-    long previousMove;
-    bool fastScroll;
-    void PlanNeighbors()
-    {
-        if(plan.last<0 || plan.first<0 || plan.last>=results.Count)return;
-        int row=Math.Max(1,columns);
-        long now=Environment.TickCount64;
-        if(now-previousMove>=125)fastScroll=false;
-        if(previousFirst!=plan.first){
-            fastScroll=previousFirst>=0 && now-previousMove<125 && Math.Abs(previousFirst-plan.first)>=row;
-            previousMove=now;
-            previousFirst=plan.first;
-        }
-        int width=Band(Book.CardHeight/1.39);
-        void QueueIndex(int i){
-            if((uint)i<(uint)results.Count && !targets.ContainsKey(results[i]))Want(results[i],width,null);
-        }
-        if(!StreamPage){
-            foreach(int i in ahead.Take(6))QueueIndex(i);
-            return;
-        }
-        // Rust owns the pagination threshold. Extend its window by at most a few
-        // rows after append, including the first row across the page boundary.
-        int depth=Math.Clamp(Math.Max(ahead.Length,row*(fastScroll?4:2)),1,fastScroll?32:24);
-        // Finish a partial row without extending the 32-image ceiling.
-        depth=Math.Min(32,((depth+row-1)/row)*row);
-        if(desktopPrefs.Policy==1)depth=Math.Min(row,depth);
-        if(desktopPrefs.Policy==2)depth=Math.Min(32,depth+row);
-        int step=plan.reverse?-1:1;
-        int edge=plan.reverse?plan.first:plan.last;
-        for(int n=1;n<=depth;n++)QueueIndex(edge+step*n);
-        // Keep the trailing row eligible so a quick reversal can reuse in-flight work.
-        int tail=plan.reverse?plan.last:plan.first;
-        for(int n=1;n<=Math.Min(row,10);n++)QueueIndex(tail-step*n);
     }
     void Want(Book b,int width,Image target)
     {
@@ -202,7 +167,7 @@ public sealed partial class Main
                 bool discovery=current==null && StreamPage;
                 if(discovery && Loading.Visibility==Visibility.Visible)continue;
                 if(book.LocalPath==null && http.Rates.Remaining>TimeSpan.Zero)continue;
-                if(missedAhead.Contains(book) || preloading.Count>=(discovery && !reduceAhead?2:1) || decoding.Count>=(discovery?3:2))continue;
+                if(missedAhead.Contains(book) || preloading.Count>=(discovery && !coverWindow.Limited?2:1) || decoding.Count>=(discovery?3:2))continue;
                 preloading.Add(book);
             }
             var job=speculative && current==null && StreamPage
