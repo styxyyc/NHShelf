@@ -30,6 +30,18 @@ public sealed partial class Main
         await enc.FlushAsync();
         return file.ToArray();
     }
+    async Task MeasureFrames(string name,Action action,int duration){
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        var times=new List<double>();
+        void Tick(object sender,object args)=>times.Add(watch.Elapsed.TotalMilliseconds);
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Tick;
+        double handler;
+        try{action();handler=watch.Elapsed.TotalMilliseconds;await Task.Delay(duration);}
+        finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Tick;}
+        var gaps=times.Zip(times.Skip(1),(a,b)=>b-a).Order().ToArray();
+        if(gaps.Length<2)throw new InvalidOperationException("insufficient rendering callbacks: "+name);
+        File.AppendAllText(Path.Combine(output,"timing.txt"),$"{name} handler={handler:F2} first={times[0]:F2} intervals={gaps.Length} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(x=>x>33.33)} ms{Environment.NewLine}");
+    }
     async Task Film(string name,Action start,int ms){
         var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
         int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
@@ -69,8 +81,10 @@ public sealed partial class Main
         check(Ordered([a,b],0)[0]==a && Ordered([a,b],1)[0]==b && Ordered([b,a],2)[0]==a && Ordered([a,b],3)[0]==b,"four collection orders");
         StartSelect(null,null);
         sweepStart=results[0];sweepValue=true;
-        Sweep(results[1]);Sweep(results[2]);Sweep(results[1]);
+        Sweep(results[2]);Sweep(results[2]);
         check(selection.Count==3,"sweep revisit idempotent");
+        Sweep(results[1]);
+        check(selection.SetEquals(results.Take(2)),"sweep back restores previous state");
         Clear();swept=false;
         var book=results[2];
         await wait(()=>Picture(Tile(Books,book))?.Source!=null);
@@ -82,6 +96,10 @@ public sealed partial class Main
         await Film("back",Back,525);
         await wait(()=>current==null && flightSource==null);
         check(Detail.Visibility==Visibility.Collapsed && Picture(origin).Opacity==1 && SortLabel.Text=="每周热度","back restores cover and sort");
+        await MeasureFrames("open",()=>Open(book,origin:origin),480);
+        await wait(()=>current==book && flightSource==null);
+        await MeasureFrames("back",Back,400);
+        await wait(()=>current==null && flightSource==null);
         Open(book,origin:origin);
         await Task.Delay(85);
         Back();
@@ -118,7 +136,7 @@ public sealed partial class Main
         await wait(()=>page=="发现" && Still.Source==null && results.Count>0);
         await Append();
         await wait(()=>results.Count==48);
-        Scroll.ChangeView(null,Math.Min(650,Scroll.ScrollableHeight),null,true);
+        await MeasureFrames("scroll",()=>Scroll.ChangeView(null,Math.Min(650,Scroll.ScrollableHeight),null,false),480);
         await Task.Delay(150);
         double y=Scroll.VerticalOffset;
         var original=feed;

@@ -101,10 +101,7 @@ public sealed partial class Main : Window
     }
     void Caption()
     {
-        var shade=Root.ActualTheme==ElementTheme.Dark?(byte)32:(byte)243;
-        TopWash.Color=BaseWash.Color=StartShade.Color=Windows.UI.Color.FromArgb(255,shade,shade,shade);
-        MidWash.Color=LowerWash.Color=Windows.UI.Color.FromArgb(0,shade,shade,shade);
-        EndShade.Color=Windows.UI.Color.FromArgb(20,shade,shade,shade);
+        if(current!=null)PaintDetail();
         var color=Root.ActualTheme==ElementTheme.Dark?Microsoft.UI.Colors.White:Microsoft.UI.Colors.Black;
         AppWindow.TitleBar.ButtonForegroundColor=color;
         AppWindow.TitleBar.ButtonBackgroundColor=Microsoft.UI.Colors.Transparent;
@@ -367,13 +364,13 @@ public sealed partial class Main : Window
         Hero.ColumnSpacing=wide?30:0;
         Grid.SetColumn(Meta,wide?1:0);
         Grid.SetRow(Meta,wide?0:1);
-        Poster.Width=Scroll.ActualWidth<540?128:184;
-        Poster.Height=Poster.Width*600/420;
-        PlanImages();
-        Landscape.Visibility=Scroll.ActualWidth>=865?Visibility.Visible:Visibility.Collapsed;
-        Landscape.Width=Math.Min(640,Scroll.ActualWidth*.48);
+        bool compactDetail=Surface.ActualHeight<760;
+        Hero.Padding=new Thickness(wide?28:14,compactDetail?14:24,wide?28:14,12);
+        Poster.Width=wide?Math.Clamp(Math.Min(Scroll.ActualWidth*.26,Surface.ActualHeight*.31),158,268):128;
+        Poster.Height=Poster.Width*1.414;
+        Meta.Spacing=compactDetail?5:8;
         FitHeading();
-        Meta.Margin=Landscape.Visibility==Visibility.Visible?new Thickness(0,0,Scroll.ActualWidth*.17,0):new Thickness(0);
+        PlanImages();
         if(current!=null)RenderPages();
         DownloadLabel.Visibility=Scroll.ActualWidth<510?Visibility.Collapsed:Visibility.Visible;
     }
@@ -401,10 +398,15 @@ public sealed partial class Main : Window
             Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
         }
         StopHover();
-        Prefetch(Scroll.VerticalOffset<prior);
+        scrollReverse=Scroll.VerticalOffset<prior;
+        if(!rangePending){
+            rangePending=true;
+            Frame(()=>{rangePending=false;Prefetch(scrollReverse);});
+        }
         prior=Scroll.VerticalOffset;
         if(desktopPrefs.AutoPage && current==null && prior>0 && Scroll.ScrollableHeight-prior<Scroll.ViewportHeight*.7)_=Append();
     }
+    bool rangePending,scrollReverse;
     (int first,int last) VisibleRange()
     {
         int first=int.MaxValue,last=-1;
@@ -502,7 +504,7 @@ public sealed partial class Main : Window
     }
     void Clear(bool reset=true)
     {
-        sweepStart=null;
+        sweepStart=null;sweepList=null;crossed.Clear();edgeScroll.Stop();
         batchEdits?.Cancel();
         foreach(var b in selection.ToArray())Mark(b,false);
         if(reset)anchor=null;
@@ -543,6 +545,9 @@ public sealed partial class Main : Window
         }
         if(page=="书库" && b.LocalPath!=null){
             var source=library;
+            var entry=b.Versions.Single(v=>v.LocalKey==b.LocalKey);
+            if(entry.Likes>=0)menu.Items.Add(MenuCommand("作品详情",()=>{if(source==library)LocalDetail(b,card);}));
+            menu.Items.Add(MenuCommand("按编号复核或更新",()=>{if(source==library)ReviewLocal(entry);}));
             if(b.Versions.Length>1){
                 menu.Items.Add(MenuCommand("切换或管理版本",()=>{if(source==library)ManageEditions(b.Versions,false,b.LocalKey);}));
                 menu.Items.Add(MenuCommand("解除版本组",()=>{if(source==library)UngroupEditions(b);}));
@@ -567,7 +572,7 @@ public sealed partial class Main : Window
     {
         NextNavigation();
         if(b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
-        var related=(b.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList();
+        var related=(b.Data.Related??[]).Where(c=>!c.Blacklisted && c.Id!=b.Id).DistinctBy(c=>c.Id).Select(online.Map).Take(Math.Max(6,columns)).ToList();
         if(origin?.DataContext!=b)origin=null;
         if(push)Lift(origin);
         ShowDetail(b,push,origin,keyboard,restore,related);
@@ -581,22 +586,38 @@ public sealed partial class Main : Window
         Clear();
         current=b;
         Detail.DataContext=b;
+        DetailHeart.Visibility=MiniHeart.Visibility=DetailDownload.Visibility=Mini.Children[3].Visibility=b.WebActions;
+        if(b.LocalPath!=null)DownloadLabel.Text="本地";
+        Poster.DataContext=b;
         Tools.IsHitTestVisible=false;
         Language.IsEnabled=ViewButton.IsEnabled=RefreshButton.IsEnabled=false;
         foreach(Button shortcut in Shortcuts.Children)shortcut.IsEnabled=false;
         Scroll.IsEnabled=false;
         Bar.IsBackButtonEnabled=true;
-        if(!filling)Art.ImageSource=Poster.Source=cover;
+        if(!filling){
+            Art.ImageSource=null;
+            Poster.Source=cover;
+            DetailTitle.MaxLines=2;
+            Mini.DataContext=b;
+            Mini.Visibility=Visibility.Collapsed;
+            PaintDetail();
+            if(cover!=null)Frame(()=>PosterReady(null,null));
+        }
         PlanImages();
-        Number.Text=$"作品编号   {b.Id:D4}";
+        Number.Text=$"作品编号   {b.Data?.Id??b.Id:D4}";
         if(b.Data?.UploadDate>0)Number.Text+=$"     ·     {DateTimeOffset.FromUnixTimeSeconds(b.Data.UploadDate):yyyy-MM-dd}";
 
         Details();
         Meta.IsHitTestVisible=b.Data!=null;
+        DetailExplore.Visibility=b.WebActions;
         PrimaryRead.IsEnabled=b.Data!=null;
-        RenderDetailTags(b.Labels);
+        RenderDetailTags(b.Labels.Where(t=>t.Type!="group" || t.Name!=b.Author || b.Labels.Any(a=>a.Type=="artist")).ToArray());
         DetailFlag.Visibility=b.Flag==null?Visibility.Collapsed:Visibility.Visible;
+        stripCache.Clear();
+        stripStart=restore?.StartPage??1;
+        Pages.Tag=null;
         RenderPages();
+        if(restore?.Expanded==true)ShowAllPages(true);
         PreviewScroll.ChangeView(0,null,null,true);
         if(Related.ItemsSource is not List<Book> previous || !previous.SequenceEqual(related))
             Related.ItemsSource=related;
@@ -623,16 +644,19 @@ public sealed partial class Main : Window
     {
         Stats.Text=$"{current.Lang}     ·     {current.PagesText}     ·     {current.Likes:N0} 人收藏";
         bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
-        ReadLabel.Text=resume?"继续阅读":"开始阅读";
-        ReadingProgress.Visibility=resume && current.Pages>0?Visibility.Visible:Visibility.Collapsed;
+        ReadLabel.Text=Finished?"重新阅读":resume?"继续阅读":"开始阅读";
+        ReadingProgress.Visibility=current.LastPage>0 && current.Pages>0?Visibility.Visible:Visibility.Collapsed;
         if(ReadingProgress.Visibility==Visibility.Visible){
             var percent=Math.Clamp(current.Progress,0,100);
             ReadingProgressBar.Value=percent;
             ReadingProgressText.Text=$"第 {current.LastPage} / {current.Pages} 页 · {percent:0}%";
-            ReadingProgressHint.Text=current.Furthest>=current.Pages?"已读完 · 可重新阅读":$"上次阅读至第 {current.LastPage} 页";
+            ToolTipService.SetToolTip(ReadingProgress,$"最远第 {current.Furthest} 页"+(current.Visited==default?"":$" · {current.Visited.LocalDateTime:g}"));
         }
-        DownloadLabel.Text=queue.Contains(current)?"已入队":"下载";
+        UpdateStart();
+        TaskState();
+        HeartState();
         var artists=current.Labels.Where(t=>t.Type=="artist").ToList();
+        Follow.Visibility=artists.Count==0?Visibility.Collapsed:Visibility.Visible;
         Follow.IsEnabled=artists.Count>0;
         Follow.Content=artists.Count>1?"管理关注":artists.Count==1 && authors.ContainsKey(artists[0].Id)?"已关注":"+ 关注";
     }
@@ -643,14 +667,15 @@ public sealed partial class Main : Window
         foreach(var (type,title) in groups){
             var items=labels.Where(t=>t.Type==type).DistinctBy(t=>t.Id).ToArray();
             if(items.Length==0)continue;
-            var row=new Grid{ColumnDefinitions={new ColumnDefinition{Width=new GridLength(58)},new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)}},ColumnSpacing=10};
-            row.Children.Add(new TextBlock{Text=title,FontSize=12,Foreground=(SolidColorBrush)Application.Current.Resources["TextFillColorSecondaryBrush"],VerticalAlignment=VerticalAlignment.Center});
+            var row=new Grid{ColumnDefinitions={new ColumnDefinition{Width=new GridLength(34)},new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)}},ColumnSpacing=10};
+            row.Children.Add(new TextBlock{Text=title,FontSize=12,Opacity=.76,Margin=new Thickness(0,5,0,0),VerticalAlignment=VerticalAlignment.Top});
             var panel=new TagPanel();
             foreach(var label in items){
                 var button=new Button{Tag=label,Content=label.Name,FontSize=13,Padding=new Thickness(10,3,10,3),CornerRadius=new CornerRadius(6),MinHeight=28,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,FocusVisualMargin=new Thickness(-1)};
+                StyleTag(button,type,label.Name);
                 button.Loaded+=PressReady; button.Click+=TagClicked; panel.Children.Add(button);
             }
-            Grid.SetColumn(panel,1); row.Children.Add(panel); Tags.Children.Add(row);
+            FoldTags(panel); Grid.SetColumn(panel,1); row.Children.Add(panel); Tags.Children.Add(row);
         }
     }
     void Author(object sender,RoutedEventArgs e)
@@ -671,20 +696,9 @@ public sealed partial class Main : Window
     void Copy(object sender,RoutedEventArgs e)
     {
         var data=new DataPackage();
-        data.SetText(((MenuFlyoutItem)sender).Text switch{"复制标题"=>current.Title,"复制编号"=>current.Id.ToString(),_=>$"https://nhentai.net/g/{current.Id}/"});
+        data.SetText(((MenuFlyoutItem)sender).Text switch{"复制标题"=>current.Title,"复制编号"=>current.Data.Id.ToString(),_=>$"https://nhentai.net/g/{current.Data.Id}/"});
         Clipboard.SetContent(data);
         Tip("已复制");
-    }
-    void DetailBackgroundA(object sender,RoutedEventArgs e)=>SetDetailBackground(0);
-    void DetailBackgroundB(object sender,RoutedEventArgs e)=>SetDetailBackground(1);
-    void DetailBackgroundC(object sender,RoutedEventArgs e)=>SetDetailBackground(2);
-    void SetDetailBackground(int mode)
-    {
-        Landscape.Visibility=mode==2?Visibility.Collapsed:Visibility.Visible;
-        Art.Opacity=mode==1?.48:0;
-        if(mode==0)Landscape.Background=new SolidColorBrush(Root.ActualTheme==ElementTheme.Dark?Windows.UI.Color.FromArgb(255,32,35,43):Windows.UI.Color.FromArgb(255,232,234,238));
-        else Landscape.Background=new SolidColorBrush(Windows.UI.Color.FromArgb(0,0,0,0));
-        Tip(mode switch{0=>"已切换为纯环境色",1=>"已切换为模糊封面",_=>"已切换为原生极简背景"});
     }
     void TagClicked(object sender,RoutedEventArgs e){
         if(((Button)sender).Tag is NativeShelf.Core.Tag label)SearchTag(label,label.Name);
@@ -696,5 +710,10 @@ public sealed partial class Main : Window
         Brand.Source=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory,name+".png")));
     }
     void Similar(object sender,RoutedEventArgs e)=>Explore(current);
-    void Read(object sender,RoutedEventArgs e)=>Reader(Math.Max(1,current.LastPage),true);
+    void Read(object sender,RoutedEventArgs e){
+        if(current.LocalPath==null && DetailJob is {State:Phase.Completed} job && File.Exists(job.File) && job.Metadata?.NumPages==current.Pages && job.Metadata.Cover.Path==current.Data.Cover.Path){
+            OpenOutput(job.File);return;
+        }
+        Reader(Finished?1:Math.Max(1,current.LastPage),!Finished);
+    }
 }

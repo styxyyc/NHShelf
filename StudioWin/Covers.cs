@@ -45,7 +45,7 @@ public sealed partial class Main
     int Band(double dip)=>(dip*Scale) switch {<=160=>160,<=224=>224,<=288=>288,<=352=>352,_=>420};
 
     void CoverSized(object sender,SizeChangedEventArgs args)=>PlanImages();
-    void DetailMoved(object sender,ScrollViewerViewChangedEventArgs args)=>PlanImages();
+    void DetailMoved(object sender,ScrollViewerViewChangedEventArgs args){UpdateMini();PlanImages();}
     void Mount(object sender,RoutedEventArgs args)
     {
         var img=(Image)sender;
@@ -180,7 +180,7 @@ public sealed partial class Main
     void Assign(Image target,BitmapImage image)
     {
         target.Source=image;
-        if(target==Poster)Art.ImageSource=image;
+        if(target==Poster && current!=null)Frame(()=>{if(current!=null)PosterReady(null,null);});
     }
     readonly HashSet<Book> failedImages=[];
     void Pump()

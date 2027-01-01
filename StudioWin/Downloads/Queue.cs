@@ -43,6 +43,7 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
     internal Options Settings {get;private set;}
     internal event Action<DownloadResult> Completed;
     internal event Action<string> Warning;
+    internal Job Find(int id){lock(gate)return jobs.FirstOrDefault(j=>j.Request.Id==id);}
     internal Job[] Jobs {get{lock(gate)return jobs.ToArray();}}
     public IReadOnlyList<DownloadRequest> Pending=>Jobs.Select(j=>j.Request).ToArray();
 

@@ -8,16 +8,98 @@ namespace Shelf;
 public sealed partial class Main{
     async Task CheckDetailPages(Action<bool,string> check,Func<Func<bool>,Task> until){
         void Click(Button b)=>((IInvokeProvider)new ButtonAutomationPeer(b).GetPattern(PatternInterface.Invoke)).Invoke();
+        var originalSize=AppWindow.ClientSize;
         var pages=Enumerable.Range(1,64).Select(i=>new Api.PageImage(i,$"galleries/901/{i}.png",128,128,$"galleries/901/{i}t.png")).ToArray();
         var book=new Api.Book(901,new("远山与海 · 第三卷","","远山与海 · 第三卷"),new(pages[0].Path),new(pages[0].Thumbnail),[],64,0,pages);
+        var local=Path.Combine(checkRoot,"[NH-901] 海.cbz");
+        using(var zip=System.IO.Compression.ZipFile.Open(local,System.IO.Compression.ZipArchiveMode.Create)){
+            using(var cover=zip.CreateEntry("1.png").Open())await cover.WriteAsync(await SampleArt(1));
+            using var data=zip.CreateEntry("metadata.json").Open();
+            System.Text.Json.JsonSerializer.Serialize(data,book with{NumPages=1,Pages=[pages[0]],NumFavorites=71});
+        }
+        var testFolder=Path.Combine(checkRoot,"index-test");
+        using(var index=new Library.LocalLibrary(testFolder)){
+            var added=(await index.ImportAsync([local])).Entries.Single();
+            check(added.SiteId==901 && index.Search().Single().Likes==71,"embedded ID and popularity");
+            index.Associate(added,index.Cached(added.LocalKey) with{NumFavorites=84});
+        }
+        using(var index=new Library.LocalLibrary(testFolder)){
+            var saved=index.Search().Single();
+            check(saved.Likes==84 && index.Cached(saved.LocalKey).Id==901,"updated popularity and offline detail survive reopen");
+            check(Library.LocalLibrary.Candidates("NH-22 [NH-33].cbz").Length==2,"ambiguous IDs remain separate");
+        }
         var card=online.Map(book.Summary);
         card.Data=book;
         ShowDetail(card,true,null,false,null,[]);
         await Shot("detail-actions",650);
+        card.Labels=[new(100,"artist","北川"),new(101,"parody","远山"),new(102,"character","远山"),new(103,"category","画集"),new(104,"group","松风社"),..Enumerable.Range(1,36).Select(i=>new Api.Tag(i,"tag","旅行手记 "+i))];
+        card.Author="北川";card.Update(nameof(Book.Author));
+        card.LastPage=12;card.Furthest=20;
+        ShowDetail(card,false,null,false,null,[]);
+        await Shot("sample",360);
+        var title=card.Title;
+        card.Title=string.Concat(Enumerable.Repeat("漫长的海岸线和山间的小路 · ",16));card.Update(nameof(Book.Title));
+        await Shot("long-title",180);
+        check(DetailTitle.ActualHeight<82 && DetailTitle.MaxLines==2,"long title bounded");
+        card.Title=title;card.Update(nameof(Book.Title));
+        await BlurPrototype();
+        foreach(var theme in new[]{ElementTheme.Light,ElementTheme.Dark}){
+            Root.RequestedTheme=theme;
+            foreach(var mode in Enum.GetValues<BackdropStyle>()){
+                backdropStyle=mode;PaintDetail();
+                await Shot($"compare-{theme}-{mode}",190);
+            }
+        }
+        backdropStyle=BackdropStyle.Light;PaintDetail();
+        check(Glow.Color.A>0 && Art.ImageSource!=null,"cover tint sampled and blur produced");
+        AppWindow.ResizeClient(new(1920,1080));
+        await Shot("native-1920",300);
+        check(PreviewScroll.TransformToVisual(Detail).TransformPoint(default).Y+PreviewScroll.ActualHeight<=Detail.ActualHeight,"physical 1920x1080 strip fits");
+        var tags=(TagPanel)((Grid)Tags.Children[3]).Children[1];
+        var more=(Button)tags.Children.Last();
+        check(Tags.Children.Count==5 && more.Visibility==Visibility.Visible && ReadingProgressBar.Value==18.75,"typed rows + overflow + real progress");
+        await Film("switch-strip",()=>Click(NearPage),260);
+        await until(()=>stripStart==12);
+        check(Pages.Children.Count==8 && stripStart==12,"resume strip");
+        await until(()=>Pages.Children.Cast<Button>().All(t=>((Image)((Grid)t.Content).Children[0]).Source!=null));
+        await Shot("near",50);
+        Click(NearPage);await until(()=>stripStart==1);
+        check(Pages.Children.Cast<Button>().All(t=>((Image)((Grid)t.Content).Children[0]).Source!=null),"return to first eight reuses decoded pages");
+        await Film("tags",()=>Click(more),310);
+        check(tags.Children.All(t=>t.Visibility==Visibility.Visible),"show all tags");
+        await Film("fold",()=>Click(more),270);
+        foreach(var (w,h) in new[]{(1920,1080),(1600,900),(1366,768),(1280,720),(800,760),(420,720)}){
+            var scale=Root.XamlRoot.RasterizationScale;
+            AppWindow.ResizeClient(new((int)(w*scale),(int)(h*scale)));
+            await Shot($"size-{w}",240);
+            if(w>=1280)check(PreviewScroll.TransformToVisual(Detail).TransformPoint(default).Y+PreviewScroll.ActualHeight<=Detail.ActualHeight,$"strip fits {w} scale {Root.XamlRoot.RasterizationScale}");
+        }
+        AppWindow.ResizeClient(originalSize);
+        Root.RequestedTheme=ElementTheme.Default;
+        card.LastPage=card.Furthest=0;card.Labels=[];
+        ShowDetail(card,false,null,false,null,[]);
+        await Task.Delay(270);
         var actions=(TagPanel)PrimaryRead.Parent;
         check(actions.Children.Count==4 && actions.Children.Cast<Button>().All(b=>b.IsEnabled && b.ActualWidth>0)
             && actions.ActualWidth>=actions.Children.Sum(b=>b.ActualSize.X)+18 && actions.TransformToVisual(Meta).TransformPoint(default).Y>=Meta.Children[0].ActualSize.Y,"four actions below title");
         check(PreviewScroll.Visibility==Visibility.Visible && Pages.Children.Count==8 && ExpandPages.Content as string=="展开全部","initial eight pages");
+        check(!card.WebConfirmed && DetailHeart.Opacity<1,"unconfirmed favorite separate from site count");
+        manager.Submit([new DownloadRequest(card.Id,card.Title,card.FileName,card.Pages,false,card.Author)]);
+        var job=manager.Find(card.Id);
+        TaskState();
+        check(DownloadLabel.Text=="继续下载","paused job");
+        job.State=Phase.Running;job.Done=32;TaskState();
+        check(DownloadLabel.Text=="50%","running progress");
+        job.State=Phase.Failed;await until(()=>DownloadLabel.Text=="重试");
+        job.State=Phase.Completed;job.File=local;TaskState();
+        check(DownloadLabel.Text=="打开本地","completed file");
+        job.File=local+".absent";TaskState();
+        check(DownloadLabel.Text=="文件不可用","missing file");
+        manager.Change(Phase.Removing,[job]);TaskState();
+        check(DownloadLabel.Text=="下载","removed job clears detail");
+        card.LastPage=card.Furthest=64;Details();
+        check(ReadLabel.Text=="重新阅读","finished");
+        card.LastPage=card.Furthest=0;Details();
         var heart=(Button)actions.Children[1];
         Click(heart);
         await until(()=>card.Favorite && !editingFavorites);
@@ -25,7 +107,7 @@ public sealed partial class Main{
         Click(heart);
         await until(()=>!card.Favorite && !editingFavorites);
         check(((FontIcon)heart.Content).Glyph==card.Glyph,"favorite toggle and restore");
-        Click(ExpandPages);
+        await Film("expand",()=>Click(ExpandPages),320);
         await until(()=>AllPages.TryGetElement(9)!=null);
         await Shot("detail-expanded",1150);
         check(AllPages.ItemsSourceView.Count==64 && ExpandPages.Content as string=="收起","expand 64 pages");
@@ -35,7 +117,8 @@ public sealed partial class Main{
         check(PreviewScroll.Visibility==Visibility.Visible && ExpandPages.Content as string=="展开全部","collapse restores strip");
         Click(ExpandPages);
         await until(()=>AllPages.Visibility==Visibility.Visible && Detail.ScrollableHeight>=860);
-        Detail.ChangeView(null,860,null,true);
+        await Film("mini",()=>Detail.ChangeView(null,860,null,true),280);
+        check(Mini.Visibility==Visibility.Visible,"mini appears");
         await until(()=>Math.Abs(Detail.VerticalOffset-860)<1 && AllPages.TryGetElement(32)!=null);
         await until(()=>Enumerable.Range(27,36).All(i=>AllPages.TryGetElement(i) is Button b && ((Image)((Grid)b.Content).Children[0]).Source!=null));
         await Shot("detail-target",200);
@@ -47,12 +130,12 @@ public sealed partial class Main{
         await until(()=>readingView?.Current==33);
         await Shot("detail-reader",450);
         check(readingView.Current==33,"jump to page 33");
-        for(int i=0;i<2 && readingView!=null;i++)readingView.Command(Windows.System.VirtualKey.Escape);
+        await Film("readerBack",()=>{for(int i=0;i<2 && readingView!=null;i++)readingView.Command(Windows.System.VirtualKey.Escape);},330);
         await Shot("detail-return",450);
         check(readingView==null && current==card && ReadLabel.Text=="继续阅读","return to same work");
         check(AllPages.Visibility==Visibility.Visible && Math.Abs(Detail.VerticalOffset-offset)<1,$"return offset {offset} -> {Detail.VerticalOffset}");
-        Detail.ChangeView(null,0,null,true);
-        await until(()=>Detail.VerticalOffset==0);
+        await Film("mini-out",()=>Detail.ChangeView(null,0,null,true),270);
+        await until(()=>Detail.VerticalOffset==0 && Mini.Visibility==Visibility.Collapsed);
         Click(PrimaryRead);
         await until(()=>readingView?.Current==33);
         check(card.LastPage==33,"primary action resumes page 33");

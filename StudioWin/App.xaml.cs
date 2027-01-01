@@ -45,6 +45,7 @@ public class Book : INotifyPropertyChanged
     public int Pages {get;set;}
     public int Likes {get;set;}
     public string[] Tags {get;set;}
+    internal bool WebConfirmed;
     public bool Favorite {get;set;}
     [System.Text.Json.Serialization.JsonPropertyName("cover")]
     public string FileName {get;set;}

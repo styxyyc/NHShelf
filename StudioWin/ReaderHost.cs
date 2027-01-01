@@ -64,7 +64,7 @@ public sealed partial class Main
         var file=await picker.PickSingleFileAsync();
         if(file!=null)await OpenArchive(file.Path);
     }
-    async Task OpenArchive(string path)
+    async Task OpenArchive(string path,int? start=null,Book local=null)
     {
         if(openingArchive)return;
         openingArchive=true;
@@ -74,16 +74,18 @@ public sealed partial class Main
             var archive=await Task.Run(()=>new Archive(path));
             if(token.IsCancellationRequested){archive.Dispose();return;}
             if(readingView!=null)CloseReader();
-            var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??new Book{
+            if(local!=null && archive.Key!=local.LocalKey){archive.Dispose();Tip("文件已变化，请重新导入");return;}
+            var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??local??new Book{
                 Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
                 Author="本地漫画",Language="und",Tags=[]};
-            AttachReader(archive,archive.Key,null,owner);
+            AttachReader(archive,archive.Key,start,owner);
         }catch(Exception ex){if(!token.IsCancellationRequested)Tip(ex.Message);}
         finally{openingArchive=false;}
     }
     void Reader(int start,bool reading)
     {
         if(current?.Data==null){Tip("请重新加载作品详情");return;}
+        if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,reading && current.LastPage==0?null:start,current);return;}
         AttachReader(new WebPages(current.Data,online),current.Edition,reading && current.LastPage==0?null:start,current);
     }
     void AttachReader(IPageSource source,string key,int? start,Book owner)
@@ -96,7 +98,12 @@ public sealed partial class Main
             var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader);
             readingView=view;
             view.ReturnRequested+=CloseReader;
-            view.ProgressChanged+=p=>RecordVisit(owner,p);
+            view.ProgressChanged+=p=>{
+                RecordVisit(owner,p);
+                if(owner.LocalKey!=null && current?.LocalKey==owner.LocalKey && current!=owner){
+                    current.LastPage=p.Page;current.Furthest=p.Furthest;current.Visited=owner.Visited;
+                }
+            };
             foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=false;
             Bar.Visibility=Nav.Visibility=Visibility.Collapsed;
             SetTitleBar(null);
@@ -117,7 +124,7 @@ public sealed partial class Main
         ExtendsContentIntoTitleBar=true;
         SetTitleBar(Bar);
         foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=true;
-        if(current!=null){Details();PrimaryRead.Focus(FocusState.Programmatic);}
+        if(current!=null){Details();MarkPages();if(Mini.Visibility!=Visibility.Visible)PrimaryRead.Focus(FocusState.Programmatic);}
         if(current==null && page is "历史" or "书库")ShowList(Scroll.VerticalOffset);
         PlanImages();
     }

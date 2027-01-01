@@ -183,6 +183,7 @@
 <Button x:Name="ImportFolder" Click="ImportLocal" Loaded="PressReady">添加文件夹</Button>
 <DropDownButton Content="更多" Loaded="PressReady" AutomationProperties.Name="书库更多操作">
 <DropDownButton.Flyout><MenuFlyout>
+<MenuFlyoutItem Text="按 NH 编号匹配缺失信息（联网）" Click="MatchLocal"/>
 <MenuFlyoutItem Text="系列整理" Click="BrowseSeries"/>
 <MenuFlyoutItem Text="查找翻译版本" Click="FindTranslations"/>
 <MenuFlyoutItem Text="检查重复文件" Click="CheckDuplicates"/>
@@ -221,54 +222,49 @@
 <Image x:Name="Still" Stretch="Fill"/>
 </Border>
 <ScrollViewer x:Name="Detail" ViewChanged="DetailMoved" Grid.RowSpan="2" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
-<StackPanel x:Name="DetailContent" Spacing="0" Margin="0,0,0,32">
+<StackPanel x:Name="DetailContent" MaxWidth="1370" Spacing="0" Margin="0,0,0,32">
 <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
-<Grid x:Name="Landscape" Width="510" HorizontalAlignment="Right" IsHitTestVisible="False">
-<Grid.Background><ImageBrush x:Name="Art" Opacity=".48" Stretch="UniformToFill"/></Grid.Background>
-<Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-<GradientStop x:Name="StartShade" Offset="0"/><GradientStop x:Name="EndShade" Offset="1"/>
-</LinearGradientBrush></Rectangle.Fill></Rectangle>
-<Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-<GradientStop x:Name="TopWash" Offset="0"/>
-<GradientStop x:Name="MidWash" Offset="0.22"/>
-<GradientStop x:Name="LowerWash" Offset="0.66"/>
-<GradientStop x:Name="BaseWash" Offset="1"/>
-</LinearGradientBrush></Rectangle.Fill></Rectangle>
+<Grid x:Name="Landscape" IsHitTestVisible="False">
+<Grid.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop x:Name="Glow"/><GradientStop x:Name="GlowEnd" Offset="1"/></LinearGradientBrush></Grid.Background>
+<Border HorizontalAlignment="Right" Width="440"><Border.Background><ImageBrush x:Name="Art" Stretch="Fill"/></Border.Background></Border>
 </Grid>
 <Grid x:Name="Hero" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="30" RowSpacing="12" Padding="30,28,30,24">
-<Grid CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left"><Image x:Name="Poster" Width="184" Height="263" Stretch="UniformToFill"/></Grid>
-<StackPanel x:Name="Meta" Grid.Column="1" Spacing="12" VerticalAlignment="Top">
+<Grid CornerRadius="10" VerticalAlignment="Top" HorizontalAlignment="Left" Translation="0,0,12"><Grid.Shadow><ThemeShadow/></Grid.Shadow><Image x:Name="Poster" Width="184" Height="263" Stretch="Uniform" ImageOpened="PosterReady"/></Grid>
+<StackPanel x:Name="Meta" Grid.Column="1" Spacing="7" VerticalAlignment="Top">
 <Grid ColumnDefinitions="*,Auto">
 <StackPanel Spacing="4">
 <TextBlock x:Name="Number" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-<TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="31" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+<TextBlock x:Name="DetailTitle" Text="{Binding Title}" ToolTipService.ToolTip="{Binding Title}" DoubleTapped="ToggleTitle" MaxLines="2" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="26" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
 </StackPanel>
 
 </Grid>
-<local:TagPanel Margin="0,4,0,0">
-<Button x:Name="PrimaryRead" Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" CornerRadius="7" Height="42" Padding="20,0" Click="Read"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8F1;" FontSize="17"/><TextBlock x:Name="ReadLabel" FontWeight="SemiBold"/></StackPanel></Button>
-<Button Loaded="PressReady" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
-<Button Loaded="PressReady" Click="Download" ToolTipService.ToolTip="加入下载队列" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
-<Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="更多类似作品" Tag="1" Click="Rate"/><MenuFlyoutItem Text="不感兴趣" Tag="-1" Click="Rate"/><MenuFlyoutItem Text="撤销推荐反馈" Tag="0" Click="Rate"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="背景：纯环境色" Click="DetailBackgroundA"/><MenuFlyoutItem Text="背景：模糊封面" Click="DetailBackgroundB"/><MenuFlyoutItem Text="背景：原生极简" Click="DetailBackgroundC"/></MenuFlyout></Button.Flyout></Button>
-</local:TagPanel>
-<StackPanel x:Name="ReadingProgress" Spacing="4" Visibility="Collapsed" Margin="0,-4,0,0">
-<Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-<ProgressBar x:Name="ReadingProgressBar" Height="4" VerticalAlignment="Center" Minimum="0" Maximum="100"/>
-<TextBlock x:Name="ReadingProgressText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-</Grid>
-<TextBlock x:Name="ReadingProgressHint" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-</StackPanel>
 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
 <HyperlinkButton Loaded="PressReady" Content="{Binding Author}" Padding="0" Click="Author" MaxWidth="180"/>
 <Button Loaded="PressReady" x:Name="Follow" Grid.Column="1" Click="Subscribe" CornerRadius="7" Padding="14,4" FontSize="13"/>
 </Grid>
+<local:TagPanel Margin="0,4,0,0">
+<Button x:Name="PrimaryRead" Loaded="PressReady" Background="{StaticResource Ruby}" Foreground="White" CornerRadius="7" Height="42" Padding="20,0" Click="Read"><StackPanel Orientation="Horizontal" Spacing="10"><FontIcon Glyph="&#xE8F1;" FontSize="17"/><TextBlock x:Name="ReadLabel" FontWeight="SemiBold"/></StackPanel></Button>
+<Button x:Name="DetailHeart" Loaded="PressReady" Click="Love" Height="42" Width="44" Padding="0" CornerRadius="7"><FontIcon Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
+<Button Loaded="PressReady" x:Name="DetailDownload" Click="DetailTask" Height="42" CornerRadius="7"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="16"/><TextBlock x:Name="DownloadLabel"/></StackPanel></Button>
+<Button CornerRadius="7" Loaded="PressReady" Height="42" ToolTipService.ToolTip="更多"><FontIcon Glyph="&#xE712;"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="更多类似作品" Tag="1" Visibility="{Binding WebActions}" Click="Rate"/><MenuFlyoutItem Text="不感兴趣" Tag="-1" Click="Rate"/><MenuFlyoutItem Text="撤销推荐反馈" Tag="0" Click="Rate"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="复制标题" Click="Copy"/><MenuFlyoutItem Text="复制编号" Click="Copy"/><MenuFlyoutItem Text="复制链接" Click="Copy"/></MenuFlyout></Button.Flyout></Button>
+</local:TagPanel>
+<StackPanel x:Name="ReadingProgress" Spacing="4" Visibility="Collapsed" MaxWidth="410" HorizontalAlignment="Left">
+<Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+<ProgressBar x:Name="ReadingProgressBar" Width="128" Foreground="{StaticResource Ruby}" Height="4" VerticalAlignment="Center" Minimum="0" Maximum="100"/>
+<TextBlock x:Name="ReadingProgressText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+</Grid>
+</StackPanel>
 <StackPanel Orientation="Horizontal" Spacing="9"><Image Source="{Binding Flag}" Width="23" Height="15" Stretch="Fill" x:Name="DetailFlag"/><TextBlock x:Name="Stats" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/></StackPanel>
 <StackPanel x:Name="Tags" Spacing="7" XYFocusKeyboardNavigation="Enabled"/>
 </StackPanel></Grid></Grid>
-<Grid x:Name="PageHeading" Margin="28,20,28,12" ColumnDefinitions="Auto,*">
+<Grid x:Name="PageHeading" Margin="20,5,20,10" ColumnDefinitions="Auto,*,Auto">
 <TextBlock Text="页面预览" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-<TextBlock Grid.Column="1" Margin="12,0,0,2" x:Name="PreviewHint" FontSize="12" VerticalAlignment="Bottom" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-<Button Grid.Column="1" HorizontalAlignment="Right" x:Name="ExpandPages" Content="展开全部" Click="TogglePages" Loaded="PressReady"/>
+<TextBlock Grid.Column="1" Margin="12,0,0,2" x:Name="PreviewHint" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Bottom" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
+<Button x:Name="NearPage" Click="SwitchStart" Visibility="Collapsed"/>
+<Button x:Name="JumpPage" Content="跳页"><Button.Flyout><Flyout x:Name="JumpFlyout"><StackPanel Spacing="10"><NumberBox x:Name="PageInput" Header="页码" Minimum="1" SpinButtonPlacementMode="Inline"/><Button Click="JumpRead" Content="阅读"/></StackPanel></Flyout></Button.Flyout></Button>
+<Button x:Name="ExpandPages" Content="展开全部" Click="TogglePages" Loaded="PressReady"/>
+</StackPanel>
 </Grid>
 <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled" Margin="26,0,22,0" x:Name="PreviewScroll">
 <StackPanel x:Name="Pages" Orientation="Horizontal" Spacing="10"/>
@@ -283,9 +279,15 @@
 </ItemsRepeater>
 <Grid Margin="28,19,26,8" ColumnDefinitions="*,Auto">
 <TextBlock Text="相似作品" VerticalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-<Button Grid.Column="1" Loaded="PressReady" Style="{StaticResource Quiet}" Click="Similar">以此探索  ›</Button></Grid>
+<Button Grid.Column="1" Loaded="PressReady" Style="{StaticResource Quiet}" x:Name="DetailExplore" Click="Similar">以此探索  ›</Button></Grid>
 <ItemsRepeater Margin="17,0" x:Name="Related" ItemTemplate="{StaticResource Card}"><ItemsRepeater.Layout><UniformGridLayout x:Name="SimilarLayout" MinItemWidth="146" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 </StackPanel></ScrollViewer>
+<Grid x:Name="Mini" Grid.RowSpan="2" Visibility="Collapsed" VerticalAlignment="Top" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" Padding="14,6" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+<Button Click="DetailTop" Style="{StaticResource Quiet}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></Button>
+<Button Grid.Column="1" Click="Read" Background="{StaticResource Ruby}" Foreground="White" Content="{Binding Text,ElementName=ReadLabel}"/>
+<Button Grid.Column="2" Click="Love" x:Name="MiniHeart"><FontIcon Foreground="{StaticResource Ruby}" Glyph="{Binding Glyph}"/></Button>
+<Button Grid.Column="3" Click="DetailTask" Content="{Binding Text,ElementName=DownloadLabel}"/>
+</Grid>
 <Grid x:Name="FlightLayer" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
 <Border x:Name="Veil" Background="#44000000"/>
 <Grid x:Name="FlyingCard" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="9" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">

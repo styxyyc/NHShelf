@@ -32,7 +32,7 @@ public sealed partial class Main{
         else Interlocked.Increment(ref fullRequests);
         try{
             await Task.Delay(thumb?45:10,ct);
-            return new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"),ct))};
+            return new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(Environment.GetCommandLineArgs().Contains("--detail-pages")?await SampleArt(5):await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"),ct))};
         }catch(OperationCanceledException){if(thumb)Interlocked.Increment(ref cancelThumb);throw;}
         finally{if(thumb)Interlocked.Decrement(ref pendingThumb);}
     }

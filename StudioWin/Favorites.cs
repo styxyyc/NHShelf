@@ -54,6 +54,8 @@ public sealed partial class Main
     void SetFavorite(Book b,bool value,bool confirmed=false)
     {
         b.Favorite=value;
+        if(confirmed)b.WebConfirmed=true;
+        if(current==b)HeartState();
         b.Update(nameof(Book.Glyph));
         b.Update(nameof(Book.Ink));
         b.Update(nameof(Book.Hint));
@@ -107,7 +109,7 @@ public sealed partial class Main
     {
         if(editingFavorites || account==null || books.Length==0)return;
         syncFavorites?.Cancel();
-        editingFavorites=true;
+        editingFavorites=true;HeartState();
         membershipRevision++;
         int accepted=0;
         using var batch=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
@@ -143,7 +145,7 @@ public sealed partial class Main
             }
         }finally{
             membershipRevision++;
-            editingFavorites=false;
+            editingFavorites=false;HeartState();
             batchEdits=null;
             if(selecting && selection.Count==0)Clear();
             if(!desired && accepted>0){

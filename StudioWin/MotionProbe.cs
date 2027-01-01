@@ -133,7 +133,7 @@ public sealed partial class Main
         }
         Pick(((Grid)Books.TryGetElement(1)).Children[0],null);
         await Task.Delay(420);
-        var tag=(Button)Tags.Children[0];
+        var tag=(Button)((TagPanel)((Grid)Tags.Children[0]).Children[1]).Children[0];
         VisualStateManager.GoToState(tag,"PointerOver",false);
         await Shot("tag-hover",120);
         VisualStateManager.GoToState(tag,"Normal",false);

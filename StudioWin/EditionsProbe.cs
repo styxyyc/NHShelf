@@ -343,7 +343,7 @@ public sealed partial class Main
                     Check(results.Count==3 && paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)),"detach translations keeps files");
                 }
             }
-        }catch(Exception e){File.AppendAllText(trace,"FAIL "+e);}
+        }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
         finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }
 }

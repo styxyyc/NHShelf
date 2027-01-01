@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.Storage.Pickers;
 using Shelf.Library;
+using Microsoft.UI.Xaml.Controls;
+using Api=NativeShelf.Core;
 
 namespace Shelf;
 
@@ -47,11 +49,69 @@ public sealed partial class Main
             if(entry==null)continue;
             visited.TryGetValue(entry.LocalKey,out var previous);
             cards.Add(new Book{Id=-1-cards.Count,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
-                Likes=editions.Select(e=>heat[e.SiteId].Concat(downloads?[e.SiteId]??[]).DefaultIfEmpty(-1).Max()).Max(),
+                Likes=editions.Select(e=>e.Likes>=0?e.Likes:heat[e.SiteId].Concat(downloads?[e.SiteId]??[]).DefaultIfEmpty(-1).Max()).Max(),
                 Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language=entry.Language,Pages=entry.Pages,
-                LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0});
+                Visited=previous?.Visited??default,LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0});
         }
         return cards;
+    }
+    CancellationTokenSource matchingBooks;
+    async void MatchLocal(object sender,RoutedEventArgs args){
+        if(matchingBooks!=null){matchingBooks.Cancel();return;}
+        var source=library;
+        var button=(MenuFlyoutItem)sender;
+        using var run=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+        matchingBooks=run;
+        button.Text="停止匹配";
+        int matched=0,skipped=0;
+        try{
+            foreach(var entry in source.Search()){
+                run.Token.ThrowIfCancellationRequested();
+                if(entry.Likes>=0)continue;
+                if(!File.Exists(entry.Path)){skipped++;continue;}
+                var (info,present)=await Task.Run(()=>{var value=LocalLibrary.Embedded(entry.Path,entry.Pages,out var exists);return (value,exists);},run.Token);
+                run.Token.ThrowIfCancellationRequested();
+                var ids=LocalLibrary.Candidates(entry.Path);
+                if(info==null && !present && (entry.SiteId>0 || ids.Length==1 && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(entry.Path)+" / "+Path.GetFileName(Path.GetDirectoryName(entry.Path)),@"(?i)\bNH[-_ ]?\d+"))){
+                    int id=entry.SiteId>0?entry.SiteId:ids[0];
+                    if(ids.Any(n=>n!=id)){skipped++;continue;}
+                    try{info=(await online.ApiClient.Details(id,false,run.Token)).Value;}
+                    catch(Api.UserError ex) when(ex.Kind==Api.ErrorKind.Missing){skipped++;continue;}
+                    run.Token.ThrowIfCancellationRequested();
+                    if(info.Id!=id){skipped++;continue;}
+                }
+                if(info==null || info.NumPages!=entry.Pages || entry.SiteId>0 && info.Id!=entry.SiteId){skipped++;continue;}
+                source.Associate(entry,info);matched++;
+            }
+            Tip($"已匹配 {matched} 本，跳过 {skipped} 本。可右键按编号复核。");
+        }catch(Exception ex){if(!run.IsCancellationRequested)Tip(ex.Message);}
+        finally{matchingBooks=null;button.Text="按 NH 编号匹配缺失信息（联网）";if(source==library)RefreshLibrary();}
+    }
+    async void ReviewLocal(LibraryEntry entry){
+        if(dialogOpen)return;
+        var token=session.Token;
+        var ids=LocalLibrary.Candidates(entry.Path);
+        var input=new TextBox{Header="作品编号",Text=entry.SiteId>0?entry.SiteId.ToString():ids.Length==1?ids[0].ToString():""};
+        var dialog=new ContentDialog{XamlRoot=Root.XamlRoot,Title=entry.Title,Content=input,PrimaryButtonText="查询网站",CloseButtonText="取消"};
+        dialogOpen=true;
+        try{
+            if(await dialog.ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
+            if(!int.TryParse(input.Text,out var id) || id<=0){Tip("请输入有效编号");return;}
+            var info=(await online.ApiClient.Details(id,false,token)).Value;
+            token.ThrowIfCancellationRequested();
+            if(info.Id!=id || info.NumPages!=entry.Pages || entry.SiteId>0 && entry.SiteId!=id){Tip("编号或页数不符，未关联");return;}
+            dialog.Content=$"#{id} · {info.Summary.EnglishTitle}\n{info.NumPages} 页 · {info.NumFavorites} 人收藏\n请核对版本，仅更新书库索引。";
+            dialog.PrimaryButtonText="确认关联";
+            if(await dialog.ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
+            library.Associate(entry,info);RefreshLibrary();
+        }catch(Exception ex){if(!token.IsCancellationRequested)Tip(ex.Message);}
+        finally{dialogOpen=false;}
+    }
+    void LocalDetail(Book b,Grid origin){
+        var data=library.Cached(b.LocalKey);
+        if(data==null){Tip("尚未关联，请右键按编号复核");return;}
+        b.Data=data;b.Labels=data.Tags;b.Likes=data.NumFavorites;
+        Open(b,origin:origin);
     }
     void RefreshLibrary(){
         if(page=="书库" && readingView==null && current==null)ShowList(Scroll.VerticalOffset);

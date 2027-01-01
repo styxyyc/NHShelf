@@ -3,7 +3,7 @@ using Shelf.Reading;
 
 namespace Shelf.Library;
 
-internal sealed record LibraryEntry(string Path, string LocalKey, string Title, string Author, int Pages, int SiteId, string Language="und");
+internal sealed record LibraryEntry(string Path, string LocalKey, string Title, string Author, int Pages, int SiteId, string Language="und",int Likes=-1);
 internal sealed record ImportIssue(string Path, string Message);
 internal sealed record ImportResult(IReadOnlyList<LibraryEntry> Entries, IReadOnlyList<ImportIssue> Issues);
 
@@ -28,6 +28,7 @@ internal sealed class LocalLibrary : IDisposable
                     local_key TEXT PRIMARY KEY, group_id TEXT NOT NULL, preferred INTEGER NOT NULL)
                 """);
             db.Run("CREATE TABLE IF NOT EXISTS book_languages(local_key TEXT PRIMARY KEY, language TEXT NOT NULL)");
+            db.Run("CREATE TABLE IF NOT EXISTS site_details(local_key TEXT PRIMARY KEY, likes INTEGER NOT NULL, data BLOB NOT NULL)");
             db.Run("CREATE INDEX IF NOT EXISTS edition_group ON edition_members(group_id)");
         }
         catch { db.Dispose(); throw; }
@@ -63,8 +64,8 @@ internal sealed class LocalLibrary : IDisposable
 
     internal List<LibraryEntry> Search(string query = "")
     {
-        var books = db.Get("SELECT path,books.local_key,title,author,pages,site_id,COALESCE(language,'und') FROM books LEFT JOIN book_languages USING(local_key) ORDER BY books.rowid DESC",
-            r => new LibraryEntry(r.Text(), r.Text(1), r.Text(2), r.Text(3), (int)r.Number(4), (int)r.Number(5),r.Text(6)));
+        var books = db.Get("SELECT path,books.local_key,title,author,pages,site_id,COALESCE(language,'und'),COALESCE(likes,-1) FROM books LEFT JOIN book_languages USING(local_key) LEFT JOIN site_details USING(local_key) ORDER BY books.rowid DESC",
+            r => new LibraryEntry(r.Text(), r.Text(1), r.Text(2), r.Text(3), (int)r.Number(4), (int)r.Number(5),r.Text(6),(int)r.Number(7)));
         string term=query.Trim();
         if(term.Length>0)books.RemoveAll(b=>!Matches(b,term));
         return books;
@@ -125,7 +126,7 @@ internal sealed class LocalLibrary : IDisposable
         var normalized=Api.LocalBooks.Normalize(path,true).ToUpperInvariant();
         db.Transaction(()=>{
             var key=db.Get("SELECT local_key FROM books WHERE identity_path=?",r=>r.Text(),normalized).SingleOrDefault();
-            if(key!=null){Detach(key);db.Run("DELETE FROM book_languages WHERE local_key=?",key);}
+            if(key!=null){Detach(key);db.Run("DELETE FROM site_details WHERE local_key=?",key);db.Run("DELETE FROM book_languages WHERE local_key=?",key);}
             db.Run("DELETE FROM books WHERE identity_path=?",normalized);
         });
     }
@@ -192,6 +193,7 @@ internal sealed class LocalLibrary : IDisposable
         // Reader progress keys include the exact spelling of the path.
         if (previous != null && File.Exists(previous)) path = previous;
         using var archive = new Archive(path);
+        if(metadata==null)metadata=Embedded(path,archive.Count);
         if (metadata != null && metadata.NumPages != archive.Count)
             throw new InvalidDataException("下载信息与归档页数不符。");
         await archive.ReadAsync(1).ConfigureAwait(false);
@@ -210,6 +212,7 @@ internal sealed class LocalLibrary : IDisposable
             result = new(path, archive.Key, preserve ? old.Title : title, preserve ? old.Author : author,
                 archive.Count, preserve ? old.Id : metadata?.Id ?? 0);
             if(metadata!=null){
+                SaveDetails(archive.Key,metadata);
                 var code=LanguageCode(metadata.Tags);
                 db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",archive.Key,code);
                 result=result with{Language=code};
@@ -222,12 +225,45 @@ internal sealed class LocalLibrary : IDisposable
             }
             if (old?.Key == result.LocalKey && old.Title == result.Title && old.Author == result.Author && old.Id == result.SiteId)
                 return;
-            if(old!=null && old.Key!=archive.Key){Detach(old.Key);db.Run("DELETE FROM book_languages WHERE local_key=?",old.Key);}
+            if(old!=null && old.Key!=archive.Key){Detach(old.Key);db.Run("DELETE FROM site_details WHERE local_key=?",old.Key);db.Run("DELETE FROM book_languages WHERE local_key=?",old.Key);}
             db.Run("INSERT OR REPLACE INTO books VALUES(?,?,?,?,?,?,?)", key, path, archive.Key,
                 result.Title, result.Author, result.Pages, result.SiteId);
         });
         return result;
     }
 
+    internal static int[] Candidates(string path){
+        string stem=Path.GetFileNameWithoutExtension(path);
+        string folder=Path.GetFileName(Path.GetDirectoryName(path));
+        var matches=System.Text.RegularExpressions.Regex.Matches(stem+" / "+folder,@"(?i)(?:\bNH[-_ ]?|#|^\s*(?=\d+\s+-\s)|^\s*(?=\d+ / ))([1-9]\d{0,8})(?!\d)");
+        return matches.Select(m=>int.Parse(m.Groups[1].Value)).Distinct().ToArray();
+    }
+    internal static Api.Book Embedded(string path,int count)=>Embedded(path,count,out _);
+    internal static Api.Book Embedded(string path,int count,out bool present){
+        present=false;
+        try{
+            using var zip=System.IO.Compression.ZipFile.OpenRead(path);
+            var entry=zip.GetEntry("metadata.json");
+            present=entry!=null;
+            if(entry==null || entry.Length>8_000_000)return null;
+            using var stream=entry.Open();
+            var data=System.Text.Json.JsonSerializer.Deserialize<Api.Book>(stream);
+            if(data==null || data.NumPages!=count || Candidates(path).Any(id=>id!=data.Id))return null;
+            return data.Validate(data.Id) with{IsFavorited=null,Related=null};
+        }catch(Exception ex) when(ex is IOException or InvalidDataException or System.Text.Json.JsonException or Api.UserError){return null;}
+    }
+    void SaveDetails(string key,Api.Book data)=>db.Run("INSERT OR REPLACE INTO site_details VALUES(?,?,?)",
+        key,data.NumFavorites,System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(data with{IsFavorited=null,Related=null}));
+    internal Api.Book Cached(string key)=>db.Get("SELECT data FROM site_details WHERE local_key=?",
+        r=>System.Text.Json.JsonSerializer.Deserialize<Api.Book>(r.Bytes()),key).SingleOrDefault();
+    internal void Associate(LibraryEntry entry,Api.Book data){
+        if(entry.Pages!=data.NumPages || entry.SiteId>0 && entry.SiteId!=data.Id)throw new InvalidDataException("编号或页数不一致");
+        var artist=string.Join("、",data.Tags.Where(t=>t.Type=="artist").Select(t=>t.Name));
+        db.Transaction(()=>{
+            db.Run("UPDATE books SET site_id=?,title=?,author=? WHERE local_key=?",data.Id,data.Summary.EnglishTitle,artist,entry.LocalKey);
+            db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",entry.LocalKey,LanguageCode(data.Tags));
+            SaveDetails(entry.LocalKey,data);
+        });
+    }
     public void Dispose() => db.Dispose();
 }

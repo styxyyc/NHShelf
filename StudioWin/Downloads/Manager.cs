@@ -36,7 +36,7 @@ public sealed partial class Main
         }
     }
     void InitializeDownloads(){
-        downloadClock.Tick+=(_,_)=>{if(manager!=null && page=="下载")RefreshJobs();};
+        downloadClock.Tick+=(_,_)=>{if(current!=null)TaskState();else if(manager!=null && page=="下载")RefreshJobs();};
         foreach(string label in filterNames){
             int index=JobFilter.Children.Count;
             var button=new ToggleButton{Content=label,HorizontalAlignment=HorizontalAlignment.Stretch,Padding=new Thickness(4,5,4,5)};

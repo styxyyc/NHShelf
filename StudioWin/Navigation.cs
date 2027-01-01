@@ -15,7 +15,7 @@ public sealed partial class Main
     int navigation;
     bool returning=>current==null && Detail.Visibility==Visibility.Visible;
     record State(string Page,string Query,int Filter,double Offset,Book Detail,double DetailOffset,
-        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed,Feed Prior,bool Reviewing);
+        Book Anchor,double Y,int Columns,double Height,bool Hot,bool Keyboard,Book RelatedOrigin,Feed Feed,Feed Prior,bool Reviewing,bool Expanded=false,int StartPage=1);
 
     Grid Tile(ItemsRepeater repeater,Book book)
     {
@@ -33,13 +33,14 @@ public sealed partial class Main
             if(first<results.Count)tile=Tile(Books,results[first]);
         }
         return new(page,query,Language.SelectedIndex,Scroll.VerticalOffset,current,Detail.VerticalOffset,
-            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed,priorExplore,reviewExplore);
+            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed,priorExplore,reviewExplore,current!=null && AllPages.ItemsSource!=null,stripStart);
     }
 
     void NextNavigation()
     {
         EndFlight();
         navigation++;
+        rangePending=false;
         Failure.IsOpen=false;
         retryRequest=null;
         pendingExplore=default;
@@ -101,6 +102,7 @@ public sealed partial class Main
         // Keep one viewport until the destination has been arranged. Only the
         // outgoing animations own its lifetime, never the longer incoming slide.
         Frame(()=>{
+            if(version!=navigation || Still.Source!=bitmap)return;
             if(!MotionEnabled || duration==0){DropStill();return;}
             var batch=Layer(Still).Compositor.CreateScopedBatch(Microsoft.UI.Composition.CompositionBatchTypes.Animation);
             FadePart(Still,1,0,0,fade);
@@ -188,12 +190,14 @@ public sealed partial class Main
         if(Detail.Visibility==Visibility.Visible){
             Detail.Visibility=Visibility.Collapsed;
 
-            Detail.DataContext=null;
+            Detail.DataContext=null;Poster.DataContext=null;
             Poster.Source=Art.ImageSource=null;
+            Mini.Visibility=Visibility.Collapsed;Mini.DataContext=null;
+            if(page!="下载")downloadClock.Stop();
             Related.ItemsSource=null;
             foreach(Button page in Pages.Children)page.Content=null;
             AllPages.ItemsSource=null;
-            Pages.Tag=null;
+            Pages.Tag=null;stripCache.Clear();
         }
         if(tile!=null && keyboard)((Button)tile.Children[0]).Focus(FocusState.Keyboard);
     }

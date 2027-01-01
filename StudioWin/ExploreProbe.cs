@@ -145,7 +145,7 @@ public sealed partial class Main
                 await Film("turn",()=>_=MoveOffer(1),480);
                 await waitCards();
                 Check(slots.Count==5 && focusIndex==2 && CentralImage.DataContext==results[2],"five reusable slots and matching center");
-                await MoveOffer(-1);
+                await MeasureFrames("explore",()=>_=MoveOffer(-1),450);
                 await MoveOffer(1);
                 await MoveOffer(-1);
                 await waitCards();
@@ -178,7 +178,7 @@ public sealed partial class Main
             Check(ExplorePanel.Visibility==Visibility.Collapsed && Offered==null && Books.Visibility==Visibility.Visible &&
                 results.SequenceEqual(rows) && Math.Abs(Scroll.VerticalOffset-offset)<2,"discovery restored, no exploration layer");
             Check(Still.Source==null && PreviousList.Visibility==Visibility.Collapsed && Detail.Visibility==Visibility.Collapsed &&
-                Home.Visibility==Visibility.Visible && Hot.ItemsSource!=null,"no outgoing overlay, discovery header restored");
+                Home.Visibility==Visibility.Visible && Hot.ItemsSource!=null,"no outgoing overlay, discovery header restored"+(Still.Source!=null || PreviousList.Visibility!=Visibility.Collapsed || Detail.Visibility!=Visibility.Collapsed || Home.Visibility!=Visibility.Visible || Hot.ItemsSource==null?$" still={Still.Source!=null}, previous={PreviousList.Visibility}, detail={Detail.Visibility}, home={Home.Visibility}, hot={Hot.ItemsSource!=null}":""));
             ResumeExplore();
             await Wait(()=>Offered!=null);
             var scale=Root.XamlRoot.RasterizationScale;

@@ -67,7 +67,7 @@ public sealed partial class Main
             if(Math.Abs(wheelSum)<90)return;
             int step=Math.Sign(wheelSum);
             wheelSum=0;
-            if(Math.Abs(delta)<120 && now-lastWheelStep<135 && step==wheelDirection)return;
+            if(Math.Abs(delta)<120 && now-lastWheelStep<65 && step==wheelDirection)return;
             wheelDirection=step;lastWheelStep=now;
             if(CanSlide(step))_=MoveOffer(step);
         };
@@ -100,10 +100,10 @@ public sealed partial class Main
         // Release our snapshot as soon as its own opacity transition ends.
         if(flowDeck!=null && page=="发现" && Still.Source!=null){
             var snapshot=Still.Source;
-            Frame(()=>Frame(async ()=>{
-                await Task.Delay(135);
+            Frame(async ()=>{
+                await Task.Delay(110);
                 if(Still.Source==snapshot)DropStill();
-            }));
+            });
         }
         StopFlow();flowDeck=null;dragFlow=false;offsetFlow=wheelSum=0;
         Offer.ReleasePointerCaptures();
@@ -227,7 +227,8 @@ public sealed partial class Main
     }
     async Task CachedHalo(Book book,Image image){
         await Task.Yield();
-        if(Offered!=book || image.DataContext!=book || !image.IsLoaded || colors.ContainsKey(book))return;
+        bool detail=image==Poster;
+        if((detail?current:Offered)!=book || image.DataContext!=book || !image.IsLoaded || colors.ContainsKey(book))return;
         try{
             var bitmap=new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
             await bitmap.RenderAsync(image,6,6);
@@ -238,9 +239,10 @@ public sealed partial class Main
                 if(reader.ReadByte()<128)continue;
                 r+=red;g+=green;b+=blue;n++;
             }
-            if(n>0 && Offered==book){
+            if(n>0 && (detail?current:Offered)==book && image.DataContext==book){
                 if(colors.Count>=96)colors.Remove(colors.Keys.First());
-                TintFlow(colors[book]=Color.FromArgb(255,(byte)(r/n),(byte)(g/n),(byte)(b/n)));
+                colors[book]=Color.FromArgb(255,(byte)(r/n),(byte)(g/n),(byte)(b/n));
+                if(detail)PaintDetail();else TintFlow(colors[book]);
             }
         }catch(System.Runtime.InteropServices.COMException){}
     }
