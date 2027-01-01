@@ -103,6 +103,10 @@ public sealed partial class Main
             Check(RustCore.Available && AppWindow.Position.X<0 && !AppWindow.IsShownInSwitchers,"offscreen, native core");
             store=new(checkRoot);
             UseProfile(null,null);
+            if(Environment.GetCommandLineArgs().Contains("--nav-flow")){
+                await CheckNavFlow(Check,Wait);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--flow")){
                 await CheckFlow(Check,Wait);
                 return;
