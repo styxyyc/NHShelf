@@ -35,11 +35,48 @@ internal sealed class ThumbnailCache
     string FileFor(string path)=>Path.Combine(folder,Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path.TrimStart('/'))))+".img");
     internal void Invalidate(string path)
     {
-        try{File.Delete(FileFor(path));}catch(IOException){}
+        try{File.Delete(FileFor(path));}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}
     }
+    // Share only active reads in this profile. A canceled waiter never cancels
+    // the owner; a canceled owner releases waiters to elect a new one.
+    readonly record struct ReadResult(byte[]? Data,System.Runtime.ExceptionServices.ExceptionDispatchInfo? Error);
+    readonly Dictionary<string,TaskCompletionSource<ReadResult>> active=[];
+    internal int Joined;
     internal async Task<byte[]> Read(string path,Func<CancellationToken,Task<byte[]>> fetch,CancellationToken token)
     {
         string file=FileFor(path);
+        while(true){
+            token.ThrowIfCancellationRequested();
+            TaskCompletionSource<ReadResult> shared;
+            bool owner;
+            lock(active){
+                owner=!active.TryGetValue(file,out shared);
+                if(owner)active[file]=shared=new(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+            if(!owner){
+                Interlocked.Increment(ref Waiters);
+                var result=await shared.Task.WaitAsync(token).ConfigureAwait(false);
+                result.Error?.Throw();
+                if(result.Data==null)continue;
+                Interlocked.Increment(ref Joined);
+                return result.Data;
+            }
+            ReadResult resultToShare=default;
+            try{
+                var data=await ReadFile(file,fetch,token).ConfigureAwait(false);
+                resultToShare=new(data,null);
+                return data;
+            }catch(Exception error) when(error is not OperationCanceledException){
+                resultToShare=new(null,System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error));
+                throw;
+            }finally{
+                lock(active)active.Remove(file);
+                shared.TrySetResult(resultToShare);
+            }
+        }
+    }
+    async Task<byte[]> ReadFile(string file,Func<CancellationToken,Task<byte[]>> fetch,CancellationToken token)
+    {
         var gate=locks[(uint)file.GetHashCode()%locks.Length];
         if(gate.CurrentCount==0)Interlocked.Increment(ref Waiters);
         await gate.WaitAsync(token).ConfigureAwait(false);
@@ -51,8 +88,8 @@ internal sealed class ThumbnailCache
                     if(File.GetLastWriteTimeUtc(file)<DateTime.UtcNow.AddHours(-4))File.SetLastWriteTimeUtc(file,DateTime.UtcNow);
                     return bytes;
                 },token).ConfigureAwait(false);
-                if(disk!=null){Interlocked.Increment(ref DiskHits);return disk;}
-            }catch(IOException){}
+                if(disk is {Length:>0}){Interlocked.Increment(ref DiskHits);return disk;}
+            }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}
             token.ThrowIfCancellationRequested();
             Interlocked.Increment(ref Requests);
             byte[] data=await fetch(token).ConfigureAwait(false);
@@ -62,7 +99,7 @@ internal sealed class ThumbnailCache
                 File.Move(temp,file,true);
                 if(Interlocked.Add(ref added,data.Length)>=8*1024*1024)Trim();
             }catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
-            finally{try{File.Delete(temp);}catch(IOException){}}
+            finally{try{File.Delete(temp);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}}
             return data;
         }finally{gate.Release();}
     }

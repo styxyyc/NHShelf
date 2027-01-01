@@ -1,0 +1,7 @@
+<Project>
+  <!-- Dedicated offscreen build. Keep the normal probe and release build unchanged. -->
+  <ItemGroup Condition="'$(ShelfChecks)'=='true' and '$(Configuration)'=='CoverSchedule'">
+    <Compile Remove="HoverProbe.cs"/>
+    <Compile Include="CoverSchedule.cs.test"/>
+  </ItemGroup>
+</Project>
