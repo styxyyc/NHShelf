@@ -21,12 +21,14 @@
 
 | 系统 | 版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
+| **Windows x64** | [6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
 **从收藏发现下一本。** 四端共享推荐引擎，结合收藏和近期兴趣，在熟悉的作者和新题材之间穿插推荐。网络和设置允许时，浏览列表会提前加载后续封面和下一页，探索时也会预备下一批作品。
+
+Windows 6.1.1 修复预载图片过早释放可能导致的翻页闪退，以及大图占满缓存后顺序翻页反复等待的问题。首次反向翻页仍可能需要等待。
 
 Windows 6.1.0 可以把常用筛选保存为智能书架。同一作品的不同版本分别记录进度。登录后可在设置中手动同步 WebDAV 书架，漫画原件请另行备份。
 

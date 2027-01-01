@@ -21,12 +21,14 @@
 
 | 対応 OS | バージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
+| **Windows x64** | [6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
 **お気に入りから次の一冊へ。** 4 つのアプリで共通の推薦エンジンを使い、お気に入りや最近の関心に合わせて、好きな作者の作品と新しいジャンルを織り交ぜて紹介します。通信環境と設定に応じて、表紙や検索結果の次のページ、探索で次に表示する作品を先読みします。
+
+Windows 6.1.1 では、先読み画像の早期解放によるページめくり時の異常終了と、大きな画像でキャッシュがいっぱいになると順にページをめくっても読み込み待ちが繰り返される問題を修正しました。最初に逆方向へ戻る際は待ち時間が生じる場合があります。
 
 Windows 6.1.0 では、よく使う絞り込み条件をスマート本棚に保存し、版ごとに読書の進捗を記録できます。ログイン後、設定から WebDAV で本棚を手動同期できます。漫画の原本は別途バックアップしてください。
 

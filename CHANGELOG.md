@@ -1,5 +1,9 @@
 # 更新记录 · Release notes
 
+## [Windows 6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1)
+
+修复预载图片过早释放可能导致的翻页闪退，以及大图占满缓存后顺序翻页反复等待的问题。首次反向翻页仍可能需要等待。本次补丁不包含卡片优化。
+
 ## [Windows 6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0)
 
 新增智能书架、分版本阅读统计和 WebDAV 手动同步。调整宽窗口布局、图片缓存和历史写入，改进历史记录删除中断后的恢复。升级前请阅读[安装与数据迁移说明](docs/Windows6.md)。

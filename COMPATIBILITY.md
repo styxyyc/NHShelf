@@ -8,7 +8,7 @@
 
 | 客户端 | 正式版 | 系统或架构 | Rust Core | ABI | 书架交换 |
 | --- | --- | --- | --- | --- | --- |
-| Windows | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | Windows x64 | 0.2.0 | 1 | 1 |
+| Windows | [6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) | Windows x64 | 0.2.0 | 1 | 1 |
 | Android | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | Android 14+ | 0.2.0 | 1 | 1 |
 | iOS / iPadOS | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | iOS / iPadOS 27+ arm64 | 0.2.0 | 1 | 1 |
 | HarmonyOS | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | HarmonyOS 7 arm64 | 0.2.0 | 1 | 1 |
