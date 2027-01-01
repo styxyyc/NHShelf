@@ -1,0 +1,109 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Api=NativeShelf.Core;
+using System.Diagnostics;
+
+namespace Shelf;
+
+public sealed partial class Main
+{
+    static bool HoverCheck=>Environment.GetCommandLineArgs().Contains("--hover-check");
+    sealed class HoverService:HttpMessageHandler
+    {
+        internal static int active,peak,pages;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
+            if(req.Headers.Authorization!=null)throw new Exception("auth");
+            var path=req.RequestUri.AbsolutePath;
+            if(path.EndsWith("/galleries")){
+                Interlocked.Increment(ref pages);
+                var cards=Enumerable.Range(143,70).Select(i=>new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5)).ToArray();
+                return new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(Api.Codec.Write(new Api.Listing(cards,2,112)))};
+            }
+            if(!path.EndsWith("/t.png"))return new(System.Net.HttpStatusCode.NotFound);
+            int count=Interlocked.Increment(ref active);
+            lock(typeof(HoverService))peak=Math.Max(peak,count);
+            try{
+                await Task.Delay(45,ct);
+                return new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"),ct))};
+            }finally{Interlocked.Decrement(ref active);}
+        }
+    }
+
+    async Task CheckHover()
+    {
+        Directory.CreateDirectory(output);
+        string file=Path.Combine(output,"schedule.txt");
+        var sw=Stopwatch.StartNew();
+        File.WriteAllText(file,"synthetic 45ms media; WinUI offscreen\n");
+        void Check(bool ok,string label){
+            File.AppendAllText(file,$"{sw.ElapsedMilliseconds}ms {(ok?"PASS":"FAIL")} {label}\n");
+            if(!ok)throw new Exception(label);
+        }
+        async Task Wait(Func<bool> condition,string step){
+            for(int i=0;i<300 && !condition();i++)await Task.Delay(20);
+            if(!condition())throw new Exception($"{step} {VisibleRange()} {results.Count} {Failure.Message}");
+        }
+        try{
+            Check(AppWindow.Position.X< -10000 && !AppWindow.IsShownInSwitchers && DataRoot==checkRoot,"isolated");
+            store=new(checkRoot);
+            UseProfile(null,null);
+            var disk=online.Thumbnails;
+            var gate=new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int calls=0;
+            Task<byte[]> Fetch(CancellationToken token){Interlocked.Increment(ref calls);return gate.Task.WaitAsync(token);}
+            var jobs=Enumerable.Range(0,12).Select(i=>disk.Read("probe",Fetch,session.Token)).ToArray();
+            gate.SetResult([1,2]);
+            await Task.WhenAll(jobs);
+            await disk.Read("probe",Fetch,session.Token);
+            Check(calls==1 && disk.Joined==11 && disk.DiskHits==1,$"12 readers fetch={calls} joined={disk.Joined} disk={disk.DiskHits}");
+            gate=new(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var cancel=new CancellationTokenSource();
+            var old=disk.Read("retry",Fetch,cancel.Token);
+            await Wait(()=>calls==2,"owner");
+            var retry=disk.Read("retry",Fetch,session.Token);
+            cancel.Cancel();
+            try{await old;throw new Exception("not canceled");}catch(OperationCanceledException){}
+            gate.SetResult([3]);
+            Check((await retry)[0]==3 && calls==3,"canceled owner hands off");
+            var cards=Enumerable.Range(101,42).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
+            feed=new(new(),cards,[],2);
+            ShowList();
+            await Wait(()=>VisibleRange().last>0 && decoding.Count==0 && cache.Count>=21,"initial");
+            if(results.Count==42)Scroll.ChangeView(null,Scroll.ViewportHeight*.65,null,true);
+            await Wait(()=>results.Count==112 && decoding.Count==0 && cache.ContainsKey(results[42]),"append");
+            var range=VisibleRange();
+            int warm=results.Skip(42).Take(columns).Count(cache.ContainsKey);
+            Check(range.last<42 && warm==columns && HoverService.pages==1,$"before boundary visible={range} next row decoded={warm}/{columns} page requests={HoverService.pages}");
+            var home=results.Take(columns*2).ToArray();
+            Scroll.ChangeView(null,Scroll.ScrollableHeight*.75,null,true);
+            await Task.Delay(35);
+            Scroll.ChangeView(null,Scroll.ScrollableHeight*.42,null,true);
+            await Task.Delay(35);
+            var snapshot=cache.ToDictionary(p=>p.Key,p=>p.Value.Image);
+            int frames=0,wrong=0,blank=0;
+            void Inspect(object sender,object args){
+                if(Scroll.VerticalOffset>.5)return;
+                frames++;
+                foreach(var b in home){
+                    if(Tile(Books,b) is not Grid g || Picture(g)?.Source==null)blank++;
+                    else if(snapshot.GetValueOrDefault(b)!=Picture(g).Source)wrong++;
+                }
+            }
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Inspect;
+            Scroll.ChangeView(null,0,null,true);
+            await Wait(()=>VisibleRange().first==0 && decoding.Count==0 && home.All(b=>Tile(Books,b)!=null),"reverse");
+            await Task.Delay(120);
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Inspect;
+            Check(frames>0 && wrong==0,$"return render callbacks={frames} missing or unmounted slots={blank} wrong={wrong}");
+            int hits=home.Count(b=>snapshot.TryGetValue(b,out var img) && img==Picture(Tile(Books,b)).Source);
+            Check(hits==home.Length,$"reverse reused identical bitmaps={hits}/{home.Length} canceled={canceledImages} opened={Book.Opened}");
+            var views=realized.Where(p=>p.Value<=VisibleRange().last).ToList();
+            Check(views.Count>0 && views.All(p=>p.Key is Grid g && g.DataContext==results[p.Value] &&
+                cache.TryGetValue(results[p.Value],out var entry) && Picture(g).Source==entry.Image),$"settled correct covers={views.Count}");
+            Check(HoverService.peak<=4 && resident<=PixelBudget,$"peak media={HoverService.peak} resident={resident} budget={PixelBudget}");
+            await Shot("schedule-return",50);
+            File.AppendAllText(file,"OK\n");
+        }catch(Exception ex){Environment.ExitCode=1;File.AppendAllText(file,"FAIL "+ex);}
+        finally{NextNavigation();session.Cancel();store?.Dispose();Application.Current.Exit();}
+    }
+}

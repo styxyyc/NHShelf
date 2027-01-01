@@ -16,10 +16,13 @@ public sealed partial class Main
     long PixelBudget=>desktopPrefs.Memory*1024L*1024;
     void TrimImages(){
         while(resident>PixelBudget){
-            var victim=lru.Last.Value;
+            // Prefer evicting offscreen pixels over a visible cover during speculative fills.
+            var node=lru.Last;
+            while(node.Previous!=null && targets.ContainsKey(node.Value))node=node.Previous;
+            var victim=node.Value;
             resident-=cache[victim].Bytes;
             cache.Remove(victim);
-            lru.RemoveLast();
+            lru.Remove(node);
             evicted++;
         }
     }
@@ -48,7 +51,7 @@ public sealed partial class Main
         var img=(Image)sender;
         img.Tag=Inside(img,Detail);
         mounted.Add(img);
-        if(img.DataContext is Book b && cache.TryGetValue(b,out var entry))img.Source=entry.Image;
+        img.Source=img.DataContext is Book b?cache.GetValueOrDefault(b)?.Image:null;
         PlanImages();
     }
     void Unmount(object sender,RoutedEventArgs args)
@@ -102,7 +105,10 @@ public sealed partial class Main
             }
             if(hoverBuffer!=null && page=="发现" && current==null)
                 hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
-            foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
+            // Empty views outrank upgrades. Within a row follow the leading edge.
+            bool forward=current==null && StreamPage && !plan.reverse;
+            foreach(var item in visible.OrderBy(v=>v.Target.Source!=null)
+                .ThenBy(v=>forward && plan.first>0?-v.Point.Y:v.Point.Y).ThenBy(v=>v.Point.X))
                 Want(item.Book,Band(item.Width),item.Target);
             if(current==null && page=="探索" && Offered!=null){
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
@@ -110,14 +116,46 @@ public sealed partial class Main
             }
             if(current==null && StreamPage)Prefetch(plan.reverse);
             if(current==null && page!="探索" && plan.list==results)
-                foreach(int i in ahead.Take(StreamPage?24:6))
-                    if(i<results.Count && !targets.ContainsKey(results[i]))
-                        Want(results[i],Band(Book.CardHeight/1.39),null);
+                PlanNeighbors();
             missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
             foreach(var (book,job) in decoding.ToArray())
                 if(!demand.ContainsKey(book) || (current!=null && book!=current && !targets.ContainsKey(book)))job.Cancel();
             Pump();
         });
+    }
+    int previousFirst=-1;
+    long previousMove;
+    bool fastScroll;
+    void PlanNeighbors()
+    {
+        if(plan.last<0 || plan.first<0 || plan.last>=results.Count)return;
+        int row=Math.Max(1,columns);
+        long now=Environment.TickCount64;
+        if(now-previousMove>=125)fastScroll=false;
+        if(previousFirst!=plan.first){
+            fastScroll=previousFirst>=0 && now-previousMove<125 && Math.Abs(previousFirst-plan.first)>=row;
+            previousMove=now;
+            previousFirst=plan.first;
+        }
+        int width=Band(Book.CardHeight/1.39);
+        void QueueIndex(int i){
+            if((uint)i<(uint)results.Count && !targets.ContainsKey(results[i]))Want(results[i],width,null);
+        }
+        if(!StreamPage){
+            foreach(int i in ahead.Take(6))QueueIndex(i);
+            return;
+        }
+        // Rust owns the pagination threshold. Extend its window by at most a few
+        // rows after append, including the first row across the page boundary.
+        int depth=Math.Clamp(Math.Max(ahead.Length,row*(fastScroll?4:2)),1,fastScroll?32:24);
+        // Finish a partial row without extending the 32-image ceiling.
+        depth=Math.Min(32,((depth+row-1)/row)*row);
+        int step=plan.reverse?-1:1;
+        int edge=plan.reverse?plan.first:plan.last;
+        for(int n=1;n<=depth;n++)QueueIndex(edge+step*n);
+        // Keep the trailing row eligible so a quick reversal can reuse in-flight work.
+        int tail=plan.reverse?plan.last:plan.first;
+        for(int n=1;n<=Math.Min(row,10);n++)QueueIndex(tail-step*n);
     }
     void Want(Book b,int width,Image target)
     {
@@ -154,6 +192,7 @@ public sealed partial class Main
             if(speculative){
                 bool discovery=current==null && StreamPage;
                 if(discovery && Loading.Visibility==Visibility.Visible)continue;
+                if(book.LocalPath==null && http.Rates.Remaining>TimeSpan.Zero)continue;
                 if(missedAhead.Contains(book) || preloading.Count>=(discovery?2:1) || decoding.Count>=(discovery?3:2))continue;
                 preloading.Add(book);
             }
@@ -170,6 +209,9 @@ public sealed partial class Main
         bool full=b==current && b.Data!=null;
         string path=full?b.Data.Cover.Path:b.FileName;
         var source=online;
+        var local=b.LocalPath;
+        bool StillCurrent()=>ReferenceEquals(source,online) && local==b.LocalPath &&
+            (local!=null || path==(full?b.Data?.Cover.Path:b.FileName));
         var priority=speculative?NativeShelf.Core.Urgency.Prefetch:
             decoding.Count==1 || full?NativeShelf.Core.Urgency.Immediate:NativeShelf.Core.Urgency.Interactive;
         await Task.Yield();
@@ -177,12 +219,12 @@ public sealed partial class Main
             token.ThrowIfCancellationRequested();
             using var use=NativeShelf.Core.NetworkScope.Enter(NativeShelf.Core.Feature.Pictures,priority);
             byte[] bytes;
-            if(b.LocalPath!=null){
-                using var archive=await Task.Run(()=>new Reading.Archive(b.LocalPath),token);
+            if(local!=null){
+                using var archive=await Task.Run(()=>new Reading.Archive(local),token);
                 bytes=await archive.ReadAsync(1);
             }else bytes=await source.Media(path,true,token);
             token.ThrowIfCancellationRequested();
-            if(!demand.TryGetValue(b,out var size)){discarded++;return;}
+            if(!StillCurrent() || !demand.TryGetValue(b,out var size)){discarded++;return;}
             width=full?420:Math.Max(width,size);
             if(page=="探索")_=SampleHalo(b,bytes);
             using var file=new MemoryStream(bytes);
@@ -192,7 +234,7 @@ public sealed partial class Main
             await image.SetSourceAsync(stream);
             Book.Opened++;
             token.ThrowIfCancellationRequested();
-            if(!demand.ContainsKey(b)){discarded++;return;}
+            if(!StillCurrent() || !demand.ContainsKey(b)){discarded++;return;}
             if(cache.Remove(b,out var old)){resident-=old.Bytes;lru.Remove(old.Node);}
             long cost=(long)image.PixelWidth*image.PixelHeight*4;
             cache[b]=new(image,width,cost,lru.AddFirst(b));
@@ -207,7 +249,7 @@ public sealed partial class Main
         }catch(OperationCanceledException){canceledImages++;}
         catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){
             if(ex is System.Runtime.InteropServices.COMException && !string.IsNullOrEmpty(path))source.Thumbnails?.Invalidate(path);
-            if(!token.IsCancellationRequested){
+            if(!token.IsCancellationRequested && StillCurrent()){
                 if(speculative)missedAhead.Add(b);
                 else failedImages.Add(b);
             }
