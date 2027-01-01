@@ -60,7 +60,7 @@ public sealed partial class Main
         var template=Books.ItemTemplate;
         int tileHeight=(int)Math.Round(Tile(Books,results[0]).ActualSize.Y);
         var flat=(DataTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><Grid Margin='4,3,4,10' Height='"+tileHeight+"' Background='SteelBlue'/></DataTemplate>");
-        var images=mounted.Select(i=>i.Source).OfType<Microsoft.UI.Xaml.Media.Imaging.BitmapImage>().Distinct().ToArray();
+        var images=viewport.Images.Select(i=>i.Source).OfType<Microsoft.UI.Xaml.Media.Imaging.BitmapImage>().Distinct().ToArray();
         check(images.Length>0,$"cache sources={images.Length}");
         for(int layer=0;layer<=5;layer++){
             layerOnly=layer<4;
@@ -91,7 +91,7 @@ public sealed partial class Main
             try{await done.Task.WaitAsync(TimeSpan.FromSeconds(10));}
             finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Tick;}
             var gaps=times.Zip(times.Skip(1),(a,b)=>b-a).Order().ToArray();
-            int shown=mounted.Count(i=>i.Source!=null && i.DataContext is Book b && items.Contains(b));
+            int shown=viewport.Images.Count(i=>i.Source!=null && i.DataContext is Book b && items.Contains(b));
             check((layer==0 || peak>=2300) && (layer<3?shown==0:shown>0) && (layer>=4 || Book.Requests==reads),
                 $"layer={layer} UTC={DateTime.UtcNow:O} peak={peak} images={shown} reads={Book.Requests-reads} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)}");
             File.WriteAllLines(Path.Combine(output,$"layer-{layer}.txt"),times.Select(t=>t.ToString("F4",System.Globalization.CultureInfo.InvariantCulture)));
@@ -123,15 +123,23 @@ public sealed partial class Main
                 await Task.Delay(150);
             }finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Tick;}
             var gaps=times.Zip(times.Skip(1),(a,b)=>b-a).Order().ToArray();
-            var (first,last)=VisibleRange();
+            var (first,last)=viewport.Range();
             var actual=realized.Where(p=>Top(p.Key,Scroll)<Scroll.ViewportHeight && Top(p.Key,Scroll)+p.Key.ActualSize.Y>0).Select(p=>p.Value).ToArray();
             check(first==actual.Min() && last==actual.Max(),"visible range matches visual coordinates");
             check(gaps.Length>1 && Scroll.VerticalOffset<1 && Picture(Tile(Books,items[0]))?.Source!=null,
-                $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={rangesMeasured} transforms={transformsMeasured}");
-            plansMeasured=rangesMeasured=transformsMeasured=0;
+                $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={viewport.Ranges} transforms={viewport.Transforms}");
+            plansMeasured=viewport.Ranges=viewport.Transforms=0;
+        }
+        foreach(double y in new[]{0d,Book.CardHeight+4,1240,2400,315}){
+            Scroll.ChangeView(null,y,null,true);
+            await wait(()=>Math.Abs(Scroll.VerticalOffset-y)<1);
+            var expected=viewport.Images.Where(i=>i.Parent is Microsoft.UI.Xaml.Controls.Grid box && box.ActualWidth>0 && i.DataContext is Book &&
+                !Inside(i,Detail) && Top(box,Scroll)<Scroll.ViewportHeight && Top(box,Scroll)+box.ActualHeight>0).ToHashSet();
+            var actual=viewport.Visible(false,false);
+            check(expected.Count>0 && expected.SetEquals(actual.Select(t=>t.Image)),$"visible covers match visual coordinates y={y} n={actual.Count}/{expected.Count}");
         }
     }
-    int plansMeasured,rangesMeasured,transformsMeasured;
+    int plansMeasured;
     async Task CheckExplore()
     {
         Directory.CreateDirectory(output);
@@ -146,7 +154,7 @@ public sealed partial class Main
                 if(Failure.IsOpen)throw new Exception(Failure.Message);
                 await Task.Delay(30);
             }
-            if(!ready())throw new TimeoutException($"{page} {feed?.Deck?.Mode} {results.Count} {Scroll.VerticalOffset}/{Scroll.ScrollableHeight} {VisibleRange()}");
+            if(!ready())throw new TimeoutException($"{page} {feed?.Deck?.Mode} {results.Count} {Scroll.VerticalOffset}/{Scroll.ScrollableHeight} {viewport.Range()}");
             await Task.Delay(220);
         }
         async Task Deck(ExploreMode mode){

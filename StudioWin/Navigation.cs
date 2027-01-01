@@ -29,7 +29,7 @@ public sealed partial class Main
     {
         var tile=Tile(hot?Hot:Books,clicked);
         if(tile==null && Scroll.VerticalOffset>0){
-            var first=VisibleRange().first;
+            var first=viewport.Range().first;
             if(first<results.Count)tile=Tile(Books,results[first]);
         }
         bool exploring=feed?.Deck!=null;

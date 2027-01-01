@@ -86,7 +86,7 @@ public sealed partial class Main
         await capture;
         Scroll.ChangeView(null,3100,null,true);
         await Task.Delay(420);
-        var book=results[VisibleRange().first+columns];
+        var book=results[viewport.Range().first+columns];
         var card=Tile(Books,book);
         double y=Top(card,Scroll);
         Pick(card.Children[0],null);
@@ -165,7 +165,7 @@ public sealed partial class Main
         Directory.CreateDirectory(output);
         var log=Path.Combine(output,"motion.txt");
         File.WriteAllText(log,$"Scale={dpi} Animations={preferences.AnimationsEnabled}\n");
-        void Report(string step)=>File.AppendAllText(log,$"{step} y={Scroll.VerticalOffset:F1} range={VisibleRange()} opened={Book.Opened} hits={Book.Hits} merged={merged} discarded={discarded} entries={cache.Count} pixelsBytes={resident} peak={peakBytes} evicted={evicted} WS={Environment.WorkingSet}\n");
+        void Report(string step)=>File.AppendAllText(log,$"{step} y={Scroll.VerticalOffset:F1} range={viewport.Range()} opened={Book.Opened} hits={Book.Hits} merged={merged} discarded={discarded} entries={cache.Count} pixelsBytes={resident} peak={peakBytes} evicted={evicted} WS={Environment.WorkingSet}\n");
         await Task.Delay(650);
         Report("start");
         async Task Visit(Grid tile,string name)
@@ -233,7 +233,7 @@ public sealed partial class Main
         for(int i=43;i>=38;i--){Scroll.ChangeView(null,i*340,null,true);await Task.Delay(48);}
         await Task.Delay(420);
         Report("reverse");
-        var original=results[VisibleRange().first+columns];
+        var original=results[viewport.Range().first+columns];
         var anchorTile=Tile(Books,original);
         var y=Top(anchorTile,Scroll);
         await Visit(anchorTile,"mid");

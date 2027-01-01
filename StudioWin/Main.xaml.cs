@@ -29,11 +29,13 @@ public sealed partial class Main : Window
     int columns, size=146, noticeVersion;
     bool changing=true;
     double prior;
-    readonly Dictionary<UIElement,int> realized=[];
+    readonly CoverViewport viewport;
+    IReadOnlyDictionary<UIElement,int> realized=>viewport.Tiles;
 
     public Main()
     {
         InitializeComponent();
+        viewport=new(Books,Scroll,Detail);
 #if ISOLATED_PREVIEW
         Application.Current.UnhandledException+=(_,e)=>{
             // Record only code locations in the isolated build, never exception text or book data.
@@ -70,8 +72,6 @@ public sealed partial class Main : Window
                 PlanImages();
             };
         }
-        Books.ElementPrepared+=(_,e)=>realized[e.Element]=e.Index;
-        Books.ElementClearing+=(_,e)=>realized.Remove(e.Element);
         Activated+=(_,e)=>{
             hoverActive=e.WindowActivationState!=WindowActivationState.Deactivated;
             if(!hoverActive)ResetPreviews();
@@ -163,17 +163,7 @@ public sealed partial class Main : Window
         Clear();
         var same=feed==state.Feed && page==state.Page && query==state.Query && Language.SelectedIndex==state.Filter;
         var old=current;
-        feed=state.Feed;
-        if(feed?.Deck!=null){
-            priorExplore=state.Prior;
-            reviewExplore=state.Reviewing;
-            savedExplore=feed;
-        }
-        page=state.Page;
-        query=Search.Text=state.Query;
-        changing=true;
-        Language.SelectedIndex=state.Filter;
-        changing=false;
+        ApplyPageState(state);
         if(state.Detail==null)PrepareList();
         if(same && page=="探索")ShowExplore();
         if(!same || (state.Detail==null && page is "收藏" or "下载" or "历史" or "关注作者"))ShowList(state.Offset,prepared);
@@ -433,7 +423,7 @@ public sealed partial class Main : Window
         var height=Math.Round((width/columns-22)*1.39);
         if(Book.CardHeight!=height){
             Book.CardHeight=height;
-            foreach(var image in mounted)
+            foreach(var image in viewport.Images)
                 if(image.DataContext is Book b)b.Update(nameof(Book.Height));
         }
         IEnumerable<Book> popular=feed!=null?feed.Hot.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]):Enumerable.Empty<Book>();
@@ -482,27 +472,10 @@ public sealed partial class Main : Window
         lastScrollFrame=moving?now:0;
         if(limited!=reduceAhead){reduceAhead=limited;PlanImages();}
     }
-    (int first,int last) VisibleRange()
-    {
-#if SHELF_CHECKS
-        rangesMeasured++;transformsMeasured++;
-#endif
-        int first=int.MaxValue,last=-1;
-        if(realized.Count==0)return(first,last);
-        double origin=Top(Books,Scroll),height=Scroll.ViewportHeight;
-        foreach(var (element,index) in realized){
-            var y=origin+element.ActualOffset.Y;
-            if(y<height && y+element.ActualSize.Y>0){
-                first=Math.Min(first,index);
-                last=Math.Max(last,index);
-            }
-        }
-        return(first,last);
-    }
     void Prefetch(bool reverse)
     {
         if(current!=null)return;
-        var (first,last)=VisibleRange();
+        var (first,last)=viewport.Range();
         if(plan==(results,first,last,reverse))return;
         plan=(results,first,last,reverse);
         ahead=[];

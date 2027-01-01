@@ -43,7 +43,7 @@ public sealed partial class Main
             await Task.Delay(180);
             ShowList(prepared:four);
             await Task.Delay(300);
-            Note($"return extraDecode={Book.Opened-decoded} network={disk.Requests-before} visible={VisibleRange()}");
+            Note($"return extraDecode={Book.Opened-decoded} network={disk.Requests-before} visible={viewport.Range()}");
         }catch(Exception e){Note(Api.UserError.Explain(e));}
         finally{Application.Current.Exit();}
     }

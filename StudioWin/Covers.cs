@@ -51,7 +51,6 @@ public sealed partial class Main
     int canceledImages;
     readonly HashSet<Book> preloading=[];
     readonly HashSet<Book> missedAhead=[];
-    readonly HashSet<Image> mounted=[];
     readonly Dictionary<Book,int> demand=[];
     readonly Dictionary<Book,List<Image>> targets=[];
     int discarded,merged;
@@ -66,8 +65,7 @@ public sealed partial class Main
     void Mount(object sender,RoutedEventArgs args)
     {
         var img=(Image)sender;
-        img.Tag=Inside(img,Detail);
-        mounted.Add(img);
+        viewport.Add(img);
         img.Source=img.DataContext is Book b?cache.ImageFor(b):null;
         PlanImages();
     }
@@ -76,7 +74,7 @@ public sealed partial class Main
         var img=(Image)sender;
         // A recycled template can already be attached again when Unloaded arrives.
         if(img.IsLoaded)return;
-        mounted.Remove(img);
+        viewport.Remove(img);
         img.Source=null;
         PlanImages();
     }
@@ -117,25 +115,11 @@ public sealed partial class Main
             demand.Clear();
             targets.Clear();
             if(current!=null)Want(current,Landscape.Visibility==Visibility.Visible?420:Band(Poster.Width),Poster);
-            var visible=new List<(Book Book,Image Target,double Width,Windows.Foundation.Point Point)>();
-            foreach(var img in mounted){
-                if(img.DataContext is not Book b || img.Parent is not Grid box || box.ActualWidth<=0)continue;
-                var view=current==null?Scroll:Detail;
-                if((img.Tag is true)!=(current!=null))continue;
-#if SHELF_CHECKS
-                transformsMeasured++;
-#endif
-                var pt=box.TransformToVisual(view).TransformPoint(default);
-                if(pt.Y+box.ActualHeight<=0 || pt.Y>=view.ViewportHeight)continue;
-                visible.Add((b,img,box.ActualWidth,pt));
-            }
+            bool forward=current==null && StreamPage && !plan.reverse && plan.first>0;
+            var visible=viewport.Visible(current!=null,forward);
             if(hoverBuffer!=null && page=="发现" && current==null)
                 hoverBuffer.Restrict(visible.Select(v=>v.Book.Id));
-            // Empty views outrank upgrades. Within a row follow the leading edge.
-            bool forward=current==null && StreamPage && !plan.reverse;
-            foreach(var item in visible.OrderBy(v=>v.Target.Source!=null)
-                .ThenBy(v=>forward && plan.first>0?-v.Point.Y:v.Point.Y).ThenBy(v=>v.Point.X))
-                Want(item.Book,Band(item.Width),item.Target);
+            foreach(var item in visible)Want(item.Book,Band(item.Width),item.Image);
             if(current==null && page=="探索" && Offered!=null){
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
@@ -264,7 +248,7 @@ public sealed partial class Main
             if(demand[b]<=width)demand.Remove(b);
             if(targets.TryGetValue(b,out var views))
                 foreach(var target in views)
-                    if(target==Poster?current==b:mounted.Contains(target)&&target.DataContext==b)
+                    if(target==Poster?current==b:viewport.Contains(target)&&target.DataContext==b)
                         Assign(target,image);
         }catch(OperationCanceledException){canceledImages++;}
         catch(Exception ex) when(ex is NativeShelf.Core.UserError or IOException or InvalidDataException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or ArgumentException){

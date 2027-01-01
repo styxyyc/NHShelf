@@ -19,7 +19,7 @@ public sealed partial class Main
     readonly string output=Path.Combine(AppContext.BaseDirectory,"test");
     static double Elapsed=>(DateTime.Now-Process.GetCurrentProcess().StartTime).TotalMilliseconds;
     void Log(string stage)=>File.AppendAllText(Path.Combine(output,"log.txt"),
-        $"{stage} {Elapsed:F0}ms {Root.ActualWidth}x{Root.ActualHeight} @{Root.XamlRoot.RasterizationScale} y={Scroll.VerticalOffset:F1} visible={VisibleRange()} realized={realized.Count} images={Book.Requests} opened={Book.Opened} hits={Book.Hits} rust={Core.Calls} WS={Environment.WorkingSet}\n");
+        $"{stage} {Elapsed:F0}ms {Root.ActualWidth}x{Root.ActualHeight} @{Root.XamlRoot.RasterizationScale} y={Scroll.VerticalOffset:F1} visible={viewport.Range()} realized={realized.Count} images={Book.Requests} opened={Book.Opened} hits={Book.Hits} rust={Core.Calls} WS={Environment.WorkingSet}\n");
     [DllImport("user32")] static extern nint GetDC(nint hwnd);
     [DllImport("user32")] static extern int ReleaseDC(nint hwnd,nint dc);
     [DllImport("user32")] static extern bool PrintWindow(nint hwnd,nint dc,int flag);
