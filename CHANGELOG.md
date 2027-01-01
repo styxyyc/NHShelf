@@ -1,5 +1,9 @@
 # 更新记录 · Release notes
 
+## [Windows 6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0)
+
+新增智能书架、分版本阅读统计和 WebDAV 手动同步。调整宽窗口布局、图片缓存和历史写入，改进历史记录删除中断后的恢复。升级前请阅读[安装与数据迁移说明](docs/Windows6.md)。
+
 ## 共享推荐与连续浏览
 
 Windows 5.8.0、Android 1.5.0、iOS / iPadOS 1.7.0、HarmonyOS 1.6.0 共用推荐引擎。根据收藏与兴趣调整推荐顺序，减少连续重复的作者和题材。浏览时提前准备后续封面和页面，探索时准备后续作品。修复进度清除后，旧记录在跨设备合并时恢复最远页的问题。

@@ -2,6 +2,8 @@
 
 仅供成年人使用。Windows x64，系统版本至少 10.0.19041，推荐 Windows 11。安装程序未签名。安装前请备份书库和漫画原文件，单独保存恢复码。
 
+[下载 Windows 6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) · 安装前对照同页 SHA256SUMS.txt 核对文件。
+
 ## 开始使用
 
 - 安装版运行 Setup.exe。免安装版先完整解压到新文件夹，再启动 NHShelf.exe。不要单独复制 EXE。
@@ -12,7 +14,13 @@
 - 下载完成后在书库打开作品。也可以导入本地 CBZ 和图片 ZIP。移出书库保留原文件。
 - 阅读时单击中央或按 H 显示工具栏，M 切换模式，Ctrl 加滚轮缩放，F11 切换全屏。Esc 逐层返回。
 
+## 智能书架与版本
+
+在书库中筛选作品，将常用条件保存为智能书架。不同版本分别保留阅读进度。自动关联无法确认作品编号或版本时，会保留本地记录。
+
 ## 数据与恢复
+
+登录后可在设置中使用 [WebDAV 手动同步](../StudioWin/WebDav/MANUAL-SYNC.md)。先预览再确认，恢复码请单独保存。同步不包括漫画文件。
 
 在设置中按账号导出加密书架备份。恢复前请核对账号和预览。恢复只合并本机书架，不会代替你向网站写入收藏。缺少元数据的旧备份只能恢复本机可识别的作品。备份不替代漫画文件，请保留原件。
 
@@ -26,9 +34,13 @@
 
 ## English
 
+Exit 6.0.0 from the tray before upgrading. Reuse the installation folder or extract the portable ZIP into a new folder.
+
 Extract the entire archive before starting NHShelf.exe. Use Select for batch downloads or Ctrl/Shift to select titles. Download all and Pause all act on the whole queue. In Settings, preview the old library and confirm the destination account before importing. Keep a separate backup of your original files and recovery code. Credentials and pending tasks are not imported.
 
 ## 日本語
+
+6.0.0 を通知領域から終了し、同じインストール先に更新してください。ポータブル版は新しいフォルダーに展開してください。
 
 ZIP はすべて展開し、NHShelf.exe を起動してください。複数選択には Ctrl / Shift が使えます。一括ダウンロードと一時停止はキュー全体に適用されます。旧版からの移行時は、設定画面で対象アカウントと内容を確認してください。認証情報と未完了のタスクは移行されません。原本と復旧コードは別に保管してください。
 

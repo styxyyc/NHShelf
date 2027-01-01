@@ -21,14 +21,14 @@
 
 | 対応 OS | バージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
+| **Windows x64** | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 
 **お気に入りから次の一冊へ。** 4 つのアプリで共通の推薦エンジンを使い、お気に入りや最近の関心に合わせて、好きな作者の作品と新しいジャンルを織り交ぜて紹介します。通信環境と設定に応じて、表紙や検索結果の次のページ、探索で次に表示する作品を先読みします。
 
-Windows ではフォロー中の作者を「发现」で確認できます。作品詳細の「以这本书探索」から似た作品を探せるほか、設定から「备份与恢复」を直接開けます。
+Windows 6.1.0 では、よく使う絞り込み条件をスマート本棚に保存し、版ごとに読書の進捗を記録できます。ログイン後、設定から WebDAV で本棚を手動同期できます。漫画の原本は別途バックアップしてください。
 
 **端末をまたいで続きを読む**　進捗を消去した後に同期しても、以前の最終到達ページが復活しないよう修正しました。ページを戻るだけなら最終到達ページは残ります。各端末を更新し、初回や差分を受け取れなかった場合は[全件交換](docs/CORE.md)を使ってください。Windows とのペアリングは信頼できる LAN 内に限ります。Android のフォアグラウンド自動同期は任意です。
 

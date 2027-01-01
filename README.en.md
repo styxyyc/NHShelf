@@ -21,14 +21,14 @@ Platforms ship independently. Select a version to open its release page and choo
 
 | System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
+| **Windows x64** | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | APK without `compat` | [Guide](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
 **Find your next read.** All four apps share a recommendation engine that uses favorites and recent interests to mix familiar creators with new themes. When your settings and connection allow, the apps prepare covers, the next results page and upcoming picks as you browse.
 
-On Windows, find followed creators in Discover. Choose “以这本书探索” on a book’s detail page to explore similar titles, or open “备份与恢复” directly from Settings.
+Windows 6.1.0 lets you save filters as smart shelves and track each edition separately. Sign in to sync your shelf manually over WebDAV from Settings. Back up your comic files separately.
 
 **Continue across devices.** Clearing your progress now resets the furthest page when records merge. Flipping back still preserves it. Update all devices and use a [full exchange](docs/CORE.md) the first time or after missing an update. Pair with Windows only on trusted LANs. Android foreground sync is optional.
 

@@ -21,14 +21,14 @@
 
 | 系统 | 版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.0.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.0.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
+| **Windows x64** | [6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 
 **从收藏发现下一本。** 四端共享推荐引擎，结合收藏和近期兴趣，在熟悉的作者和新题材之间穿插推荐。网络和设置允许时，浏览列表会提前加载后续封面和下一页，探索时也会预备下一批作品。
 
-Windows 的「关注作者」已移到「发现」。在详情页点「以这本书探索」就能找相似作品，设置里也有「备份与恢复」快捷入口。
+Windows 6.1.0 可以把常用筛选保存为智能书架。同一作品的不同版本分别记录进度。登录后可在设置中手动同步 WebDAV 书架，漫画原件请另行备份。
 
 **跨设备续读**　清除进度后再读，旧记录不会把最远页带回来。普通回翻仍保留最远页。建议各端一起升级。首次同步或漏收增量时请使用[完整交换](docs/CORE.md)。Windows 配对仅限可信局域网，Android 前台自动同步可选。
 
