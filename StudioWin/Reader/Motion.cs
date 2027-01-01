@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Foundation;
@@ -16,26 +17,27 @@ internal sealed partial class ReaderView
         CompositionTarget.Rendering-=Advance;
     }
     void ScrollBy(double distance){
-        if(!moving || Math.Sign(distance)!=Math.Sign(goal-position)){
-            goal=position=view.VerticalOffset;
-        }
+        bool continuing=moving && Math.Sign(distance)==Math.Sign(goal-position);
+        if(!continuing)goal=position=view.VerticalOffset;
         goal=Math.Clamp(goal+distance,0,view.ScrollableHeight);
         if(!ui.AnimationsEnabled){
             StopMotion();
             view.ChangeView(null,goal,null,true);
             return;
         }
+        // Coalesce same-direction deltas until the next render. Restarting the
+        // clock on every input starves the easing step on high-rate wheels.
+        if(continuing)return;
         if(!moving){
             moving=true;
             CompositionTarget.Rendering+=Advance;
         }
-        // Apply the first part in the input dispatch, and coalesce the remaining travel.
-        lastFrame=Environment.TickCount64;
+        lastFrame=Stopwatch.GetTimestamp();
         MoveTo(position+distance*.32);
     }
     void Advance(object sender,object args){
-        long now=Environment.TickCount64;
-        var elapsed=now-lastFrame;
+        long now=Stopwatch.GetTimestamp();
+        double elapsed=Stopwatch.GetElapsedTime(lastFrame,now).TotalMilliseconds;
         lastFrame=now;
         MoveTo(goal+(position-goal)*Math.Exp(-elapsed/34d));
     }

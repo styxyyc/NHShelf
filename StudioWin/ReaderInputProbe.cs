@@ -101,6 +101,29 @@ public sealed partial class Main{
         r.Mode(2);
         await until(()=>r.Saved.Mode==2 && r.Offset>1000 && r.Settled);
         var start=r.Offset;
+        // Exercise a high-rate wheel stream, independent of the display cadence.
+        var clock=System.Diagnostics.Stopwatch.StartNew();
+        var offsets=new List<(double Time,double Y)>();
+        void Sample(object sender,object args)=>offsets.Add((clock.Elapsed.TotalMilliseconds,r.Offset-start));
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Sample;
+        int before=r.Reads;
+        double released;
+        try{
+            for(int i=0;i<24;i++){
+                r.ScrollWheel(-15);
+                interaction.Pulse();
+                await Task.Delay(8);
+            }
+            released=r.Offset-start;
+            await until(()=>r.Settled);
+            await Task.Delay(40);
+        }finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Sample;}
+        File.WriteAllLines(Path.Combine(output,"strip-samples.txt"),offsets.Select(o=>$"{o.Time:F2} {o.Y:F2}"));
+        check(Math.Abs(r.Offset-start-432)<2 && offsets.Any(o=>o.Y>0) && offsets.Zip(offsets.Skip(1),(a,b)=>b.Y>=a.Y-.5).All(x=>x),
+            $"fine wheel distance {r.Offset-start:F1}, at release {released:F1}, first {offsets.First(o=>o.Y>0).Time:F1}ms, reads {r.Reads-before}");
+        await r.Show(18);
+        await Task.Delay(100);
+        start=r.Offset;
         for(int i=0;i<4;i++)r.ScrollWheel(-120);
         await Task.Delay(35);
         var early=r.Offset;
