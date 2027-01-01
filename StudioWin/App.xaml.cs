@@ -80,8 +80,9 @@ public class Book : INotifyPropertyChanged
             return $"web-{Id}-{media}pages-{Pages}";
         }
     }
+    public bool Finished=>Pages>0 && LastPage==Pages;
     public string Caption=>LastPage==0?Author:
-        $"{(Furthest>=Pages?"已读完":"继续阅读")} · 第 {LastPage} 页 · 最远 {Furthest} 页";
+        $"{(Finished?"已读完":"继续阅读")} · 第 {LastPage} 页 · 最远 {Furthest} 页";
     public Visibility WebActions=>LocalPath==null?Visibility.Visible:Visibility.Collapsed;
     public double Progress=>Pages>0?LastPage*100d/Pages:0;
     public Visibility Reading=>LastPage>0?Visibility.Visible:Visibility.Collapsed;

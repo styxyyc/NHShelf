@@ -22,13 +22,13 @@ public sealed partial class Main
             pool=pool.ExceptBy(feed.Items.Select(b=>b.Id),b=>b.Id).ToList();
         await online.Enrich(pool,token);
         token.ThrowIfCancellationRequested();
-        var ranked=RankExplore(pool,seed,deck);
+        var ranked=await RankExplore(pool,seed,deck,token);
         return source with{Items=ranked,Seed=seed,Deck=deck};
     }
 
-    List<Book> RankExplore(List<Book> pool,Book seed,ExploreDeck deck)
+    Task<List<Book>> RankExplore(List<Book> pool,Book seed,ExploreDeck deck,CancellationToken token)
     {
-        return online.Rank(pool.Where(b=>!b.Favorite && b.Id!=seed?.Id),seed,history,votes.Values,(int)deck.Mode);
+        return online.Rank(pool.Where(b=>!b.Favorite && b.Id!=seed?.Id),seed,history,votes.Values,(int)deck.Mode,token);
     }
 
     void ResumeExplore()
@@ -172,7 +172,9 @@ public sealed partial class Main
             try{
                 var (extra,last)=await ExplorePage(owner,token);
                 if(token.IsCancellationRequested || owner!=feed)return;
-                owner.Items.AddRange(RankExplore(extra,owner.Seed,deck));
+                var ranked=await RankExplore(extra,owner.Seed,deck,token);
+                if(owner!=feed)return;
+                owner.Items.AddRange(ranked);
                 deck.Appended(last);
                 int before=results.Count;
                 results=ResultsFor(page,query);

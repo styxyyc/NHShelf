@@ -130,6 +130,30 @@ public sealed partial class Main
             var offset=Scroll.VerticalOffset;
             SelectPage("探索");
             await Deck(ExploreMode.Daily);
+            if(Environment.GetCommandLineArgs().Contains("--wide-switch")){
+                AppWindow.ResizeClient(new((int)(2560*Scale),(int)(1400*Scale)));
+                await Wait(()=>Root.ActualWidth>=2559 && !flowing);
+                await MoveOffer(1);
+                await MoveOffer(1);
+                await Wait(()=>focusIndex==3 && CentralImage.Source!=null && !flowing);
+                await Shot("wide-four",80);
+                Check(Root.KeyboardAcceleratorPlacementMode==Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden &&
+                    Root.KeyboardAccelerators.Any(k=>k.Key==Windows.System.VirtualKey.F5),"root shortcut tooltip hidden and F5 retained");
+                for(int n=0;n<3;n++){
+                    var watch=System.Diagnostics.Stopwatch.StartNew();
+                    SelectPage("发现");
+                    await Wait(()=>page=="发现" && Still.Source==null && Books.Visibility==Visibility.Visible);
+                    Check(watch.ElapsedMilliseconds<3000 && results.SequenceEqual(rows),"4K discovery responsive "+watch.ElapsedMilliseconds+" ms including settle");
+                    SelectPage("探索");
+                    await Wait(()=>page=="探索" && Still.Source==null && !flowing);
+                    Check(focusIndex==3 && Offered==results[3],"4K restore fourth cover");
+                }
+                await Film("wide-switch",()=>SelectPage("发现"),420,t=>{
+                    if(t>=70 && page=="发现")SelectPage("探索");
+                });
+                Check(page=="探索" && focusIndex==3 && Still.Source==null,"4K interrupted navigation restores fourth cover");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--prototype")){
                 await waitCards();
                 async Task waitCards()=>await Wait(()=>CentralImage?.Source!=null && !flowing);

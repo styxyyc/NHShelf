@@ -80,8 +80,23 @@ public sealed partial class Main
             return;
         }
         var before=page;
+        // A 4K snapshot stalls navigation before the new page can even be laid out.
+        // Animate the incoming layer directly above a full-HD pixel budget.
+        if(Surface.ActualWidth*Surface.ActualHeight*Scale*Scale>1920*1080){
+            commit();
+            if(version!=navigation)return;
+            int step=Math.Sign(SidebarIndex(page)-SidebarIndex(before));
+            float travel=step==0?y*.55f:step*10;
+            Slide(Tools,x*.45f,travel,155);
+            Slide(Scroll,x*.45f,travel,155);
+            return;
+        }
         var bitmap=new RenderTargetBitmap();
-        await bitmap.RenderAsync(Surface);
+        try{await bitmap.RenderAsync(Surface);}
+        catch(Exception ex) when(ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException){
+            if(version==navigation)commit();
+            return;
+        }
         if(version!=navigation)return;
         ElementCompositionPreview.SetIsTranslationEnabled(Still,true);
         Still.Source=bitmap;

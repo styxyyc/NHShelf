@@ -33,6 +33,17 @@ public sealed partial class Main : Window
     public Main()
     {
         InitializeComponent();
+#if ISOLATED_PREVIEW
+        Application.Current.UnhandledException+=(_,e)=>{
+            // Record only code locations in the isolated build, never exception text or book data.
+            try{
+                var frames=new System.Diagnostics.StackTrace(e.Exception,false).GetFrames()
+                    .Take(24).Select(f=>f.GetMethod()).Select(m=>$"{m?.DeclaringType?.Name}.{m?.Name}");
+                File.WriteAllLines(Path.Combine(DataRoot,"last-fault.txt"),
+                    new[]{$"{DateTime.UtcNow:O} {e.Exception.GetType().Name} {e.Exception.HResult:X8}"}.Concat(frames));
+            }catch(Exception error) when(error is IOException or UnauthorizedAccessException){}
+        };
+#endif
         Root.AllowDrop=true;
         Root.DragOver+=ArchiveDragOver;
         Root.Drop+=ArchiveDrop;
@@ -365,20 +376,20 @@ public sealed partial class Main : Window
         ArrangeCards();
         ArrangeOffer();
         SizeSettings();
-        double detailWidth=Math.Min(Scroll.ActualWidth,Math.Clamp(Surface.ActualHeight*1.55,1370,1800));
+        double detailWidth=Scroll.ActualWidth-2*Math.Max(0,(Scroll.ActualWidth-1360)*.055);
         DetailContent.MaxWidth=Math.Max(1,detailWidth);
-        DetailTitle.FontSize=detailWidth>=1400?32:26;
+        DetailTitle.FontSize=Math.Clamp(detailWidth*.020,26,42);
         bool wide=Scroll.ActualWidth>=620;
         Hero.ColumnDefinitions[0].Width=wide?GridLength.Auto:new GridLength(1,GridUnitType.Star);
         Hero.ColumnDefinitions[1].Width=wide?new GridLength(1,GridUnitType.Star):new GridLength(0);
-        Hero.ColumnSpacing=wide?Math.Clamp(detailWidth*.029,24,52):0;
+        Hero.ColumnSpacing=wide?Math.Clamp(detailWidth*.029,24,80):0;
         Grid.SetColumn(Meta,wide?1:0);
         Grid.SetRow(Meta,wide?0:1);
         bool compactDetail=Surface.ActualHeight<760;
         Hero.Padding=new Thickness(wide?28:14,compactDetail?14:24,wide?28:14,12);
-        Poster.Width=wide?Math.Clamp(Math.Min(detailWidth*.26,Surface.ActualHeight*.31),158,424):128;
+        Poster.Width=wide?Math.Clamp(Math.Min(detailWidth*.26,Surface.ActualHeight*.33),158,680):128;
         Poster.Height=Poster.Width*1.414;
-        Meta.Spacing=compactDetail?5:Surface.ActualHeight>=1000?12:8;
+        Meta.Spacing=compactDetail?5:Math.Clamp(Surface.ActualHeight*.012-2,7,19);
         FitHeading();
         PlanImages();
         if(current!=null)RenderPages();
@@ -491,6 +502,7 @@ public sealed partial class Main : Window
         if(b.LocalPath!=null){
             if(page=="书库" && (selecting || Down(VirtualKey.Control) || Down(VirtualKey.Shift)))
                 Select(b,Down(VirtualKey.Shift),Down(VirtualKey.Control));
+            else if(page=="书库")LocalDetail(b,(Grid)button.Parent);
             else _=OpenArchive(b.LocalPath);
             return;
         }
@@ -577,7 +589,8 @@ public sealed partial class Main : Window
         if(page=="书库" && b.LocalPath!=null){
             var source=library;
             var entry=b.Versions.Single(v=>v.LocalKey==b.LocalKey);
-            if(entry.Likes>=0)menu.Items.Add(MenuCommand("作品详情",()=>{if(source==library)LocalDetail(b,card);}));
+            menu.Items.Add(MenuCommand("作品详情",()=>{if(source==library)LocalDetail(b,card,review:true);}));
+            menu.Items.Add(MenuCommand("直接阅读",()=>{if(source==library)_=OpenArchive(b.LocalPath,local:b);}));
             menu.Items.Add(MenuCommand("按编号复核或更新",()=>{if(source==library)ReviewLocal(entry);}));
             if(b.Versions.Length>1){
                 menu.Items.Add(MenuCommand("切换或管理版本",()=>{if(source==library)ManageEditions(b.Versions,false,b.LocalKey);}));

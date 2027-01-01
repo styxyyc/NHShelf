@@ -87,7 +87,7 @@ public sealed partial class Main
         }catch(Exception ex){if(!run.IsCancellationRequested)Tip(ex.Message);}
         finally{matchingBooks=null;button.Text="按 NH 编号匹配缺失信息（联网）";if(source==library)RefreshLibrary();}
     }
-    async void ReviewLocal(LibraryEntry entry){
+    async void ReviewLocal(LibraryEntry entry,bool open=false){
         if(dialogOpen)return;
         var token=session.Token;
         var ids=LocalLibrary.Candidates(entry.Path);
@@ -104,12 +104,19 @@ public sealed partial class Main
             dialog.PrimaryButtonText="确认关联";
             if(await dialog.ShowAsync()!=ContentDialogResult.Primary || token.IsCancellationRequested)return;
             library.Associate(entry,info);RefreshLibrary();
+            if(open && page=="书库" && current==null && results.FirstOrDefault(x=>x.LocalKey==entry.LocalKey) is {} linked)
+                LocalDetail(linked,null);
         }catch(Exception ex){if(!token.IsCancellationRequested)Tip(ex.Message);}
         finally{dialogOpen=false;}
     }
-    void LocalDetail(Book b,Grid origin){
+    void LocalDetail(Book b,Grid origin,bool review=false){
         var data=library.Cached(b.LocalKey);
-        if(data==null){Tip("尚未关联，请右键按编号复核");return;}
+        if(data==null){
+            var entry=b.Versions.Single(v=>v.LocalKey==b.LocalKey);
+            if(review || entry.SiteId>0 || LocalLibrary.Candidates(entry.Path).Length>0)ReviewLocal(entry,open:true);
+            else _=OpenArchive(b.LocalPath,local:b);
+            return;
+        }
         b.Data=data;b.Labels=data.Tags;b.Likes=data.NumFavorites;
         Open(b,origin:origin);
     }

@@ -86,7 +86,7 @@ public sealed partial class Main
             CloseReader();
             await Task.Delay(300);
             Note($"readerReturned={current==b && readingView==null} opened={Book.Opened} failures={failedImages.Count}");
-            var ranked=online.Rank(results,b);
+            var ranked=await online.Rank(results,b);
             Note($"ranked={ranked.Count} excludesSeed={!ranked.Contains(b)}");
             Detail.ChangeView(null,Detail.ScrollableHeight,null,true);
             await Task.Delay(240);

@@ -75,7 +75,7 @@ public sealed partial class Main
         if(Pages.Tag!=current)ShowAllPages(false);
         ExpandPages.Visibility=current.Pages>PreviewCount?Visibility.Visible:Visibility.Collapsed;
         double width=Math.Floor(Math.Clamp((DetailContent.MaxWidth-52-70)/PreviewCount,88,
-            Surface.ActualHeight<760?Math.Clamp(Surface.ActualHeight*.16,98,120):210));
+            Surface.ActualHeight<760?Math.Clamp(Surface.ActualHeight*.16,98,120):Math.Clamp(Surface.ActualHeight*.205,152,380)));
         if(Pages.Children.Count==0){
             for(int i=1;i<=PreviewCount;i++){
                 int n=i;

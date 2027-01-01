@@ -11,7 +11,7 @@ public sealed partial class Main
 {
     readonly Windows.UI.ViewManagement.AccessibilitySettings contrast=new();
     // Furthest is lifetime history. A reread can already be halfway through.
-    bool Finished=>current.Pages>0 && current.LastPage==current.Pages;
+    bool Finished=>current.Finished;
     enum BackdropStyle { Light, Blur, Plain }
     BackdropStyle backdropStyle=BackdropStyle.Light;
     void PosterReady(object sender,RoutedEventArgs e){
@@ -93,7 +93,11 @@ public sealed partial class Main
     void DetailTask(object sender,RoutedEventArgs e){
         var job=DetailJob;
         if(job==null){queue.RemoveAll(b=>b.Id==current.Id);Enqueue([current]);return;}
-        if(job.State==Phase.Completed && File.Exists(job.File)){OpenOutput(job.File);return;}
+        if(job.State==Phase.Completed && File.Exists(job.File)){
+            if(MatchingDownload()==job)_=ReadDownloaded(job.File,current,Finished?1:current.LastPage>0?current.LastPage:null,localOnly:true);
+            else OpenOutput(job.File);
+            return;
+        }
         if(job.State is Phase.Paused or Phase.Failed){
             try{manager.Change(Phase.Waiting,[job],job.State==Phase.Failed);}
             catch(Exception ex){Tip(ex.Message);}

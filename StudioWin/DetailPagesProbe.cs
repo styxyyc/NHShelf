@@ -43,8 +43,11 @@ public sealed partial class Main{
         check(ranked.Select(b=>b.Likes).SequenceEqual(new[]{120,71,-1}) && ranked[0].Author=="北川","network match, popularity order and ambiguous last");
         var after=await File.ReadAllBytesAsync(match);
         check(original.SequenceEqual(after) && library.Cached(ranked[0].LocalKey).Id==902,"matched archive unchanged and offline data cached");
-        LocalDetail(ranked[0],null);
-        await until(()=>current==ranked[0] && Poster.Source!=null);
+        var linked=results.Single(b=>b.LocalPath==match);
+        await until(()=>Tile(Books,linked)!=null);
+        Click((Button)Tile(Books,linked).Children[0]);
+        await until(()=>current==linked && Poster.Source!=null && flightSource==null);
+        check(readingView==null && Detail.Visibility==Visibility.Visible && current.Data.Id==902 && Number.Text.Contains("0902"),"library card opens corresponding cached detail before reading");
         Click(PrimaryRead);
         await until(()=>readingView!=null);
         check(current.LocalPath==match && readingView.Current==1,"local details read linked archive");
@@ -91,10 +94,11 @@ public sealed partial class Main{
         await Film("tags",()=>Click(more),310);
         check(tags.Children.All(t=>t.Visibility==Visibility.Visible),"show all tags");
         await Film("fold",()=>Click(more),270);
-        foreach(var (w,h) in new[]{(1920,1080),(1600,900),(1366,768),(1280,720),(800,760),(420,720)}){
+        foreach(var (w,h) in new[]{(2560,1400),(1920,1080),(1600,900),(1366,768),(1280,720),(800,760),(420,720)}){
             var scale=Root.XamlRoot.RasterizationScale;
             AppWindow.ResizeClient(new((int)(w*scale),(int)(h*scale)));
             await Shot($"size-{w}",240);
+            if(w==2560)check(DetailContent.ActualWidth>2100 && Poster.ActualWidth>424 && Pages.Children[0].ActualSize.X>245 && PreviewScroll.ScrollableWidth<2,"4K detail grows beyond RC1 limits");
             if(w==1920)check(Poster.ActualWidth>290 && DetailContent.ActualWidth>1450 && PreviewScroll.ScrollableWidth<2,"wide detail and all eight previews");
             if(w>=1280)check(PreviewScroll.TransformToVisual(Detail).TransformPoint(default).Y+PreviewScroll.ActualHeight<=Detail.ActualHeight,$"strip fits {w} scale {Root.XamlRoot.RasterizationScale}");
         }
@@ -144,6 +148,11 @@ public sealed partial class Main{
         await until(()=>readingView?.Current==1);
         readingView.Jump(8);
         await until(()=>card.LastPage==8);
+        CloseReader();
+        check(card.Caption.StartsWith("继续阅读") && ReadLabel.Text=="继续阅读","reread card and detail agree");
+        Click(DetailDownload);
+        await until(()=>readingView?.Current==8);
+        check(!File.Exists(ProgressPath(indexed.LocalKey)) && fullRequests==requests,"local button shares edition without web fallback");
         CloseReader();
         Click(PrimaryRead);
         await until(()=>readingView?.Current==8);

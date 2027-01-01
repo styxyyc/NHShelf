@@ -68,7 +68,7 @@ public sealed partial class Main
             await Shot("authors-test",400);
             Check(page=="关注作者" && Authors.TryGetElement(0)!=null,"following list");
             Vote(bad,-1);
-            var ranked=online.Rank([b,bad],null,history,votes.Values);
+            var ranked=await online.Rank([b,bad],null,history,votes.Values);
             Check(ranked.Contains(b) && !ranked.Contains(bad),"rust rank with history favorites and negative feedback");
             await Authenticate("second-test-secret");
             Check(Owner==13 && history.Count==0 && authors.Count==0 && !all.Any(x=>x.Favorite),"account isolation");
