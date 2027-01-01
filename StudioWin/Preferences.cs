@@ -62,6 +62,16 @@ public sealed partial class Main
         AutomationProperties.SetName(editor,editor is Button button?button.Content.ToString():title);
         Grid.SetColumn(editor,1);
         row.Children.Add(editor);
+        row.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        row.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        row.SizeChanged+=(_,e)=>{
+            bool compact=e.NewSize.Width<420 && editor is not ToggleSwitch;
+            Grid.SetColumnSpan(labels,compact?2:1);
+            Grid.SetRow(editor,compact?1:0);
+            Grid.SetColumn(editor,compact?0:1);
+            Grid.SetColumnSpan(editor,compact?2:1);
+            row.RowSpacing=compact?8:0;
+        };
         (settingBody??PreferencesPane).Children.Add(row);
         if(page=="设置" && settingSections.Count>0){
             var section=settingSections.Keys.Last();
@@ -114,7 +124,7 @@ public sealed partial class Main
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
         PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
-        var webLink=new HyperlinkButton{Content="WebDAV 备份与同步",Padding=new(0,4,0,4)};
+        var webLink=new HyperlinkButton{Content="云端备份与同步（WebDAV）",Padding=new(0,4,0,4)};
         settingBody.Children.Add(webLink);
         Section("外观","主题立即生效。封面尺寸用于浏览列表。");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
@@ -123,7 +133,7 @@ public sealed partial class Main
         SwitchSetting("减少动态效果",desktopPrefs.ReduceMotion,v=>SavePreference(desktopPrefs with{ReduceMotion=v}),"简化封面和导航转场。系统关闭动画时始终生效。");
         ResetGroup("外观",p=>p with{Theme=ElementTheme.Default,Cover=146,ReduceMotion=false},"恢复跟随系统、默认封面大小与系统动画偏好。");
         BrowseOptions();
-        Section("阅读默认值","新作品跟随账户默认值。单独调整过的作品可在阅读设置中恢复跟随。");
+        Section("阅读默认值","下次打开时生效。单独设置过的作品可在阅读器中恢复跟随。连续模式下左右翻页方向不影响垂直滚动。");
         Position Defaults()=>desktopPrefs.Reader??new();
         void Read(Position value)=>SavePreference(desktopPrefs with{Reader=value});
         Choice("阅读模式",["单页","双页","连续"],Defaults().Mode,i=>Read(Defaults() with{Mode=i}));

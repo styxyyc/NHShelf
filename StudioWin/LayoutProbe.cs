@@ -48,7 +48,7 @@ public sealed partial class Main
         Move("设置");
         await Task.Delay(400);
         await Shot("dav-link",350);
-        var link=((StackPanel)settingSections["账户与身份"].Content).Children.OfType<HyperlinkButton>().Single(b=>b.Content.ToString().StartsWith("WebDAV"));
+        var link=((StackPanel)settingSections["账户与身份"].Content).Children.OfType<HyperlinkButton>().Single(b=>b.Content.ToString().Contains("WebDAV"));
         ((IInvokeProvider)new HyperlinkButtonAutomationPeer(link).GetPattern(PatternInterface.Invoke)).Invoke();
         await Shot("dav-settings",620);
         var controls=((StackPanel)settingSections["备份与同步"].Content).Children.OfType<Grid>().SelectMany(g=>g.Children.OfType<Button>())

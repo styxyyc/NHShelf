@@ -37,13 +37,18 @@ public sealed partial class Main
         };
     }
     IEnumerable<SettingMatch> FindSettings(string input){
-        var words=input.Trim().Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        var words=(input??"").Trim().Split(' ',StringSplitOptions.RemoveEmptyEntries);
         if(words.Length==0)return [];
         return settingsIndex.Where(item=>words.All(w=>item.Words.Contains(w,StringComparison.CurrentCultureIgnoreCase)))
             .OrderByDescending(item=>item.Title.Contains(input.Trim(),StringComparison.CurrentCultureIgnoreCase));
     }
     void RevealSetting(SettingMatch match){
         if(!settingSections.TryGetValue(match.Group,out var group))return;
+        if(match.Group=="封面缓存" && match.Row.Visibility==Visibility.Collapsed){
+            Tip("选择自定义浏览性能后，可调整具体容量");
+            OpenSettingsGroup(match.Group);
+            return;
+        }
         group.IsExpanded=true;
         Frame(()=>Frame(()=>{
             var row=match.Row;

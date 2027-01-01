@@ -103,7 +103,7 @@ public sealed partial class Main
                 Editor<ToggleSwitch>("从右向左翻页").IsOn=true;
                 Editor<ComboBox>("提前加载阅读页面").SelectedIndex=1;
                 Editor<ToggleSwitch>("加入队列后自动下载").IsOn=false;
-                Editor<ComboBox>("同时下载作品数").SelectedIndex=2;
+                Editor<ComboBox>("同时下载的作品数量").SelectedIndex=2;
                 Editor<ComboBox>("浏览性能").SelectedIndex=3;
                 Editor<ComboBox>("封面内存占用上限").SelectedIndex=2;
                 Editor<ComboBox>("封面缓存空间上限").SelectedIndex=1;
