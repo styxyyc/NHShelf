@@ -32,8 +32,10 @@ public sealed partial class Main
             var first=VisibleRange().first;
             if(first<results.Count)tile=Tile(Books,results[first]);
         }
+        bool exploring=feed?.Deck!=null;
         return new(page,query,Language.SelectedIndex,Scroll.VerticalOffset,current,Detail.VerticalOffset,
-            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed,priorExplore,reviewExplore,current!=null && AllPages.ItemsSource!=null,stripStart);
+            tile?.DataContext as Book,tile==null?0:Top(tile,Scroll),columns,Book.CardHeight,hot,keyboard,current==null?null:clicked,feed,
+            exploring?priorExplore:null,exploring && reviewExplore,current!=null && AllPages.ItemsSource!=null,stripStart);
     }
 
     void NextNavigation()
