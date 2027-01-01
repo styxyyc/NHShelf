@@ -1,8 +1,8 @@
-# NHShelf Windows 6.1.0
+# NHShelf Windows 6.1.1
 
 仅供成年人使用。Windows x64，系统版本至少 10.0.19041，推荐 Windows 11。安装程序未签名。安装前请备份书库和漫画原文件，单独保存恢复码。
 
-[下载 Windows 6.1.0](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.0) · 安装前对照同页 SHA256SUMS.txt 核对文件。
+[下载 Windows 6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) · 安装前对照同页 SHA256SUMS.txt 核对文件。
 
 ## 开始使用
 
@@ -24,7 +24,7 @@
 
 在设置中按账号导出加密书架备份。恢复前请核对账号和预览。恢复只合并本机书架，不会代替你向网站写入收藏。缺少元数据的旧备份只能恢复本机可识别的作品。备份不替代漫画文件，请保留原件。
 
-## 从 6.0.0 升级
+## 从 6.0.0 或 6.1.0 升级
 
 先从托盘退出旧版，再运行安装程序并沿用原安装目录。免安装版请解压至新目录。书库自动关联会优先检查缓存，编号或版本不明确时保留本地记录。
 
@@ -34,13 +34,13 @@
 
 ## English
 
-Exit 6.0.0 from the tray before upgrading. Reuse the installation folder or extract the portable ZIP into a new folder.
+Exit 6.0.0 or 6.1.0 from the tray before upgrading. Reuse the installation folder or extract the portable ZIP into a new folder.
 
 Extract the entire archive before starting NHShelf.exe. Use Select for batch downloads or Ctrl/Shift to select titles. Download all and Pause all act on the whole queue. In Settings, preview the old library and confirm the destination account before importing. Keep a separate backup of your original files and recovery code. Credentials and pending tasks are not imported.
 
 ## 日本語
 
-6.0.0 を通知領域から終了し、同じインストール先に更新してください。ポータブル版は新しいフォルダーに展開してください。
+6.0.0 または 6.1.0 を通知領域から終了し、同じインストール先に更新してください。ポータブル版は新しいフォルダーに展開してください。
 
 ZIP はすべて展開し、NHShelf.exe を起動してください。複数選択には Ctrl / Shift が使えます。一括ダウンロードと一時停止はキュー全体に適用されます。旧版からの移行時は、設定画面で対象アカウントと内容を確認してください。認証情報と未完了のタスクは移行されません。原本と復旧コードは別に保管してください。
 

@@ -2,7 +2,7 @@
 param([Parameter(Mandatory)][string]$Compiler,[Parameter(Mandatory)][string]$Crt)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-$out='dist6/NHShelf-6.1.0'
+$out='dist6/NHShelf-6.1.1'
 if(Test-Path $out){throw 'Use a clean output directory'}
 dotnet publish StudioWin -c Release -r win-x64 --self-contained true -p:IsolatedPreview=false -p:ShelfChecks=false -p:NuGetAudit=false -o $out
 if($LASTEXITCODE){throw 'publish failed'}

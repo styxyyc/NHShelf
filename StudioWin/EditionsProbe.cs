@@ -53,6 +53,10 @@ public sealed partial class Main
                 await CheckFileEntry(Check,Until);
                 return;
             }
+            if(Environment.GetCommandLineArgs().Contains("--reader-turns")){
+                await CheckOnlineTurns(Check,Until);
+                return;
+            }
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);

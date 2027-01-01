@@ -262,8 +262,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         foreach(var p in pixelBytes.Keys.Where(i=>i<requiredFirst || i>requiredLast)
             .OrderByDescending(i=>Math.Abs(i-target)).ToArray()){
             if(ResidentPixels<=PixelLimit)break;
-            cache.Remove(p);
-            pixelBytes.Remove(p);
+            Evict(p);
         }
     }
     readonly Dictionary<int,CancellationTokenSource> pending=new();
@@ -272,12 +271,15 @@ internal sealed partial class ReaderView : Grid, IDisposable
     double layoutWidth,layoutHeight,layoutZoom;
     bool layoutWide;
 
+    void Evict(int page){
+        // Keep the last displayed image alive while its replacement is loading.
+        if(visible.ContainsKey(page))return;
+        if(cache.Remove(page,out var task) && task.IsCompletedSuccessfully)task.Result.Dispose();
+        pixelBytes.Remove(page);
+        if(pending.Remove(page,out var stop))stop.Cancel();
+    }
     void Trim(int first,int last){
-        foreach(int n in cache.Keys.Where(n=>n<first || n>last).ToArray()){
-            cache.Remove(n);
-            pixelBytes.Remove(n);
-            if(pending.Remove(n,out var stop))stop.Cancel();
-        }
+        foreach(int n in cache.Keys.Where(n=>n<first || n>last).ToArray())Evict(n);
     }
     Task<SoftwareBitmapSource> Fetch(int p){
         if(cache.TryGetValue(p,out var task) && !task.IsFaulted && !task.IsCanceled)return task;
@@ -290,11 +292,22 @@ internal sealed partial class ReaderView : Grid, IDisposable
             await decoding.WaitAsync(ct);
             try{
                 var data=await source.ReadAsync(p,ct);
-                using var pixels=await Task.Run(()=>Pixels.Decode(data),ct);
-                ct.ThrowIfCancellationRequested();
+                var pixels=await Task.Run(()=>Pixels.Decode(data),ct);
+                if(ct.IsCancellationRequested){
+                    pixels.Dispose();
+                    ct.ThrowIfCancellationRequested();
+                }
+                // WinUI may copy a prefetched bitmap only when the Image is first shown.
+                // Closing it after SetBitmapAsync invalidates that pending native copy.
+                // Let the source release its WinRT reference when the image is retired.
                 var image=new SoftwareBitmapSource();
-                await image.SetBitmapAsync(pixels);
-                ct.ThrowIfCancellationRequested();
+                try{
+                    await image.SetBitmapAsync(pixels);
+                    ct.ThrowIfCancellationRequested();
+                }catch{image.Dispose();throw;}
+#if SHELF_CHECKS
+                OnBitmapAttached?.Invoke(p,pixels);
+#endif
                 var ratio=(double)pixels.PixelHeight/pixels.PixelWidth;
                 if(ratios[p]!=ratio){ratios[p]=ratio;geometryDirty=true;}
                 pixelBytes[p]=(long)pixels.PixelHeight*pixels.PixelWidth*4;
@@ -396,6 +409,13 @@ internal sealed partial class ReaderView : Grid, IDisposable
             }
             Trim(p-before,last+after);
             LimitWarmPages();
+            // If only one neighbor fits, spend that slot in the direction of travel.
+            int neighbor=direction>0?last+1:p-1;
+            if(state.Ahead>0 && neighbor>=1 && neighbor<=source.Count && !cache.ContainsKey(neighbor) &&
+                pixelBytes.TryGetValue(p,out long cost) && ResidentPixels+cost>PixelLimit){
+                if(direction>0)Trim(p,last+after);
+                else Trim(p-before,last);
+            }
             var warm=new List<Task>();
             for(int distance=1;distance<=state.Ahead;distance++)
                 warm.Add(Warm(direction>0?last+distance:p-distance));
@@ -413,7 +433,12 @@ internal sealed partial class ReaderView : Grid, IDisposable
         }
     }
     void Place(int[] ids){
-        foreach(int i in visible.Keys.Except(ids).ToArray()){sheet.Children.Remove(visible[i]);visible.Remove(i);}
+        foreach(int i in visible.Keys.Except(ids).ToArray()){
+            var old=visible[i];
+            old.Source=null;
+            sheet.Children.Remove(old);
+            visible.Remove(i);
+        }
         double x=Strip?0:(sheet.Width-ids.Sum(i=>PageWidth(i,ids.Length))-4*(ids.Length-1))/2;
         foreach(int i in state.RTL && !Strip?ids.Reverse():ids){
             if(!visible.TryGetValue(i,out var image)){
@@ -453,6 +478,12 @@ internal sealed partial class ReaderView : Grid, IDisposable
         if (disposed) return;
         disposed=true;revision++;
         try{StopMotion();CloseOverview();Save();}
-        finally{Trim(1,0);visible.Clear();sheet.Children.Clear();source.Dispose();}
+        finally{
+            foreach(var image in visible.Values)image.Source=null;
+            visible.Clear();
+            sheet.Children.Clear();
+            Trim(1,0);
+            source.Dispose();
+        }
     }
 }

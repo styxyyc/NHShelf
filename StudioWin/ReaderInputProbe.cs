@@ -1,10 +1,14 @@
 using System.IO.Compression;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+using Api=NativeShelf.Core;
 using Windows.System;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 namespace Shelf.Reading{
     internal sealed partial class ReaderView{
+        internal Action<int,SoftwareBitmap> OnBitmapAttached;
         internal string SavedPath=>file;
         internal void RestoreDefaults()=>((IInvokeProvider)new ButtonAutomationPeer(restore).GetPattern(PatternInterface.Invoke)).Invoke();
         internal double Offset=>view.VerticalOffset;
@@ -18,6 +22,58 @@ namespace Shelf.Reading{
 }
 namespace Shelf{
 public sealed partial class Main{
+    sealed class DelayedImages(byte[] data):HttpMessageHandler{
+        internal int Requests;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
+            Interlocked.Increment(ref Requests);
+            await Task.Delay(180,token);
+            return new(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(data)};
+        }
+    }
+    async Task CheckOnlineTurns(Action<bool,string> check,Func<Func<bool>,Task> until){
+        const int w=2800,h=3800;
+        using var stream=new InMemoryRandomAccessStream();
+        var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId,stream);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,w,h,96,96,new byte[w*h*4]);
+        await encoder.FlushAsync();
+        stream.Seek(0);
+        using var bytes=new MemoryStream();
+        await stream.AsStreamForRead().CopyToAsync(bytes);
+        var handler=new DelayedImages(bytes.ToArray());
+        using var transport=new Api.Transport(handler);
+        var catalog=new OnlineCatalog(transport,[]);
+        var pages=Enumerable.Range(1,24).Select(i=>new Api.PageImage(i,$"galleries/905/{i}.jpg",w,h,"")).ToArray();
+        var data=new Api.Book(905,new("Synthetic","",""),new(pages[0].Path),new(pages[0].Path),[],24,0,pages);
+        var owner=catalog.Map(data.Summary);
+        AttachReader(new WebPages(data,catalog),owner.Edition,1,owner);
+        var r=readingView;
+        SoftwareBitmap preloaded=null;
+        r.OnBitmapAttached=(p,bitmap)=>{if(p==2)preloaded=bitmap;};
+        await until(()=>r.ReadyPage(1) && r.Settled);
+        using(var buffer=preloaded.LockBuffer(BitmapBufferAccessMode.Read))
+            check(buffer.GetPlaneDescription(0).Width==w,"prefetched bitmap readable after asynchronous handoff");
+        r.OnBitmapAttached=null;preloaded=null;
+        int hits=0;
+        foreach(int p in new[]{2,3,4,5,6,7,6,5,4}){
+            bool hit=r.ReadyPage(p);
+            if(hit)hits++;
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            r.Turn(Math.Sign(p-r.Current));
+            await until(()=>r.Current==p);
+            double elapsed=clock.Elapsed.TotalMilliseconds;
+            await until(()=>r.Settled);
+            check(r.ReadyPage(p) && r.CacheCount<=2,$"turn {p} ready={hit} ms={elapsed:F1} requests={handler.Requests} {r.Stats}");
+        }
+        check(hits>=8,$"prefetched turns {hits}/9");
+        r.Jump(18);
+        await Task.Delay(30);
+        r.Jump(12);
+        await until(()=>r.Current==12);
+        r.Jump(16);
+        CloseReader();
+        await Task.Delay(400);
+        check(readingView==null && owner.LastPage==12,"late callback cannot change closed reader progress");
+    }
     async Task CheckInput(Action<bool,string> check,Func<Func<bool>,Task> until){
         var path=Path.Combine(checkRoot,"连续测试.cbz");
         using(var zip=ZipFile.Open(path,ZipArchiveMode.Create))
