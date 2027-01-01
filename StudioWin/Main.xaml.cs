@@ -706,7 +706,8 @@ public sealed partial class Main : Window
         Detail.Visibility=Visibility.Visible;
         if(flightSource!=null && !filling){
             Poster.Opacity=0;
-            Layer(Detail).Opacity=0;
+            if(relatedStart!=null)Layer(DetailContent).Opacity=0;
+            else Layer(Detail).Opacity=0;
             Frame(()=>ExpandCover(false));
         }
         if(filling){PlanImages();return;}

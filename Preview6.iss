@@ -1,12 +1,12 @@
 ﻿#define Product "NHShelf"
-#define Ver "6.1.0"
+#define Ver "6.1.2"
 #define Project "https://github.com/styxyyc/NHShelf"
 
 [Setup]
 AppId=NHShelf.Preview.{#BuildTag}
 AppName={#Product} Preview {#BuildTag}
 AppVersion={#Ver}
-AppVerName={#Product} Stage 1 Preview {#BuildTag} {#Ver}
+AppVerName={#Product} Preview {#BuildTag} {#Ver}
 AppPublisher=styxyyc
 AppPublisherURL={#Project}
 AppSupportURL={#Project}/issues
@@ -27,6 +27,8 @@ CloseApplications=no
 CloseApplicationsFilter=NHShelf.exe
 RestartApplications=no
 WizardStyle=modern dynamic
+WizardImageFile=StudioWin\Native.png
+WizardImageFileDynamicDark=StudioWin\NativeDark.png
 WizardSmallImageFile=StudioWin\Native.png
 WizardSmallImageFileDynamicDark=StudioWin\NativeDark.png
 DisableReadyPage=yes
@@ -57,9 +59,12 @@ en.Occupied=Choose a new or empty folder. Existing installations and files will 
 zh.OpenWith=将 NHShelf 添加到 CBZ 和 ZIP 的“打开方式”（不更改默认应用）
 en.OpenWith=Add NHShelf to Open with for CBZ and ZIP (keep default apps)
 
+#define Shortcut "NHShelf Preview " + BuildTag
+#include "ShelfWizard.iss"
+
 [Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "openwith"; Description: "{cm:OpenWith}"; Flags: unchecked
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\NHShelfPreview{#BuildTag}.Archive"; ValueType: string; ValueData: "NHShelf Preview {#BuildTag}"; Flags: uninsdeletekey; Tasks: openwith
@@ -72,7 +77,7 @@ Root: HKCU; Subkey: "Software\Classes\.zip\OpenWithProgids"; ValueType: string; 
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: onlyifdoesntexist recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\NHShelf Preview {#BuildTag}"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"
+Name: "{group}\NHShelf Preview {#BuildTag}"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"; Tasks: startmenu
 Name: "{userdesktop}\NHShelf Preview {#BuildTag}"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Code]

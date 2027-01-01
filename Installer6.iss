@@ -28,6 +28,8 @@ CloseApplications=yes
 CloseApplicationsFilter=NHShelf.exe
 RestartApplications=no
 WizardStyle=modern dynamic
+WizardImageFile=StudioWin\Native.png
+WizardImageFileDynamicDark=StudioWin\NativeDark.png
 WizardSmallImageFile=StudioWin\Native.png
 WizardSmallImageFileDynamicDark=StudioWin\NativeDark.png
 DisableReadyPage=yes
@@ -56,9 +58,12 @@ en.OpenWith=Add NHShelf to Open with for CBZ and ZIP (keep default apps)
 zh.OpenNow=运行 NHShelf
 en.OpenNow=Launch NHShelf
 
+#define Shortcut "NHShelf"
+#include "ShelfWizard.iss"
+
 [Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "openwith"; Description: "{cm:OpenWith}"; Flags: unchecked
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\NHShelf6.Archive"; ValueType: string; ValueData: "NHShelf"; Flags: uninsdeletekey; Tasks: openwith
@@ -75,7 +80,7 @@ Type: files; Name: "{group}\NHShelf 离线演示.lnk"
 
 Type: files; Name: "{group}\NHShelf Offline demo.lnk"
 [Icons]
-Name: "{group}\NHShelf"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"
+Name: "{group}\NHShelf"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"; Tasks: startmenu
 Name: "{userdesktop}\NHShelf"; Filename: "{app}\NHShelf.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]

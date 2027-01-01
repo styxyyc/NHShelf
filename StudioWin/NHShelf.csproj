@@ -4,7 +4,7 @@
 <AssemblyTitle>NHShelf</AssemblyTitle>
 <Description>NHShelf Windows</Description>
 <Version>6.1.1</Version>
-<InformationalVersion Condition="'$(IsolatedPreview)'=='true'">6.1.1-preview</InformationalVersion>
+<InformationalVersion Condition="'$(IsolatedPreview)'=='true'">6.1.2-preview.1</InformationalVersion>
 <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 <PublishSingleFile>false</PublishSingleFile>
 <DebugType Condition="'$(Configuration)'=='Release' and '$(ShelfChecks)'!='true'">none</DebugType>

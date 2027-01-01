@@ -185,7 +185,7 @@ public sealed partial class Main
         var ct=BeginRequest();
         try{
             var preview=origin?.DataContext as Book;
-            bool staged=current==null && preview!=null && preview.Id==id && preview.Data==null;
+            bool staged=preview!=null && preview.Id==id && preview.Data==null && (current==null || Inside(origin,Related));
             if(staged){
                 Lift(origin);
                 ShowDetail(preview,true,origin,keyboard,null,[]);

@@ -40,7 +40,7 @@ public sealed partial class Main
             if(int.TryParse(path.Split('/').Last(),out int id)){
                 if(id==704)await Task.Delay(1200,ct);
                 var pages=Enumerable.Range(1,5).Select(p=>new Api.PageImage(p,$"galleries/{id}/{p}.png",128,128,"")).ToArray();
-                return Reply(new Api.Book(id,new("Synthetic "+id,"","Sample"),new(pages[0].Path),new(pages[0].Path),[],5,0,pages));
+                return Reply(new Api.Book(id,new("Synthetic "+id,"","Sample"),new(pages[0].Path),new(pages[0].Path),[],5,0,pages,Related:id==701 && Environment.GetCommandLineArgs().Contains("--related-motion")?Cards(901,6):null));
             }
             return new(HttpStatusCode.NotFound);
         }
@@ -252,6 +252,37 @@ public sealed partial class Main
                 AppWindow.Resize(size);
                 await Wait(()=>decoding.Count==0);
                 Check(page=="搜索结果" && books.All(b=>b.Data!=null) && cache.Bytes<=PixelBudget,"20 details returned, decoders drained, covers within budget");
+                return;
+            }
+            if(Environment.GetCommandLineArgs().Contains("--related-motion")){
+                await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
+                await Wait(()=>results.Count>0);
+                var parent=results[0];
+                Open(parent);
+                await Wait(()=>current==parent && parent.Data!=null && Detail.ScrollableHeight>0);
+                Detail.ChangeView(null,Detail.ScrollableHeight,null,true);
+                var child=((List<Book>)Related.ItemsSource)[0];
+                for(int i=0;i<3;i++){
+                    await Wait(()=>Picture(Tile(Related,child))?.Source!=null);
+                    var tile=Tile(Related,child);
+                    var parentOffset=Detail.VerticalOffset;
+                    var art=Picture(tile).Source;
+                    Check(parentOffset>0 && (child.Data==null)==(i==0),"related scroll and cache "+i);
+                    void Click(){
+                        Pick(tile.Children[0],null);
+                        Check(relatedStart is {} p && p.Y>0 && p.Y<Surface.ActualHeight && FlyingImage.Source==art,"lift thumbnail "+i);
+                    }
+                    if(i==2){Click();await Task.Delay(95);Back();}
+                    else{
+                        if(i==0)await Film("related",Click,650);
+                        else Click();
+                        await Wait(()=>current==child && child.Data!=null && flightSource==null);
+                        Check(Poster.Source!=null && Poster.Opacity==1 && Detail.VerticalOffset<1,"child settled "+i);
+                        Back();
+                    }
+                    await Wait(()=>current==parent && flightSource==null && Math.Abs(Detail.VerticalOffset-parentOffset)<1);
+                    Check(Poster.Opacity==1 && FlyingImage.Source==null && Layer(Detail).Clip==null,"restored parent "+i);
+                }
                 return;
             }
             if(Environment.GetCommandLineArgs().Contains("--nav-flow")){
