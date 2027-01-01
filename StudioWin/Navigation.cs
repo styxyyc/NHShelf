@@ -66,40 +66,64 @@ public sealed partial class Main
         visual.StartAnimation("Translation",slide);
     }
 
-    // A recycled Image can have a Source before its pixels reach the compositor.
-    // Hold just the outgoing viewport for the list's layout and first render.
+    static int SidebarIndex(string name)=>name switch{
+        "发现"=>0,"探索"=>1,"收藏"=>2,"历史"=>3,"书库"=>4,"下载"=>5,"设置"=>6,"账户"=>7,_=>-1
+    };
+
     async void SwitchList(Action commit,float x,float y)
     {
         int version=navigation;
-        if(Detail.Visibility==Visibility.Visible){
+        if(Detail.Visibility==Visibility.Visible || !preferences.AnimationsEnabled){
             commit();
             return;
         }
-        if(Still.Source==null){
-            var bitmap=new RenderTargetBitmap();
-            await bitmap.RenderAsync(Surface);
-            if(version!=navigation)return;
-            Still.Source=bitmap;
-            PreviousList.Visibility=Visibility.Visible;
-        }
+        var before=page;
+        var bitmap=new RenderTargetBitmap();
+        await bitmap.RenderAsync(Surface);
+        if(version!=navigation)return;
+        ElementCompositionPreview.SetIsTranslationEnabled(Still,true);
+        Still.Source=bitmap;
+        PreviousList.IsHitTestVisible=false;
+        PreviousList.Visibility=Visibility.Visible;
         commit();
-        Frame(()=>Frame(()=>{
-            if(!preferences.AnimationsEnabled){DropStill();return;}
+        if(version!=navigation)return;
+        int from=SidebarIndex(before),to=SidebarIndex(page);
+        int direction=from>=0 && to>=0?Math.Sign(to-from):0;
+        float enter=direction==0?y*.55f:direction*14;
+        float exit=direction==0?0:-direction*7;
+        int duration=225,fade=105;
+        if(direction!=0)x=0;
+#if SHELF_CHECKS
+        if(navVariant=='A'){enter=direction*4;exit=0;duration=145;fade=75;}
+        if(navVariant=='C'){enter=exit=0;duration=fade=0;}
+        TraceNav(before,page,direction,"commit");
+#endif
+        // Keep one viewport until the destination has been arranged. Only the
+        // outgoing animations own its lifetime, never the longer incoming slide.
+        Frame(()=>{
+            if(!preferences.AnimationsEnabled || duration==0){DropStill();return;}
             var batch=Layer(Still).Compositor.CreateScopedBatch(Microsoft.UI.Composition.CompositionBatchTypes.Animation);
-            FadePart(Still,1,0,0,135);
-            Slide(ShelfContent,x*.45f,y*.55f,205);
+            FadePart(Still,1,0,0,fade);
+            if(exit!=0)Slide(Still,0,exit,fade);
             batch.Completed+=(_,_)=>{if(version==navigation)DropStill();};
             batch.End();
-        }));
+            Slide(Tools,x*.45f,enter,duration);
+            Slide(Scroll,x*.45f,enter,duration);
+        });
     }
     void DropStill()
     {
+#if SHELF_CHECKS
+        TraceNav(page,page,0,"release");
+#endif
         PreviousList.Visibility=Visibility.Collapsed;
-        Layer(Still).StopAnimation("Opacity");
-        Layer(Still).Opacity=1;
+        var visual=Layer(Still);
+        visual.StopAnimation("Opacity");
+        visual.StopAnimation("Translation");
+        visual.Opacity=1;
+        Still.Translation=Vector3.Zero;
         Still.Source=null;
     }
-
     void Frame(Action action)
     {
         int version=navigation;
