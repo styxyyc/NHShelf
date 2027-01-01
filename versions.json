@@ -5,15 +5,15 @@
   "clients": {
     "windows": {
       "platform": "Windows",
-      "version": "6.1.1",
-      "tag": "v6.1.1",
-      "commit": "27b72c12c03f6b2e6ad88a3d1e4ce54c498e7283",
+      "version": "6.1.2",
+      "tag": "v6.1.2",
+      "commit": "842c00774c730ab8fe956f0c80e77ca6ebbbd476",
       "system": "Windows",
       "arch": "x64",
       "internal": {},
       "packages": [
-        "NHShelf-6.1.1-Windows-x64-Setup.exe",
-        "NHShelf-6.1.1-Windows-x64.zip"
+        "NHShelf-6.1.2-Windows-x64-Setup.exe",
+        "NHShelf-6.1.2-Windows-x64.zip"
       ],
       "requiresSigning": false,
       "checksums": "SHA256SUMS.txt",
