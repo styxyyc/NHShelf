@@ -25,12 +25,13 @@ public sealed partial class Main
     }
 
     void SavePreference(Preferences value){
-        store?.Put(Owner,"preferences","desktop",value);
+        try{store?.Put(Owner,"preferences","desktop",value);}
+        catch(IOException){Tip("设置仅本次生效，请检查磁盘和数据库占用");}
         var old=desktopPrefs;
         desktopPrefs=value;
         Root.RequestedTheme=value.Theme;
         size=value.Cover;
-        if(old.MemoryLimit!=value.MemoryLimit)TrimImages();
+        if(old.MemoryLimit!=value.MemoryLimit)cache.Trim(PixelBudget,targets.ContainsKey);
         if(old.DiskLimit!=value.DiskLimit)online.Thumbnails?.Resize(value.DiskLimit);
     }
     TextBlock Section(string text,string hint=null){

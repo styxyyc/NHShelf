@@ -7,11 +7,15 @@ namespace Shelf;
 internal sealed class UserStore : IDisposable
 {
     readonly Api.Sqlite db;
+    readonly string path;
+    internal readonly VisitWriter Visits;
     static readonly byte[] Entropy="NHShelf.Native/account/v1"u8.ToArray();
     public UserStore(string root)
     {
         Directory.CreateDirectory(root);
-        db=new(Path.Combine(root,"winui-v1.sqlite"));
+        path=Path.Combine(root,"winui-v1.sqlite");
+        db=new(path);
+        Visits=new(path);
         db.Run("PRAGMA busy_timeout=3000");
         db.Run("PRAGMA secure_delete=ON");
         db.Run("CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,name TEXT NOT NULL,secret BLOB NOT NULL,active INTEGER)");
@@ -43,43 +47,33 @@ internal sealed class UserStore : IDisposable
     public void Forget(int id)=>db.Run("DELETE FROM accounts WHERE id=?",id);
     public void Put<T>(int owner,string kind,string edition,T record)=>
         db.Run("INSERT OR REPLACE INTO shelf VALUES(?,?,?,?)",owner,kind,edition,Api.Codec.Write(record));
-    readonly Dictionary<(int Owner,string Edition),SavedBook> visits=new();
-    Task writing=Task.CompletedTask;
-    bool draining;
-    public event Action<int> HistoryWriteFailed;
-    public void QueueVisit(int owner,SavedBook visit){
-        lock(visits){
-            visits[(owner,visit.Edition)]=visit;
-            if(draining)return;
-            draining=true;
-            writing=Task.Run(DrainVisits);
-        }
-    }
-    void DrainVisits(){
-        while(true){
-            KeyValuePair<(int Owner,string Edition),SavedBook> item;
-            lock(visits){
-                if(visits.Count==0){draining=false;return;}
-                item=visits.First();
-                visits.Remove(item.Key);
-            }
-            try{Put(item.Key.Owner,"history",item.Key.Edition,item.Value);}
-            catch(IOException){HistoryWriteFailed?.Invoke(item.Key.Owner);}
-        }
-    }
-    // No UI dispatch is needed by the writer. Finish older saves before restoring or deleting history.
     public List<T> Read<T>(int owner,string kind){
-        if(kind=="history")writing.GetAwaiter().GetResult();
         return db.Get("SELECT data FROM shelf WHERE owner=? AND kind=? ORDER BY rowid DESC",
             r=>Api.Codec.Read<T>(r.Bytes()),owner,kind);
     }
     public void Remove(int owner,string kind,string edition){
-        if(kind=="history")writing.GetAwaiter().GetResult();
         db.Run("DELETE FROM shelf WHERE owner=? AND kind=? AND edition=?",owner,kind,edition);
     }
+    internal async Task RemoveVisitsAsync(int owner,string edition,string folder){
+        await Visits.FlushAsync().ConfigureAwait(false);
+        await Task.Run(()=>{
+            using var db=new Api.Sqlite(path);
+            db.Run("PRAGMA busy_timeout=3000");
+            db.Run("PRAGMA secure_delete=ON");
+            db.Transaction(()=>{
+                List<string> keys=edition!=null?[edition]:db.Get("SELECT edition FROM shelf WHERE owner=? AND kind='history'",r=>r.Text(),owner);
+                foreach(var key in keys){
+                    if(key!=Path.GetFileName(key))throw new InvalidDataException("无效阅读记录");
+                    db.Run("DELETE FROM shelf WHERE owner=? AND kind='history' AND edition=?",owner,key);
+                    var file=Path.Combine(folder,key+".json");
+                    if(File.Exists(file))File.Delete(file);
+                }
+            });
+        }).ConfigureAwait(false);
+    }
     public void Dispose(){
-        try{writing.GetAwaiter().GetResult();}
-        finally{db.Dispose();}
+        Visits.Dispose();
+        db.Dispose();
     }
 }
 

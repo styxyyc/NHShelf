@@ -75,12 +75,13 @@ public class Book : INotifyPropertyChanged
     internal string Edition {
         get {
             if(LocalKey!=null)return LocalKey;
-            var path=(Data?.Cover.Path??FileName??"").TrimStart('/').Split('/');
-            string media=path is ["galleries",var code,_] && code.Length is >0 and <=64 && code.All(char.IsAsciiDigit)?"media-"+code+"-":"";
-            return $"web-{Id}-{media}pages-{Pages}";
+            return WebEdition(Id,Data?.Cover.Path??FileName,Pages);
         }
     }
+    internal static string WebEdition(int id,string cover,int pages)=>
+        $"web-{id}-{Backup.Envelope.SiteEdition(cover,pages)??$"pages-{pages}"}";
     public bool Finished=>Pages>0 && LastPage==Pages;
+    internal int? ReadingStart=>Finished?1:LastPage>0?LastPage:null;
     public string Caption=>LastPage==0?Author:
         $"{(Finished?"已读完":"继续阅读")} · 第 {LastPage} 页 · 最远 {Furthest} 页";
     public Visibility WebActions=>LocalPath==null?Visibility.Visible:Visibility.Collapsed;

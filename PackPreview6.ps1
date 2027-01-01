@@ -61,5 +61,6 @@ if($LASTEXITCODE){throw "ISCC failed $LASTEXITCODE"}
 if(Compare-Object $manifest (Get-PayloadManifest)){throw 'Payload changed during compile'}
 [IO.Directory]::CreateDirectory($target) | Out-Null
 [IO.File]::Move("$stage/$name","$target/$name")
+[IO.File]::WriteAllLines("$target/$BuildTag-payload.sha256",[string[]]$manifest)
 "Files $($manifest.Count), NHShelf.dll $business, Core $core, Pixels $PixelsHash"
 Get-FileHash -LiteralPath "$target/$name"

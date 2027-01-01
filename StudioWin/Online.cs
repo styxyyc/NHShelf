@@ -113,7 +113,7 @@ public sealed partial class Main
             }
             token.ThrowIfCancellationRequested();
             SwitchList(()=>{
-                if(!replace){RememberPage();PushState(Snapshot());}
+                if(!replace){RememberPage();trail.Push(Snapshot());}
                 PrepareList();
                 if(next.Deck!=null){priorExplore=savedExplore;reviewExplore=false;}
                 feed=next;

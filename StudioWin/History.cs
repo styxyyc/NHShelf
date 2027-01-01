@@ -24,6 +24,7 @@ public sealed partial class Main
     void RestoreHistory()
     {
         readingStates.Clear();
+        var restored=new HashSet<int>();
         foreach(var entry in store.Read<SavedBook>(Owner,"history")){
             if(entry.LocalPath==null && entry.Edition!=$"web-{entry.Card.Id}-{Backup.Envelope.SiteEdition(entry.Card.Thumbnail,entry.Card.NumPages)}")continue;
             TrackReading(entry.Edition,entry.Page,entry.Furthest,entry.Card.NumPages);
@@ -32,9 +33,10 @@ public sealed partial class Main
             if(entry.LocalPath!=null)b=new Book{Id=entry.Card.Id,Title=entry.Card.Title,Pages=entry.Card.NumPages,Tags=[],Author="本地漫画",
                 Language="und",LocalPath=entry.LocalPath,LocalKey=entry.Edition};
             else{
-                if(history.Any(item=>item.Id==entry.Card.Id))continue;
+                if(restored.Contains(entry.Card.Id))continue;
                 b=online.Restore(entry);
                 if(b.Edition!=entry.Edition)continue;
+                restored.Add(b.Id);
             }
             b.Visited=entry.At;
             b.LastPage=entry.Page;
@@ -52,7 +54,7 @@ public sealed partial class Main
         NotifyProgress(book);
         history.Remove(book);
         history.Insert(0,book);
-        store?.QueueVisit(Owner,SavedBook.From(book));
+        store?.Visits.Queue(Owner,SavedBook.From(book));
         TrackReading(book.Edition,p.Page,p.Furthest,book.Pages);
     }
     static void NotifyProgress(Book b)
@@ -61,10 +63,24 @@ public sealed partial class Main
         b.Update(nameof(Book.Reading));
         b.Update(nameof(Book.Caption));
     }
-    void DeleteVisit(Book book)
+    Task historyChange=Task.CompletedTask;
+    async Task<bool> RemoveVisits(string edition){
+        var token=session.Token;
+        var owner=Owner;
+        string folder=Path.Combine(ProfileRoot,"progress");
+        Root.IsHitTestVisible=false;
+        try{
+            historyChange=store.RemoveVisitsAsync(owner,edition,folder);
+            await historyChange;
+            return !token.IsCancellationRequested;
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException or InvalidDataException){
+            if(!token.IsCancellationRequested)Tip("清除失败，请检查文件权限或数据库占用");
+            return false;
+        }finally{Root.IsHitTestVisible=true;historyChange=Task.CompletedTask;}
+    }
+    async Task DeleteVisit(Book book)
     {
-        if(File.Exists(ProgressPath(book.Edition)))File.Delete(ProgressPath(book.Edition));
-        store.Remove(Owner,"history",book.Edition);
+        if(!await RemoveVisits(book.Edition))return;
         readingStates.Remove(book.Edition);
         history.Remove(book);
         book.LastPage=book.Furthest=0;
@@ -81,10 +97,7 @@ public sealed partial class Main
 #endif
         await Present(confirm);
         if(!yes || store==null)return;
-        foreach(var record in store.Read<SavedBook>(Owner,"history")){
-            if(File.Exists(ProgressPath(record.Edition)))File.Delete(ProgressPath(record.Edition));
-            store.Remove(Owner,"history",record.Edition);
-        }
+        if(!await RemoveVisits(null))return;
         foreach(var book in history){book.LastPage=book.Furthest=0;NotifyProgress(book);}
         history.Clear();
         readingStates.Clear();
@@ -93,9 +106,9 @@ public sealed partial class Main
     async void ContinueReading(object sender,RoutedEventArgs args)
     {
         if(history.FirstOrDefault(b=>b.LastPage>0) is not Book book)return;
-        if(book.LocalPath!=null){await OpenArchive(book.LocalPath);return;}
+        if(book.LocalPath!=null){await OpenArchive(book.LocalPath,book.ReadingStart,book);return;}
         if(book.Data==null)await OpenOnline(book.Id);
         else Open(book);
-        if(current==book)Reader(Math.Max(1,book.LastPage),true);
+        if(current==book)Reader(book.ReadingStart);
     }
 }

@@ -46,6 +46,39 @@ public sealed partial class Main
         }
     }
 
+    async Task ScrollCheck(Action<bool,string> check,Func<Func<bool>,Task> wait){
+        await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
+        await wait(()=>page=="搜索结果" && Still.Source==null);
+        desktopPrefs=desktopPrefs with{AutoPage=false};
+        var items=Enumerable.Range(2000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
+        ShowList(prepared:items);
+        await wait(()=>Scroll.ScrollableHeight>2000 && decoding.Count==0);
+        for(int pass=0;pass<2;pass++){
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            var times=new List<double>();
+            void Tick(object s,object e)=>times.Add(clock.Elapsed.TotalMilliseconds);
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Tick;
+            int reads=Book.Requests;
+            var elapsed=0d;
+            try{
+                for(int i=1;i<=80;i++){
+                    var t=clock.Elapsed.TotalMilliseconds;
+                    Scroll.ChangeView(null,(40-Math.Abs(40-i))*60,null,true);
+                    elapsed+=clock.Elapsed.TotalMilliseconds-t;
+                    await Task.Delay(22);
+                }
+                await Task.Delay(150);
+            }finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Tick;}
+            var gaps=times.Zip(times.Skip(1),(a,b)=>b-a).Order().ToArray();
+            var (first,last)=VisibleRange();
+            var actual=realized.Where(p=>Top(p.Key,Scroll)<Scroll.ViewportHeight && Top(p.Key,Scroll)+p.Key.ActualSize.Y>0).Select(p=>p.Value).ToArray();
+            check(first==actual.Min() && last==actual.Max(),"visible range matches visual coordinates");
+            check(gaps.Length>1 && Scroll.VerticalOffset<1 && Picture(Tile(Books,items[0]))?.Source!=null,
+                $"scroll {pass} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={rangesMeasured} transforms={transformsMeasured}");
+            plansMeasured=rangesMeasured=transformsMeasured=0;
+        }
+    }
+    int plansMeasured,rangesMeasured,transformsMeasured;
     async Task CheckExplore()
     {
         Directory.CreateDirectory(output);
@@ -103,6 +136,49 @@ public sealed partial class Main
             Check(RustCore.Available && AppWindow.Position.X<0 && !AppWindow.IsShownInSwitchers,"offscreen, native core");
             store=new(checkRoot);
             UseProfile(null,null);
+            if(Environment.GetCommandLineArgs().Contains("--stage-mix")){
+                using var process=System.Diagnostics.Process.GetCurrentProcess();
+                var path=Path.Combine(checkRoot,"synthetic.cbz");
+                using(var zip=System.IO.Compression.ZipFile.Open(path,System.IO.Compression.ZipArchiveMode.Create)){
+                    for(int p=1;p<=6;p++){
+                        using var target=zip.CreateEntry(p+".png").Open();
+                        await target.WriteAsync(await SampleArt(p));
+                    }
+                }
+                await library.ImportAsync([path]);
+                await Browse(new(),"发现",replace:true);
+                await Wait(()=>page=="发现" && results.Count>=20 && Still.Source==null);
+                for(int i=0;i<4;i++){
+                    SelectPage("探索");
+                    await Wait(()=>Offered!=null && !flowing && Still.Source==null);
+                    await MoveOffer(1);
+                    await Wait(()=>!flowing && CentralImage.Source!=null);
+                    var selected=Offered;
+                    OfferDetail(null,null);
+                    await Wait(()=>current==selected && current.Data!=null && flightSource==null);
+                    Back();
+                    await Wait(()=>current==null && flightSource==null);
+                    Check(Offered==selected,"shared cover returns to correct work");
+                    SelectPage("书库");
+                    await Wait(()=>page=="书库" && results.Count==1 && Still.Source==null);
+                    await OpenArchive(path,i+1,results[0]);
+                    await Wait(()=>readingView?.ReadyPage(i+1)==true);
+                    await readingView.Show(i+2);
+                    CloseReader();
+                    SelectPage("下载");
+                    await Wait(()=>page=="下载" && Still.Source==null);
+                    SelectPage("发现");
+                    await Wait(()=>page=="发现" && Still.Source==null && decoding.Count==0);
+                    process.Refresh();
+                    Check(history.Any(b=>b.LocalPath==path && b.LastPage==i+2),
+                        $"mixed {i+1} private={process.PrivateMemorySize64>>20} working={process.WorkingSet64>>20} managed={GC.GetTotalMemory(false)>>20} handles={process.HandleCount} threads={process.Threads.Count} covers={cache.Bytes>>20} cpuMs={process.TotalProcessorTime.TotalMilliseconds:F0}");
+                }
+                return;
+            }
+            if(Environment.GetCommandLineArgs().Contains("--scroll-check")){
+                await ScrollCheck(Check,Wait);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--browse-health")){
                 await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
                 await Wait(()=>page=="搜索结果" && Still.Source==null && results.Count>=20);
@@ -118,11 +194,11 @@ public sealed partial class Main
                     Back();
                     await Wait(()=>current==null && Detail.Visibility==Visibility.Collapsed);
                     process.Refresh();
-                    File.AppendAllText(trace,$"cycle={i+1} privateMiB={process.PrivateMemorySize64>>20} workingMiB={process.WorkingSet64>>20} handles={process.HandleCount} coversMiB={resident>>20} decoding={decoding.Count} managedMiB={GC.GetTotalMemory(false)>>20}\n");
+                    File.AppendAllText(trace,$"cycle={i+1} privateMiB={process.PrivateMemorySize64>>20} workingMiB={process.WorkingSet64>>20} handles={process.HandleCount} coversMiB={cache.Bytes>>20} decoding={decoding.Count} managedMiB={GC.GetTotalMemory(false)>>20}\n");
                 }
                 AppWindow.Resize(size);
                 await Wait(()=>decoding.Count==0);
-                Check(page=="搜索结果" && books.All(b=>b.Data!=null) && resident<=PixelBudget,"20 details returned, decoders drained, covers within budget");
+                Check(page=="搜索结果" && books.All(b=>b.Data!=null) && cache.Bytes<=PixelBudget,"20 details returned, decoders drained, covers within budget");
                 return;
             }
             if(Environment.GetCommandLineArgs().Contains("--nav-flow")){
@@ -240,6 +316,6 @@ public sealed partial class Main
             Check(ForwardOffer.TransformToVisual(Root).TransformPoint(default).X+ForwardOffer.ActualWidth<=Root.ActualWidth && OfferRead.ActualWidth>=68 && BackOffer.ActualWidth==48,"420 DIP single row and usable reading button");
             File.AppendAllText(trace,"OK\n");
         }catch(Exception ex){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+ex);}
-        finally{NextNavigation();session.Cancel();store?.Dispose();Application.Current.Exit();}
+        finally{NextNavigation();session.Cancel();if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
     }
 }

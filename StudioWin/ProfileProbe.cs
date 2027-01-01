@@ -72,7 +72,7 @@ public sealed partial class Main
             Check(ranked.Contains(b) && !ranked.Contains(bad),"rust rank with history favorites and negative feedback");
             await Authenticate("second-test-secret");
             Check(Owner==13 && history.Count==0 && authors.Count==0 && !all.Any(x=>x.Favorite),"account isolation");
-            store.Dispose();
+            await store.Visits.FlushAsync();store.Dispose();
             store=new(checkRoot);
             Check(store.Active==13 && store.Accounts.Count==2 && store.Key(12)=="first-test-secret","DPAPI reopen");
             await Authenticate(store.Key(12),12);
@@ -86,7 +86,7 @@ public sealed partial class Main
             Move("历史");
             await Task.Delay(400);
             Check(results.Contains(b) && b.Caption.Contains("16"),"history list");
-            DeleteVisit(b);
+            await DeleteVisit(b);
             Check(store.Read<SavedBook>(Owner,"history").Count==0 && b.LastPage==0 && !File.Exists(ProgressPath(b.Edition)),"delete and reset");
             try{await Authenticate("expired-test");}catch(Api.UserError e) when(e.Kind==Api.ErrorKind.Auth){}
             Check(Owner==12 && store.Active==12,"expired credentials rejected");
@@ -94,6 +94,6 @@ public sealed partial class Main
             UseProfile(null,null);
             Check(Owner==0 && store.Active==0 && store.Accounts.Count==1,"logout");
         }catch(Exception ex){File.AppendAllText(trace,ex.GetType().Name+" "+ex.Message+" "+ex.StackTrace);}
-        finally{store?.Dispose();Application.Current.Exit();}
+        finally{if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
     }
 }

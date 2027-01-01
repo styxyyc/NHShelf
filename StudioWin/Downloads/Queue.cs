@@ -28,6 +28,8 @@ internal sealed class Job
     internal long Bytes,Last,Tick;
     internal string Note;
     internal CancellationTokenSource Stop;
+    internal string IndexedEdition=>Indexed && State==Phase.Completed && Metadata!=null
+        ?Book.WebEdition(Metadata.Id,Metadata.Cover.Path,Metadata.NumPages):null;
     internal int Total=>Metadata?.NumPages??Request.Pages;
 }
 internal record DownloadResult(string Path,Api.Book Metadata);
@@ -47,12 +49,22 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
     internal Job[] Jobs {get{lock(gate)return jobs.ToArray();}}
     public IReadOnlyList<DownloadRequest> Pending=>Jobs.Select(j=>j.Request).ToArray();
 
+    internal bool Damaged {get;private set;}
     internal DownloadQueue(string root,Func<Job,Options,CancellationToken,Task<string>> run)
     {
         path=Path.Combine(root,"queue.json");
         Directory.CreateDirectory(root);
         transfer=run;
-        var saved=File.Exists(path)?JsonSerializer.Deserialize<Store>(File.ReadAllBytes(path)):null;
+        Store saved=null;
+        if(File.Exists(path)){
+            try{
+                saved=JsonSerializer.Deserialize<Store>(File.ReadAllBytes(path));
+                if(saved?.Jobs==null || saved.Jobs.Any(j=>j?.Request==null))throw new JsonException();
+            }catch(JsonException){
+                Damaged=true;
+                saved=null;
+            }
+        }
         Settings=saved?.Settings?.Normalize()??new(Path.Combine(root,"Files"),Mode:DownloadMode.Automatic);
         jobs=saved?.Jobs??[];
         hold=saved?.Hold??false;
@@ -66,7 +78,10 @@ internal sealed class DownloadQueue : IDownloadSubmission, IDisposable
     }
     void Save(){
         File.WriteAllBytes(path+".tmp",JsonSerializer.SerializeToUtf8Bytes(new Store(Settings,jobs,hold)));
-        File.Move(path+".tmp",path,true);
+        if(Damaged){
+            File.Replace(path+".tmp",path,path+"."+Guid.NewGuid().ToString("N")+".invalid");
+            Damaged=false;
+        }else File.Move(path+".tmp",path,true);
     }
     public void Submit(IReadOnlyList<DownloadRequest> requests){
         lock(gate){

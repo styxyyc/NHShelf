@@ -150,7 +150,7 @@ public sealed partial class Main
             batchEdits=null;
             if(selecting && selection.Count==0)Clear();
             if(!desired && accepted>0){
-                foreach(var s in trail)if(s.Feed?.Route.Area==Api.Area.Favorites)s.Feed.Items.RemoveAll(b=>!b.Favorite);
+                trail.RemoveUnfavorited();
                 if(page=="收藏" && feed!=null){
                     feed.Items.RemoveAll(b=>!b.Favorite);
                     if(current==null){

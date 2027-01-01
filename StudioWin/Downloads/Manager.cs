@@ -74,6 +74,7 @@ public sealed partial class Main
         if(DownloadProbe)transfer=async (_,_,ct)=>{await Task.Delay(Timeout.Infinite,ct);return null;};
 #endif
         var bound=manager=new DownloadQueue(root,transfer);
+        if(bound.Damaged)Tip("下载记录损坏，已暂停恢复。下次保存将备份原记录，下载文件不受影响。");
         bound.Completed+=r=>dispatcher.TryEnqueue(()=>{
             if(manager!=bound || token.IsCancellationRequested)return;
             RegisterDownload(r);

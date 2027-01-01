@@ -6,7 +6,7 @@
 AppId=NHShelf.Preview.{#BuildTag}
 AppName={#Product} Preview {#BuildTag}
 AppVersion={#Ver}
-AppVerName={#Product} RC1 Preview {#BuildTag} {#Ver}
+AppVerName={#Product} Stage 1 Preview {#BuildTag} {#Ver}
 AppPublisher=styxyyc
 AppPublisherURL={#Project}
 AppSupportURL={#Project}/issues

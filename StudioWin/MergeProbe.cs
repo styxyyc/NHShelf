@@ -150,7 +150,7 @@ public sealed partial class Main
                 Check(results.Count==3 && ShelfContent.Visibility==Visibility.Visible,"settings back to library");
                 UseProfile(new(13,"B"),"synthetic-B");
                 Check(desktopPrefs==new Preferences() && manager.Settings.Auto,"other profile defaults");
-                store.Dispose();
+                await store.Visits.FlushAsync();store.Dispose();
                 store=new(DataRoot);
                 Login();
                 Check(desktopPrefs.Disk==128 && size==204 && Root.RequestedTheme==ElementTheme.Dark &&
@@ -180,6 +180,6 @@ public sealed partial class Main
             var report=await Track(library.ImportAsync([file,Path.GetDirectoryName(file)],session.Token));
             Check(library.Search().Count==3 && report.Issues.Count==0,"file and directory import deduplicated");
         }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
-        finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
+        finally{manager?.Dispose();session.Cancel();ReleaseLibrary();if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
     }
 }

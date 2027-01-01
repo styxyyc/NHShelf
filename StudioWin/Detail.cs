@@ -10,8 +10,6 @@ namespace Shelf;
 public sealed partial class Main
 {
     readonly Windows.UI.ViewManagement.AccessibilitySettings contrast=new();
-    // Furthest is lifetime history. A reread can already be halfway through.
-    bool Finished=>current.Finished;
     enum BackdropStyle { Light, Blur, Plain }
     BackdropStyle backdropStyle=BackdropStyle.Light;
     void PosterReady(object sender,RoutedEventArgs e){
@@ -94,7 +92,7 @@ public sealed partial class Main
         var job=DetailJob;
         if(job==null){queue.RemoveAll(b=>b.Id==current.Id);Enqueue([current]);return;}
         if(job.State==Phase.Completed && File.Exists(job.File)){
-            if(MatchingDownload()==job)_=ReadDownloaded(job.File,current,Finished?1:current.LastPage>0?current.LastPage:null,localOnly:true);
+            if(MatchingDownload()==job)_=ReadDownloaded(job.File,current,current.ReadingStart,localOnly:true);
             else OpenOutput(job.File);
             return;
         }

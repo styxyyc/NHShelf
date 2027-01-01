@@ -22,7 +22,6 @@ public sealed partial class Main : Window
     List<Book> results=[];
     readonly List<Book> history=[], queue=[];
     readonly HashSet<Book> selection=[];
-    readonly Stack<State> trail=[];
     string page="发现", query="";
     Book current,anchor;
     int columns, size=146, noticeVersion;
@@ -65,7 +64,7 @@ public sealed partial class Main : Window
             list.ElementClearing+=ClearTile;
             list.ElementPrepared+=(_,e)=>{
                 if(e.Element is Grid tile && Picture(tile) is Image image && list.ItemsSource is IList<Book> items)
-                    image.Source=cache.GetValueOrDefault(items[e.Index])?.Image;
+                    image.Source=cache.ImageFor(items[e.Index]);
                 PlanImages();
             };
         }
@@ -86,6 +85,7 @@ public sealed partial class Main : Window
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>(settingsSearch??Search).Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
         ShortcutKey(VirtualKey.Escape,0,()=>{if(DismissPreview(true))return;if(selecting)Clear();else Back();});
+        AppWindow.Closing+=ClosingWindow;
         Closed+=(_,_)=>{ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
         Root.KeyDown+=ExploreKey;
@@ -96,6 +96,29 @@ public sealed partial class Main : Window
         Empty.Text="正在加载最新作品…";
     }
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDpiForWindow(nint h);
+    async Task FinishReadingAsync(){
+        if(readingView!=null)CloseReader();
+        await historyChange;
+        await store.Visits.FlushAsync();
+    }
+    bool flushingClose;
+    async void ClosingWindow(AppWindow sender,AppWindowClosingEventArgs args){
+        if(store==null)return;
+        args.Cancel=true;
+        if(flushingClose)return;
+        flushingClose=true;
+        Root.IsHitTestVisible=false;
+        try{
+            await Task.Yield();
+            await FinishReadingAsync();
+            sender.Closing-=ClosingWindow;
+            Close();
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException){
+            flushingClose=false;
+            Root.IsHitTestVisible=true;
+            Tip("尚未完成保存，请检查磁盘和数据库后重新关闭");
+        }
+    }
     void ShortcutKey(VirtualKey key,VirtualKeyModifiers mods,Action action)
     {
         var k=new KeyboardAccelerator{Key=key,Modifiers=mods};
@@ -184,7 +207,7 @@ public sealed partial class Main : Window
     }
     void CommitMove(string target,string term,List<Book> next)
     {
-        PushState(Snapshot());
+        trail.Push(Snapshot());
         PrepareList();
         feed=null;
         page=target;
@@ -377,6 +400,7 @@ public sealed partial class Main : Window
         Grid.SetColumnSpan(Shortcuts,compact?6:1);
         Shortcuts.Margin=compact?new Thickness(-8,6,0,0):new Thickness(16,0,0,0);
         ArrangeCards();
+        if(current==null && StreamPage)Frame(()=>Prefetch(scrollReverse));
         ArrangeOffer();
         SizeSettings();
         double detailWidth=Scroll.ActualWidth-2*Math.Max(0,(Scroll.ActualWidth-1360)*.055);
@@ -455,17 +479,22 @@ public sealed partial class Main : Window
     }
     (int first,int last) VisibleRange()
     {
+#if SHELF_CHECKS
+        rangesMeasured++;transformsMeasured++;
+#endif
         int first=int.MaxValue,last=-1;
+        if(realized.Count==0)return(first,last);
+        double origin=Top(Books,Scroll),height=Scroll.ViewportHeight;
         foreach(var (element,index) in realized){
-            var y=element.TransformToVisual(Scroll).TransformPoint(default).Y;
-            if(y<Scroll.ViewportHeight && y+element.ActualSize.Y>0){
+            var y=origin+element.ActualOffset.Y;
+            if(y<height && y+element.ActualSize.Y>0){
                 first=Math.Min(first,index);
                 last=Math.Max(last,index);
             }
         }
         return(first,last);
     }
-    void Prefetch(bool reverse,bool schedule=true)
+    void Prefetch(bool reverse)
     {
         if(current!=null)return;
         var (first,last)=VisibleRange();
@@ -478,7 +507,7 @@ public sealed partial class Main : Window
             if(desktopPrefs.AutoPage && StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
                 _=Append();
         }
-        if(schedule)PlanImages();
+        PlanImages();
     }
     void Shortcut(object sender,RoutedEventArgs e)
     {
@@ -585,7 +614,7 @@ public sealed partial class Main : Window
                 bool accepted=false;
                 confirm.PrimaryButtonClick+=(_,_)=>accepted=true;
                 await Present(confirm);
-                if(accepted){DeleteVisit(b);ShowList(Scroll.VerticalOffset);}
+                if(accepted){await DeleteVisit(b);ShowList(Scroll.VerticalOffset);}
             };
             menu.Items.Add(remove);
             if(b.LocalPath!=null){menu.ShowAt(card,e.GetPosition(card));return;}
@@ -629,8 +658,8 @@ public sealed partial class Main : Window
     {
         var filling=current==b && !push && restore==null && !DetailContent.IsHitTestVisible;
         DetailContent.IsHitTestVisible=b.Data!=null;
-        var cover=(origin?.DataContext==b?OriginImage(origin)?.Source:null)??cache.GetValueOrDefault(b)?.Image;
-        if(push)PushState(Snapshot(b,origin?.Name=="Ranked",keyboard));
+        var cover=(origin?.DataContext==b?OriginImage(origin)?.Source:null)??cache.ImageFor(b);
+        if(push)trail.Push(Snapshot(b,origin?.Name=="Ranked",keyboard));
         Clear();
         current=b;
         Detail.DataContext=b;
@@ -692,7 +721,7 @@ public sealed partial class Main : Window
     {
         Stats.Text=$"{current.Lang}     ·     {current.PagesText}     ·     {current.Likes:N0} 人收藏";
         bool resume=current.LastPage>0 || File.Exists(ProgressPath(current.Edition));
-        ReadLabel.Text=Finished?"重新阅读":resume?"继续阅读":"开始阅读";
+        ReadLabel.Text=current.Finished?"重新阅读":resume?"继续阅读":"开始阅读";
         ReadingProgress.Visibility=current.LastPage>0 && current.Pages>0?Visibility.Visible:Visibility.Collapsed;
         if(ReadingProgress.Visibility==Visibility.Visible){
             var percent=Math.Clamp(current.Progress,0,100);
@@ -759,6 +788,6 @@ public sealed partial class Main : Window
     }
     void Similar(object sender,RoutedEventArgs e)=>Explore(current);
     void Read(object sender,RoutedEventArgs e){
-        Reader(Finished?1:Math.Max(1,current.LastPage),!Finished);
+        Reader(current.ReadingStart);
     }
 }

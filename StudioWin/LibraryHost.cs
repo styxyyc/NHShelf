@@ -43,13 +43,18 @@ public sealed partial class Main
         var matching=MatchingEditions(groups,term.Trim());
         var cards=new List<Book>();
         var heat=all.Where(b=>b.Id>0).ToLookup(b=>b.Id,b=>b.Likes);
-        var downloads=manager?.Jobs.Where(j=>j.Metadata!=null).ToLookup(j=>j.Metadata.Id,j=>j.Metadata.NumFavorites);
+        var jobs=manager?.Jobs??[];
+        var web=history.Where(b=>b.LocalPath==null).ToLookup(b=>b.Edition);
+        var completed=jobs.Where(j=>j.IndexedEdition!=null).ToLookup(j=>j.File,StringComparer.OrdinalIgnoreCase);
+        var downloads=jobs.Where(j=>j.Metadata!=null).ToLookup(j=>j.Metadata.Id,j=>j.Metadata.NumFavorites);
         foreach(var editions in groups){
             var entry=editions.FirstOrDefault(e=>matching.Contains(e.LocalKey));
             if(entry==null)continue;
             visited.TryGetValue(entry.LocalKey,out var previous);
+            if(previous==null && completed[entry.Path].FirstOrDefault(j=>j.Metadata.Id==entry.SiteId && j.Total==entry.Pages) is {} download)
+                previous=web[download.IndexedEdition].FirstOrDefault();
             cards.Add(new Book{Id=-1-cards.Count,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
-                Likes=editions.Select(e=>e.Likes>=0?e.Likes:heat[e.SiteId].Concat(downloads?[e.SiteId]??[]).DefaultIfEmpty(-1).Max()).Max(),
+                Likes=editions.Select(e=>e.Likes>=0?e.Likes:heat[e.SiteId].Concat(downloads[e.SiteId]).DefaultIfEmpty(-1).Max()).Max(),
                 Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language=entry.Language,Pages=entry.Pages,
                 Visited=previous?.Visited??default,LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0});
         }
@@ -80,33 +85,16 @@ public sealed partial class Main
         button.Text="停止匹配";
         int matched=0,skipped=0;
         try{
-            var entries=await Track(Task.Run(()=>source.Search(),run.Token));
-            foreach(var entry in entries){
-                run.Token.ThrowIfCancellationRequested();
-                if(entry.Likes>=0)continue;
-
-                var (info,present)=await Task.Run(()=>LocalLibrary.ReadUnmatched(entry),run.Token);
-                run.Token.ThrowIfCancellationRequested();
-                var ids=LocalLibrary.Candidates(entry.Path);
-                if(info==null && !present && (entry.SiteId>0 || ids.Length==1)){
-                    int id=entry.SiteId>0?entry.SiteId:ids[0];
-                    if(ids.Any(n=>n!=id)){skipped++;continue;}
-                    try{info=(await online.ApiClient.Details(id,false,run.Token)).Value;}
-                    catch(Api.UserError ex) when(ex.Kind==Api.ErrorKind.Missing){skipped++;continue;}
-                    run.Token.ThrowIfCancellationRequested();
-                    if(info.Id!=id){skipped++;continue;}
-                }
-                if(info==null || info.NumPages!=entry.Pages || entry.SiteId>0 && info.Id!=entry.SiteId){skipped++;continue;}
-                if(await Track(Task.Run(()=>source.TryAssociateMissing(entry,info),run.Token)))matched++;
-                run.Token.ThrowIfCancellationRequested();
-            }
+            var catalog=online.ApiClient;
+            (matched,skipped)=await Track(Task.Run(()=>source.MatchMissingAsync(catalog,run.Token),run.Token));
+            run.Token.ThrowIfCancellationRequested();
             if(!automatic || matched>0)Tip($"已匹配 {matched} 本，跳过 {skipped} 本。可右键按编号复核。");
         }catch(Exception ex){if(!run.IsCancellationRequested)Tip(ex.Message);}
         finally{
             if(matchingBooks==run){
                 matchingBooks=null;button.Text="按 NH 编号匹配缺失信息（联网）";
                 if(source==library && !session.IsCancellationRequested){
-                    if(matched>0)RefreshLibrary();
+                    if(matched>0 || run.IsCancellationRequested)RefreshLibrary();
                     if(matchAgain){matchAgain=false;AutoMatchLibrary();}
                 }
             }

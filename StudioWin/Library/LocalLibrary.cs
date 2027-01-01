@@ -259,14 +259,35 @@ internal sealed class LocalLibrary : IDisposable
         db.Get("SELECT 1 FROM books WHERE local_key=? AND site_id=? AND pages=? LIMIT 1",r=>true,key,id,pages).Count!=0;
     internal Api.Book Cached(string key)=>db.Get("SELECT data FROM site_details WHERE local_key=?",
         r=>System.Text.Json.JsonSerializer.Deserialize<Api.Book>(r.Bytes()),key).SingleOrDefault();
-    internal static (Api.Book Info,bool Present) ReadUnmatched(LibraryEntry entry){
+    // One serial scan per profile. Never replace an association confirmed while a request was in flight.
+    internal async Task<(int Matched,int Skipped)> MatchMissingAsync(Api.Catalog catalog,CancellationToken token){
+        int matched=0,skipped=0;
+        foreach(var entry in Search()){
+            token.ThrowIfCancellationRequested();
+            if(entry.Likes>=0)continue;
+            var (info,present)=ReadUnmatched(entry);
+            if(info==null && !present){
+                var ids=Candidates(entry.Path);
+                int id=entry.SiteId>0?entry.SiteId:ids.Length==1?ids[0]:0;
+                if(id<=0 || ids.Any(n=>n!=id)){skipped++;continue;}
+                try{info=(await catalog.Details(id,false,token).ConfigureAwait(false)).Value;}
+                catch(Api.UserError ex) when(ex.Kind==Api.ErrorKind.Missing){skipped++;continue;}
+                if(info.Id!=id){skipped++;continue;}
+            }
+            token.ThrowIfCancellationRequested();
+            if(info==null || info.NumPages!=entry.Pages || entry.SiteId>0 && info.Id!=entry.SiteId){skipped++;continue;}
+            if(TryAssociateMissing(entry,info))matched++;
+        }
+        return (matched,skipped);
+    }
+    static (Api.Book Info,bool Present) ReadUnmatched(LibraryEntry entry){
         try{
             if(Archive.FileKey(entry.Path)!=entry.LocalKey)return (null,true);
             var info=Embedded(entry.Path,entry.Pages,out var present);
             return (info,present);
         }catch(Exception e) when(e is IOException or UnauthorizedAccessException){return (null,true);}
     }
-    internal bool TryAssociateMissing(LibraryEntry entry,Api.Book data){
+    bool TryAssociateMissing(LibraryEntry entry,Api.Book data){
         bool linked=false;
         db.Transaction(()=>{
             if(db.Get("SELECT 1 FROM books WHERE local_key=? AND path=? AND NOT EXISTS(SELECT 1 FROM site_details WHERE local_key=?)",

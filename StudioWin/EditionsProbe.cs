@@ -56,6 +56,50 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--lock-check")){
+                var lockedPath=Path.Combine(checkRoot,"lock.cbz");
+                using(var zip=ZipFile.Open(lockedPath,ZipArchiveMode.Create))
+                    for(int i=1;i<=8;i++)zip.CreateEntryFromFile(Path.Combine(AppContext.BaseDirectory,"Native.png"),i+".png");
+                using var blocker=new NativeShelf.Core.Sqlite(Path.Combine(checkRoot,"winui-v1.sqlite"));
+                async Task Block(string name,Func<Task> operation){
+                    blocker.Run("BEGIN IMMEDIATE");
+                    Task pending;
+                    var ticker=System.Diagnostics.Stopwatch.StartNew();
+                    try{
+                        pending=operation();
+                        await Task.Delay(150);
+                        Check(!pending.IsCompleted && ticker.ElapsedMilliseconds<2500,name+" yields while locked "+ticker.ElapsedMilliseconds+"ms");
+                    }finally{blocker.Run("ROLLBACK");}
+                    await pending;
+                }
+                await OpenArchive(lockedPath,2);
+                await Until(()=>readingView?.Current==2 && readingView.Settled);
+                await store.Visits.FlushAsync();
+                await Block("turn, close reader and flush",async ()=>{
+                    for(int i=3;i<=7;i++)await readingView.Show(i);
+                    CloseReader();
+                    await store.Visits.FlushAsync();
+                });
+                await OpenArchive(lockedPath,7);
+                await Until(()=>readingView?.ReadyPage(7)==true);
+                await Block("close barrier",async ()=>{
+                    await readingView.Show(6);
+                    await readingView.Show(7);
+                    await FinishReadingAsync();
+                });
+                var item=history.Single();
+                Check(item.LastPage==7 && store.Read<SavedBook>(12,"history").Single().Page==7,"last page durable");
+                await Block("switch account",async ()=>{
+                    RecordVisit(item,new(7,7));
+                    await Authenticate("second-test-secret");
+                });
+                Check(Owner==13 && history.Count==0,"no cross-profile record");
+                Login(12);
+                Check(history.Single().LastPage==7,"reload progress");
+                await Block("delete",()=>DeleteVisit(history.Single()));
+                Check(!history.Any() && store.Read<SavedBook>(12,"history").Count==0 && File.Exists(lockedPath),"delete does not touch archive");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--health")){
                 await CheckHealth(Check,Until);
                 return;
@@ -156,7 +200,7 @@ public sealed partial class Main
                 Summary(2,1,"reload counts");
                 AppWindow.ResizeClient(new((int)(420*Root.XamlRoot.RasterizationScale),(int)(690*Root.XamlRoot.RasterizationScale)));
                 await Shot("history-compact",520);
-                DeleteVisit(history.Single(b=>b.LocalPath==paths[1]));
+                await DeleteVisit(history.Single(b=>b.LocalPath==paths[1]));
                 Summary(1,1,"remove one record");
                 for(int i=0;i<2;i++){
                     var item=new SavedBook(new NativeShelf.Core.Card(72,"在线版本",Thumbnail:$"galleries/{81+i}/t.jpg",NumPages:10),[],DateTimeOffset.UtcNow,
@@ -168,6 +212,7 @@ public sealed partial class Main
                 ClearHistory(null,null);
                 await Task.Delay(420);
                 await InvokeDialog(historyDialog);
+                await Until(()=>readingStates.Count==0);
                 Login(12);
                 Summary(0,0,"clear survives reload");
                 Check(paths.All(p=>File.ReadAllBytes(p).SequenceEqual(pristine)) && store.Read<SavedBook>(Owner,"history").Count==0,"files preserved and account history empty");
@@ -354,6 +399,6 @@ public sealed partial class Main
                 }
             }
         }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
-        finally{readingView?.Dispose();manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
+        finally{readingView?.Dispose();manager?.Dispose();session.Cancel();ReleaseLibrary();if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
     }
 }

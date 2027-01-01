@@ -154,6 +154,6 @@ public sealed partial class Main
         }catch(Exception ex){
             Environment.ExitCode=1;
             File.AppendAllText(trace,$"FAIL {ex} details={HoverService.details} previews={HoverService.previews} unexpected={HoverService.unexpected}\n");
-        }finally{NextNavigation();session.Cancel();store?.Dispose();Application.Current.Exit();}
+        }finally{NextNavigation();session.Cancel();if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
     }
 }

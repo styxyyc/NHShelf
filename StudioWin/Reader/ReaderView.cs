@@ -317,7 +317,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         int i=Array.BinarySearch(tops,1,source.Count,offset+.5);
         return Math.Clamp(i<0?~i-1:i,1,source.Count);
     }
-    double Width(int i,int count=1)=>Math.Max(1,zoom*(state.Wide?view.ActualWidth:
+    double PageWidth(int i,int count=1)=>Math.Max(1,zoom*(state.Wide?view.ActualWidth:
         Math.Min((view.ActualWidth-4*(count-1))/count,view.ActualHeight/ratios[i])));
     void LayoutStrip(){
         if(!geometryDirty && layoutWidth==view.ActualWidth && layoutHeight==view.ActualHeight &&
@@ -364,7 +364,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
                 int bottom=last;
                 if(after>0 && last<source.Count && cache.GetValueOrDefault(last+1)?.IsCompletedSuccessfully==true)bottom++;
                 var ids=Enumerable.Range(first,bottom-first+1).Where(i=>cache[i].IsCompletedSuccessfully).ToArray();
-                sheet.Width=Math.Max(view.ActualWidth,ids.Max(i=>Width(i)));
+                sheet.Width=Math.Max(view.ActualWidth,ids.Max(i=>PageWidth(i)));
                 Place(ids);
                 if(!scrolling || Math.Abs(y-view.VerticalOffset)>.5){
                     view.UpdateLayout();
@@ -378,8 +378,8 @@ internal sealed partial class ReaderView : Grid, IDisposable
                 updating=true;
                 geometryDirty=true;
                 var ids=Enumerable.Range(p,last-p+1).ToArray();
-                sheet.Width=Math.Max(view.ActualWidth,ids.Sum(i=>Width(i,ids.Length))+4*(ids.Length-1));
-                sheet.Height=Math.Max(view.ActualHeight,ids.Max(i=>Width(i,ids.Length)*ratios[i]));
+                sheet.Width=Math.Max(view.ActualWidth,ids.Sum(i=>PageWidth(i,ids.Length))+4*(ids.Length-1));
+                sheet.Height=Math.Max(view.ActualHeight,ids.Max(i=>PageWidth(i,ids.Length)*ratios[i]));
                 Place(ids);
                 view.UpdateLayout();
                 PositionView(keep?view.HorizontalOffset:(sheet.Width-view.ActualWidth)/2,keep?view.VerticalOffset:0,pin);
@@ -414,13 +414,13 @@ internal sealed partial class ReaderView : Grid, IDisposable
     }
     void Place(int[] ids){
         foreach(int i in visible.Keys.Except(ids).ToArray()){sheet.Children.Remove(visible[i]);visible.Remove(i);}
-        double x=Strip?0:(sheet.Width-ids.Sum(i=>Width(i,ids.Length))-4*(ids.Length-1))/2;
+        double x=Strip?0:(sheet.Width-ids.Sum(i=>PageWidth(i,ids.Length))-4*(ids.Length-1))/2;
         foreach(int i in state.RTL && !Strip?ids.Reverse():ids){
             if(!visible.TryGetValue(i,out var image)){
                 image=new Image{Source=cache[i].Result,Stretch=Stretch.Fill};
                 sheet.Children.Add(image);visible[i]=image;
             }
-            image.Width=Width(i,Strip?1:ids.Length);
+            image.Width=PageWidth(i,Strip?1:ids.Length);
             image.Height=image.Width*ratios[i];
             Canvas.SetLeft(image,Strip?(sheet.Width-image.Width)/2:x);
             Canvas.SetTop(image,Strip?tops[i]:(sheet.Height-image.Height)/2);

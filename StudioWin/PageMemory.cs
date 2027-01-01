@@ -4,19 +4,46 @@ namespace Shelf;
 public sealed partial class Main
 {
     // Keep data and anchors, never UI trees or bitmaps. Cover lifetime stays with the LRU.
-    readonly Dictionary<string,(State State,int Membership)> pagesByName=[];
+    sealed class NavigationJournal
+    {
+        readonly Dictionary<string,(State State,int Membership)> pages=[];
+        readonly List<State> back=[];
+        public int Count=>back.Count;
+        public int SavedPages=>pages.Count;
+        public void Clear(){pages.Clear();back.Clear();}
+        public void Remember(State state,int membership)=>pages[state.Page]=(state,membership);
+        public State Recall(string name,int membership){
+            if(!pages.TryGetValue(name,out var slot))return null;
+            return name=="收藏" && slot.Membership!=membership?null:slot.State;
+        }
+        public void Push(State value){
+            if(value.Detail is {Data:null})return;
+            if(back.Count==48)back.RemoveAt(0);
+            back.Add(value);
+        }
+        public bool TryPeek(out State state){
+            state=back.LastOrDefault();
+            return state!=null;
+        }
+        public void Pop()=>back.RemoveAt(back.Count-1);
+        public void RemoveUnfavorited(){
+            foreach(var state in back)
+                if(state.Feed?.Route.Area==NativeShelf.Core.Area.Favorites)state.Feed.Items.RemoveAll(b=>!b.Favorite);
+        }
+    }
+    readonly NavigationJournal trail=new();
     void RememberPage(){
         if(current!=null || page is not ("发现" or "探索" or "书库" or "收藏" or "历史" or "下载" or "设置"))return;
         if(feed==null && page is "发现" or "探索" or "收藏")return;
-        pagesByName[page]=(Snapshot(),membershipRevision);
+        trail.Remember(Snapshot(),membershipRevision);
     }
     bool ResumePage(string name){
-        if(!pagesByName.TryGetValue(name,out var slot))return false;
-        if(name=="收藏" && (account==null || editingFavorites || slot.Membership!=membershipRevision))return false;
-        var state=slot.State;
+        if(name=="收藏" && (account==null || editingFavorites))return false;
+        var state=trail.Recall(name,membershipRevision);
+        if(state==null)return false;
         NextNavigation();
         SwitchList(()=>{
-            PushState(Snapshot());
+            trail.Push(Snapshot());
             PrepareList();
             feed=state.Feed;
             page=name;
@@ -34,15 +61,6 @@ public sealed partial class Main
             if(feed!=null && page!="探索")_=EnrichList(feed.Items,request.Token);
         },0,12);
         return true;
-    }
-    void PushState(State value){
-        if(value.Detail is {Data:null})return;
-        if(trail.Count>=48){
-            var recent=trail.Take(47).Reverse().ToArray();
-            trail.Clear();
-            foreach(var item in recent)trail.Push(item);
-        }
-        trail.Push(value);
     }
     int busyVersion;
     async void LoadingChanged(DependencyObject sender,DependencyProperty prop){

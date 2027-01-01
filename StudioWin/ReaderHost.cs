@@ -77,7 +77,22 @@ public sealed partial class Main
             if(token.IsCancellationRequested || version!=navigation)return;
             if(readingView!=null)CloseReader();
             if(local!=null && archive.Key!=local.LocalKey){Tip("文件已变化，请重新导入");return;}
-            var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??local??new Book{
+            var previous=history.FirstOrDefault(b=>b.LocalKey==archive.Key);
+            // Only an indexed download may borrow the site's history. Independent archives keep their own key.
+            if(previous==null && manager?.Jobs.FirstOrDefault(j=>string.Equals(j.File,path,StringComparison.OrdinalIgnoreCase)) is {IndexedEdition:{} key,Metadata:{} data} &&
+                archive.Count==data.NumPages && library.MatchesDownload(archive.Key,data.Id,data.NumPages)){
+                var web=history.FirstOrDefault(b=>b.LocalPath==null && b.Id==data.Id && b.Edition==key);
+                if(web==null){
+                    var mapped=online.Map(data.Summary);
+                    if(mapped.Edition==key)web=mapped;
+                }
+                if(web!=null){
+                    AttachReader(archive,key,start??web.ReadingStart,web,local);
+                    archive=null;
+                    return;
+                }
+            }
+            var owner=previous??local??new Book{
                 Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
                 Author="本地漫画",Language="und",Tags=[]};
             AttachReader(archive,archive.Key,start,owner);
@@ -88,11 +103,10 @@ public sealed partial class Main
     Job MatchingDownload()=>DetailJob is {State:Phase.Completed,Indexed:true,Metadata:{} data} job &&
         current.Data!=null && data.Id==current.Id && data.NumPages==current.Pages &&
         data.Cover?.Path==current.Data.Cover.Path && File.Exists(job.File)?job:null;
-    void Reader(int start,bool reading)
+    void Reader(int? target)
     {
         if(current?.Data==null){Tip("请重新加载作品详情");return;}
-        if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,reading && current.LastPage==0?null:start,current);return;}
-        int? target=reading && current.LastPage==0?null:start;
+        if(current.LocalPath!=null){_=OpenArchive(current.LocalPath,target,current);return;}
         if(MatchingDownload() is {} job){
             _=ReadDownloaded(job.File,current,target);
             return;
@@ -118,7 +132,7 @@ public sealed partial class Main
             else AttachReader(new WebPages(book.Data,online),book.Edition,target,book);
         }
     }
-    void AttachReader(IPageSource source,string key,int? start,Book owner)
+    void AttachReader(IPageSource source,string key,int? start,Book owner,Book linked=null)
     {
         if(readingView!=null){source.Dispose();return;}
         try{
@@ -131,7 +145,7 @@ public sealed partial class Main
             view.ReturnRequested+=CloseReader;
             view.ProgressChanged+=p=>{
                 RecordVisit(owner,p);
-                if(owner.LocalKey!=null && current?.LocalKey==owner.LocalKey && current!=owner){
+                if(current!=null && current!=owner && (current==linked || owner.LocalKey!=null && current.LocalKey==owner.LocalKey)){
                     current.LastPage=p.Page;current.Furthest=p.Furthest;current.Visited=owner.Visited;
                 }
             };

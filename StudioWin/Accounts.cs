@@ -34,7 +34,6 @@ public sealed partial class Main
         PrepareList();
         RevealList();
         trail.Clear();
-        pagesByName.Clear();
         colors.Clear();
         expandedSettings.Clear();
         savedExplore=priorExplore=null;
@@ -53,7 +52,7 @@ public sealed partial class Main
         queue.Clear();
         authors.Clear();
         votes.Clear();
-        cache.Clear();lru.Clear();resident=0;failedImages.Clear();
+        cache=new();failedImages.Clear();
         desktopPrefs=store.Read<Preferences>(Owner,"preferences").FirstOrDefault()??new();
         changing=true;
         Language.SelectedIndex=Math.Clamp(desktopPrefs.LanguageIndex,0,Book.Names.Length-1);
@@ -88,14 +87,15 @@ public sealed partial class Main
         key=Api.Catalog.NormalizeKey(key);
         var verified=await online.ApiClient.TestKey(key,session.Token);
         if(expected!=0 && verified.Id!=expected)throw new Api.UserError("账号与已有记录不符，请重新输入 API Key。");
-        store.Remember(verified,key);
+        await store.Visits.FlushAsync();
+        await Task.Run(()=>store.Remember(verified,key));
         UseProfile(verified,key);
     }
     async Task StartSession(string[] args)
     {
         store=new(DataRoot);
         var dispatcher=DispatcherQueue;
-        store.HistoryWriteFailed+=id=>dispatcher.TryEnqueue(()=>{
+        store.Visits.Failed+=id=>dispatcher.TryEnqueue(()=>{
             if(id==Owner)Tip("历史记录未写入，请检查磁盘和数据库占用");
         });
         int saved=store.Active;
@@ -166,10 +166,17 @@ public sealed partial class Main
             }
         };
         dialog.Closing+=(_,args)=>{if(authenticating)args.Cancel=true;};
-        dialog.SecondaryButtonClick+=(_,_)=>{
-            store.Forget(Owner);
-            UseProfile(null,null);
-            changed=true;
+        dialog.SecondaryButtonClick+=async (_,args)=>{
+            var deferral=args.GetDeferral();
+            authenticating=true;
+            try{
+                int id=Owner;
+                await store.Visits.FlushAsync();
+                await Task.Run(()=>store.Forget(id));
+                UseProfile(null,null);
+                changed=true;
+            }catch(Exception e){args.Cancel=true;status.Text=Api.UserError.Explain(e);}
+            finally{authenticating=false;deferral.Complete();}
         };
         await Present(dialog);
         password.Password="";

@@ -10,25 +10,43 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace Shelf;
 
+// Owned by one profile. No control references or async operations are held here.
+internal sealed class CoverCache
+{
+    internal sealed record Entry(BitmapImage Image,int Width,long Bytes,LinkedListNode<Book> Node);
+    readonly Dictionary<Book,Entry> entries=[];
+    readonly LinkedList<Book> lru=new();
+    internal long Bytes {get;private set;}
+    internal BitmapImage ImageFor(Book book)=>entries.GetValueOrDefault(book)?.Image;
+    internal bool TryGetValue(Book book,out Entry entry){
+        if(!entries.TryGetValue(book,out entry))return false;
+        lru.Remove(entry.Node);
+        lru.AddFirst(entry.Node);
+        return true;
+    }
+    internal void Store(Book book,BitmapImage image,int width,long budget,Func<Book,bool> visible){
+        if(entries.Remove(book,out var old)){Bytes-=old.Bytes;lru.Remove(old.Node);}
+        long cost=(long)image.PixelWidth*image.PixelHeight*4;
+        entries[book]=new(image,width,cost,lru.AddFirst(book));
+        Bytes+=cost;
+        Trim(budget,visible);
+    }
+    internal void Trim(long budget,Func<Book,bool> visible){
+        while(Bytes>budget){
+            var node=lru.Last;
+            while(node.Previous!=null && visible(node.Value))node=node.Previous;
+            Bytes-=entries[node.Value].Bytes;
+            entries.Remove(node.Value);
+            lru.Remove(node);
+        }
+    }
+}
+
 public sealed partial class Main
 {
     // One UI-thread owner. A larger decode replaces the previous size for the same book.
     long PixelBudget=>desktopPrefs.MemoryLimit*1024L*1024;
-    void TrimImages(){
-        while(resident>PixelBudget){
-            // Prefer evicting offscreen pixels over a visible cover during speculative fills.
-            var node=lru.Last;
-            while(node.Previous!=null && targets.ContainsKey(node.Value))node=node.Previous;
-            var victim=node.Value;
-            resident-=cache[victim].Bytes;
-            cache.Remove(victim);
-            lru.Remove(node);
-            evicted++;
-        }
-    }
-    record Entry(BitmapImage Image,int Width,long Bytes,LinkedListNode<Book> Node);
-    readonly Dictionary<Book,Entry> cache=[];
-    readonly LinkedList<Book> lru=new();
+    CoverCache cache=new();
     readonly Dictionary<Book,CancellationTokenSource> decoding=[];
     int canceledImages;
     readonly HashSet<Book> preloading=[];
@@ -36,8 +54,7 @@ public sealed partial class Main
     readonly HashSet<Image> mounted=[];
     readonly Dictionary<Book,int> demand=[];
     readonly Dictionary<Book,List<Image>> targets=[];
-    long resident,peakBytes;
-    int evicted,discarded,merged;
+    int discarded,merged;
     bool planQueued;
     (List<Book> list,int first,int last,bool reverse) plan;
     int[] ahead=[];
@@ -51,7 +68,7 @@ public sealed partial class Main
         var img=(Image)sender;
         img.Tag=Inside(img,Detail);
         mounted.Add(img);
-        img.Source=img.DataContext is Book b?cache.GetValueOrDefault(b)?.Image:null;
+        img.Source=img.DataContext is Book b?cache.ImageFor(b):null;
         PlanImages();
     }
     void Unmount(object sender,RoutedEventArgs args)
@@ -75,7 +92,7 @@ public sealed partial class Main
     void Rebind(FrameworkElement sender,DataContextChangedEventArgs args)
     {
         var image=(Image)sender;
-        image.Source=args.NewValue is Book b?cache.GetValueOrDefault(b)?.Image:null;
+        image.Source=args.NewValue is Book b?cache.ImageFor(b):null;
         if(sender.IsLoaded)PlanImages();
     }
     static bool Inside(DependencyObject child,DependencyObject parent)
@@ -90,6 +107,9 @@ public sealed partial class Main
         planQueued=true;
         DispatcherQueue.TryEnqueue(()=>{
             planQueued=false;
+#if SHELF_CHECKS
+            plansMeasured++;
+#endif
             // Replace unstarted work, including stale Rust suggestions, on every change of viewport.
             demand.Clear();
             targets.Clear();
@@ -99,6 +119,9 @@ public sealed partial class Main
                 if(img.DataContext is not Book b || img.Parent is not Grid box || box.ActualWidth<=0)continue;
                 var view=current==null?Scroll:Detail;
                 if((img.Tag is true)!=(current!=null))continue;
+#if SHELF_CHECKS
+                transformsMeasured++;
+#endif
                 var pt=box.TransformToVisual(view).TransformPoint(default);
                 if(pt.Y+box.ActualHeight<=0 || pt.Y>=view.ViewportHeight)continue;
                 visible.Add((b,img,box.ActualWidth,pt));
@@ -114,7 +137,6 @@ public sealed partial class Main
                 foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
             }
-            if(current==null && StreamPage && !rangePending && lastScrollFrame==0)Prefetch(plan.reverse,false);
             if(current==null && page!="探索" && plan.list==results)
                 PlanNeighbors();
             missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
@@ -166,8 +188,6 @@ public sealed partial class Main
             views.Add(target);
         }
         if(cache.TryGetValue(b,out var entry)){
-            lru.Remove(entry.Node);
-            lru.AddFirst(entry.Node);
             if(target!=null && target.Source!=entry.Image){
                 Assign(target,entry.Image);
                 if(entry.Width>=width)Book.Hits++;
@@ -237,13 +257,8 @@ public sealed partial class Main
             Book.Opened++;
             token.ThrowIfCancellationRequested();
             if(!StillCurrent() || !demand.ContainsKey(b)){discarded++;return;}
-            if(cache.Remove(b,out var old)){resident-=old.Bytes;lru.Remove(old.Node);}
-            long cost=(long)image.PixelWidth*image.PixelHeight*4;
-            cache[b]=new(image,width,cost,lru.AddFirst(b));
-            resident+=cost;
-            TrimImages();
+            cache.Store(b,image,width,PixelBudget,targets.ContainsKey);
             if(demand[b]<=width)demand.Remove(b);
-            peakBytes=Math.Max(peakBytes,resident);
             if(targets.TryGetValue(b,out var views))
                 foreach(var target in views)
                     if(target==Poster?current==b:mounted.Contains(target)&&target.DataContext==b)

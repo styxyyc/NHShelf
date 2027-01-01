@@ -158,6 +158,10 @@ public sealed partial class Main{
         await until(()=>readingView?.Current==8);
         check(fullRequests==requests && card.Furthest==64,"download resumes reread at 8, not 1 or 64");
         CloseReader();
+        OpenOutput(downloaded);
+        await until(()=>readingView?.Current==8);
+        check(readingView.SavedPath==ProgressPath(card.Edition) && fullRequests==requests,"download list uses the same indexed edition");
+        CloseReader();
         job.File=local+".absent";TaskState();
         check(DownloadLabel.Text=="文件不可用","missing file");
         manager.Change(Phase.Removing,[job]);TaskState();

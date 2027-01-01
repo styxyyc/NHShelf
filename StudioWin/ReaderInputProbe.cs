@@ -8,7 +8,6 @@ namespace Shelf.Reading{
         internal string SavedPath=>file;
         internal void RestoreDefaults()=>((IInvokeProvider)new ButtonAutomationPeer(restore).GetPattern(PatternInterface.Invoke)).Invoke();
         internal double Offset=>view.VerticalOffset;
-        internal double Height=>view.ActualHeight;
         internal bool Settled=>!moving && pending.Count==0;
         internal bool ReadyPage(int p)=>cache.GetValueOrDefault(p)?.IsCompletedSuccessfully==true;
         internal int CacheCount=>cache.Count;

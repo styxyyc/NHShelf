@@ -49,6 +49,13 @@ public sealed partial class Main
         Check(Engine.FileName(manager.Settings,123456,"作品名称","作者名称")=="[作者名称] 作品名称 [NH-123456].cbz","actual file naming");
         await Shot("download-pages",100);
 
+        var broken=Directory.CreateDirectory(Path.Combine(checkRoot,"broken")).FullName;
+        File.WriteAllText(Path.Combine(broken,"queue.json"),"{");
+        using(var repaired=new DownloadQueue(broken,(_,_,_)=>throw new InvalidOperationException())){
+            Check(repaired.Damaged && repaired.Jobs.Length==0,"invalid queue does not start transfers");
+            repaired.Configure(repaired.Settings);
+            Check(!repaired.Damaged && File.ReadAllText(Directory.GetFiles(broken,"*.invalid").Single())=="{","original damaged queue preserved");
+        }
         var blocker=Path.Combine(checkRoot,"Downloads6","queue.json.tmp");
         Directory.CreateDirectory(blocker);
         mode.SelectedIndex=0;

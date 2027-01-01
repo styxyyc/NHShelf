@@ -164,6 +164,6 @@ public sealed partial class Main
         await wait(()=>page=="设置" && Still.Source==null);
         check(settingSections["封面缓存"].IsExpanded,"settings remembers expanded group");
         UseProfile(null,null);
-        check(pagesByName.Count==0 && trail.Count==0,"session clears navigation state");
+        check(trail.SavedPages==0 && trail.Count==0,"session clears navigation state");
     }
 }

@@ -29,7 +29,7 @@ public sealed partial class Main{
         }
         void Sample(string label){
             proc.Refresh();
-            File.AppendAllText(log,$"{label} ms={clock.ElapsedMilliseconds} private={proc.PrivateMemorySize64>>20} working={proc.WorkingSet64>>20} heap={GC.GetTotalMemory(false)>>20} handles={proc.HandleCount} cpuMs={proc.TotalProcessorTime.TotalMilliseconds:F0} maxGap={max:F1} tasks={ThreadPool.PendingWorkItemCount} books={all.Count} covers={resident>>20} {readingView?.Stats}\n");
+            File.AppendAllText(log,$"{label} ms={clock.ElapsedMilliseconds} private={proc.PrivateMemorySize64>>20} working={proc.WorkingSet64>>20} heap={GC.GetTotalMemory(false)>>20} handles={proc.HandleCount} cpuMs={proc.TotalProcessorTime.TotalMilliseconds:F0} maxGap={max:F1} tasks={ThreadPool.PendingWorkItemCount} books={all.Count} covers={cache.Bytes>>20} {readingView?.Stats}\n");
             max=0;
         }
         Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Tick;
@@ -58,6 +58,7 @@ public sealed partial class Main{
             check(all.Count<=768,"inactive catalog trimmed");
             var owner=history.Single(b=>b.LocalPath==path);
             var progress=ProgressPath(owner.LocalKey);
+            await store.Visits.FlushAsync();
             check(store.Read<SavedBook>(Owner,"history").Single(x=>x.LocalPath==path).Page==owner.LastPage,"final close persists current page");
             File.WriteAllText(progress,"{");
             await OpenArchive(path,3);
@@ -72,6 +73,7 @@ public sealed partial class Main{
             view=readingView;
             CloseReader();
             check(view.SaveError!=null && readingView==null && File.ReadAllText(progress)=="","denied temp path closes reader without losing original");
+            await store.Visits.FlushAsync();
             var saved=store.Read<SavedBook>(Owner,"history").Single(x=>x.LocalPath==path);
             check(saved.Page==4,"ordered final history write");
             using(var blocker=new NativeShelf.Core.Sqlite(Path.Combine(checkRoot,"winui-v1.sqlite"))){
@@ -84,6 +86,7 @@ public sealed partial class Main{
                     check(owner.LastPage==12,"UI updates during SQLite writer contention");
                 }finally{blocker.Run("ROLLBACK");}
             }
+            await store.Visits.FlushAsync();
             check(store.Read<SavedBook>(Owner,"history").Single(x=>x.LocalPath==path).Page==12,"last queued visit survives lock");
             var missing=Path.Combine(checkRoot,"missing.cbz");
             await OpenArchive(missing);
