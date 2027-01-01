@@ -87,8 +87,7 @@ public sealed partial class Main : Window
         Loading.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,LoadingChanged);
         WireFlow();
         WireSweep();
-        Books.PointerWheelChanged+=WheelCards;
-        Hot.PointerWheelChanged+=WheelCards;
+        ShelfContent.PointerWheelChanged+=WheelCards;
         ShortcutKey(VirtualKey.F5,0,Refresh);
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>(settingsSearch??Search).Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);

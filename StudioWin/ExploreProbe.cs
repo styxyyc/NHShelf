@@ -159,6 +159,11 @@ public sealed partial class Main
         listWheel.Stop();
         Scroll.ChangeView(null,0,null,true);
         await wait(()=>Scroll.VerticalOffset<1);
+        check(StepList(120,5),"coalesced wheel stays on compositor");
+        await wait(()=>!listWheel.Active);
+        check(Math.Abs(Scroll.VerticalOffset-600)<1,"coalesced wheel preserves five ticks");
+        Scroll.ChangeView(null,0,null,true);
+        await wait(()=>Scroll.VerticalOffset<1);
         check(!StepList(Scroll.ViewportHeight) && Scroll.VerticalOffset<1,"large scroll falls through after interruption");
         var (firstVisible,lastVisible)=viewport.Range();
         var buffered=realized.Where(p=>p.Value>lastVisible && p.Value<items.Count &&
@@ -167,6 +172,22 @@ public sealed partial class Main
         check(firstVisible==0 && buffered.Length>0 && buffered.All(p=>
             Picture((Microsoft.UI.Xaml.Controls.Grid)p.Key).Source==cache.ImageFor(items[p.Value])),
             $"already bound buffered covers are filled before entering viewport n={buffered.Length}");
+        var burstClock=System.Diagnostics.Stopwatch.StartNew();
+        double lag=0;
+        for(int i=1;i<=16;i++){
+            if(!StepList(120))throw new InvalidOperationException("burst declined");
+            await Task.Delay(15);
+            lag=Math.Max(lag,i*120-Scroll.VerticalOffset);
+        }
+        double releaseLag=1920-Scroll.VerticalOffset,releaseTime=burstClock.Elapsed.TotalMilliseconds;
+        while(listWheel.Active && burstClock.Elapsed.TotalMilliseconds-releaseTime<1000)await Task.Delay(4);
+        check(Math.Abs(Scroll.VerticalOffset-1920)<1 && !listWheel.Active,
+            $"rapid wheel 16 ticks inputMs={releaseTime:F1} peakLag={lag:F1} releaseLag={releaseLag:F1} settleMs={burstClock.Elapsed.TotalMilliseconds-releaseTime:F1}");
+        Scroll.ChangeView(null,0,null,true);
+        await wait(()=>Scroll.VerticalOffset<1);
+        StepList(120);
+        StepList(-120);
+        check(!listWheel.Active && Scroll.VerticalOffset<1,"immediate reversal at top cancels pending travel");
         var scheduler=new CoverQueue();
         var testTargets=new CoverTargets();
         var launched=new Dictionary<Book,CancellationToken>();

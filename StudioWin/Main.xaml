@@ -127,7 +127,7 @@
 <Setter Property="CornerRadius" Value="7"/><Setter Property="Padding" Value="16,10"/><Setter Property="MinHeight" Value="56"/>
 </Style></StackPanel.Resources>
 </StackPanel></Grid>
-<StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
+<StackPanel x:Name="ShelfContent" Background="Transparent" Margin="17,0,17,80">
 <StackPanel x:Name="ExplorePanel" Visibility="Collapsed" Margin="11,0" Spacing="16">
 <Grid x:Name="ExploreToolbar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="784" HorizontalAlignment="Stretch">
 <DropDownButton x:Name="ExploreSource" HorizontalAlignment="Left" Loaded="PressReady" Content="今日推荐" AutomationProperties.Name="探索来源">
