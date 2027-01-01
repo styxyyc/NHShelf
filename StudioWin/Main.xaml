@@ -8,6 +8,12 @@
 <TextBlock Text="{Binding Paths}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
 </StackPanel></DataTemplate>
 <DataTemplate x:Key="BackupEntry"><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,5"/></DataTemplate>
+<DataTemplate x:Key="CardFavorite">
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Visibility="{Binding WebActions}" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
+</DataTemplate>
+<DataTemplate x:Key="CardDownload">
+<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Visibility="{Binding WebActions}" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
+</DataTemplate>
 <DataTemplate x:Key="Card">
 <Grid Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
 <Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{Binding Title}">
@@ -29,8 +35,6 @@
 </Grid>
 <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Caption}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Width="25" Height="25" Padding="0" CornerRadius="7" Background="#F5FFFFFF" Opacity="0" IsHitTestVisible="False" IsTabStop="False" BorderThickness="0" Visibility="{Binding WebActions}" Click="Love" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}"><FontIcon FontSize="16" Foreground="{Binding Ink}" Glyph="{Binding Glyph}"/></Button>
-<Button Loaded="PressReady" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,14,0" Width="25" Height="25" CornerRadius="7" Background="#F5FFFFFF" Padding="0" Opacity="0" IsHitTestVisible="False" IsTabStop="False" Visibility="{Binding WebActions}" Click="QuickDownload" ToolTipService.ToolTip="加入下载队列" AutomationProperties.Name="下载"><FontIcon Glyph="&#xE896;" FontSize="15" Foreground="#202127"/></Button>
 <Button Loaded="PressReady" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="8,4" MinHeight="28" FontSize="12" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="7" Visibility="{Binding VersionBadge}" Content="{Binding VersionLabel}" Click="EditionClick" ToolTipService.ToolTip="切换或管理版本"/>
 </Grid>
 </DataTemplate>

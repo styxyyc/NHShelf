@@ -96,9 +96,12 @@ public sealed partial class Main
     async void Love(object sender,RoutedEventArgs e)
     {
         var button=(Button)sender;
-        var b=(Book)button.DataContext;
+        await ToggleFavorite((Book)button.DataContext,button.Content as FontIcon);
+    }
+    async Task ToggleFavorite(Book b,FontIcon heart=null)
+    {
         if(account==null){await Accounts();return;}
-        if(button.Content is FontIcon heart)Appear(heart,.32f,100);
+        if(heart!=null)Appear(heart,.32f,100);
         await ChangeFavorites([b],!b.Favorite);
     }
     async void BatchFavorite(object sender,RoutedEventArgs e)

@@ -186,6 +186,7 @@ public sealed partial class Main
         await Task.Delay(360);
         Report("hot-back");
         var second=(Grid)Books.TryGetElement(1);
+        Reveal(second,true);
         Love(second.Children[1],null);
         QuickDownload(second.Children[2],null);
         Report($"book2-favorite={results[1].Favorite} queued={queue.Contains(results[1])}");

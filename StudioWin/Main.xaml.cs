@@ -640,7 +640,7 @@ public sealed partial class Main : Window
         }
         if(page=="探索")AddFeedback(menu,b);
         var favorite=new MenuFlyoutItem{Text=b.Hint};
-        favorite.Click+=(_,_)=>Love(card.Children[1],null);
+        favorite.Click+=async (_,_)=>await ToggleFavorite(b);
         menu.Items.Add(favorite);
         var add=new MenuFlyoutItem{Text=selection.Contains(b)?"下载所选":"直接下载"};
         add.Click+=(_,_)=>Enqueue(selection.Contains(b)?selection:[b]);
