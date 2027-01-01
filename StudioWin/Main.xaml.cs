@@ -107,6 +107,13 @@ public sealed partial class Main : Window
         await store.Visits.FlushAsync();
     }
     bool flushingClose;
+    void CloseShell(){
+        // TitleBar can drop its last non-client input reference during deactivation.
+        // Keep it alive through WM_DESTROY to avoid re-entering the input dispatcher.
+        var titleInput=Microsoft.UI.Input.InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+        Close();
+        GC.KeepAlive(titleInput);
+    }
     async void ClosingWindow(AppWindow sender,AppWindowClosingEventArgs args){
         if(store==null)return;
         args.Cancel=true;
@@ -117,7 +124,7 @@ public sealed partial class Main : Window
             await Task.Yield();
             await FinishReadingAsync();
             sender.Closing-=ClosingWindow;
-            Close();
+            CloseShell();
         }catch(Exception e) when(e is IOException or UnauthorizedAccessException){
             flushingClose=false;
             Root.IsHitTestVisible=true;

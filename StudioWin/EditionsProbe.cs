@@ -448,6 +448,10 @@ public sealed partial class Main
                 }
             }
         }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
-        finally{readingView?.Dispose();manager?.Dispose();session.Cancel();ReleaseLibrary();if(store!=null){await store.Visits.FlushAsync();store.Dispose();}Application.Current.Exit();}
+        finally{
+            // Close the XAML window while its input dispatcher is still running.
+            if(store!=null)await FinishReadingAsync();
+            CloseShell();
+        }
     }
 }
