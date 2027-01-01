@@ -68,17 +68,35 @@ public sealed partial class Main
         if(Hot.ItemsSource is System.Collections.Generic.List<Book> hot)
             foreach(var b in hot)if(Tile(Hot,b) is Grid g)Reveal(g,g.Tag is true || HasFocus(g));
     }
+    Button quickHeart,quickDownload;
+    Button CardAction(string key)=>(Button)((DataTemplate)Root.Resources[key]).LoadContent();
+    void ReleaseActions(Grid tile){
+        if(quickHeart?.Parent!=tile)return;
+        tile.Children.Remove(quickDownload);
+        tile.Children.Remove(quickHeart);
+    }
     void Reveal(Grid tile,bool show)
     {
         if(tile.DataContext is not Book book)return;
-        // Only grouped local books have an edition picker. Keep quick
-        // actions once requested so re-entry and recycling reuse the same controls.
+        // Ranked highlights keep their persistent favorite. Ordinary cards
+        // share one pair, parented inside the active tile for focus and input.
         if(tile.Children.Count<3){
             if(!show || selecting || book.WebActions!=Visibility.Visible)return;
-            tile.Children.Insert(1,(Button)((DataTemplate)Root.Resources["CardFavorite"]).LoadContent());
-            tile.Children.Insert(2,(Button)((DataTemplate)Root.Resources["CardDownload"]).LoadContent());
+            if(tile.Name=="Ranked"){
+                tile.Children.Insert(1,CardAction("CardFavorite"));
+                tile.Children.Insert(2,CardAction("CardDownload"));
+            }else{
+                quickHeart??=CardAction("CardFavorite");
+                quickDownload??=CardAction("CardDownload");
+                if(quickHeart.Parent is Grid previous){
+                    if(quickHeart.FocusState==FocusState.Keyboard || quickDownload.FocusState==FocusState.Keyboard ||
+                       quickHeart.IsPressed || quickDownload.IsPressed)return;
+                    ReleaseActions(previous);
+                }
+                tile.Children.Insert(1,quickHeart);
+                tile.Children.Insert(2,quickDownload);
+            }
         }
-
         for(int i=1;i<=2;i++){
             var action=(Button)tile.Children[i];
             var visible=!selecting && (show || (i==1 && book.Favorite && tile.Name=="Ranked"));

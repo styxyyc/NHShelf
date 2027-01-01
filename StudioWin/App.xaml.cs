@@ -59,7 +59,7 @@ public class Book : INotifyPropertyChanged
     static Uri Icon(string code)=>new(Path.Combine(AppContext.BaseDirectory,"Flags","flag_"+code+".png"));
     public int Rank;
     public int ChartNumber {get;set;}
-    public Visibility ChartVisibility=>ChartNumber>0?Visibility.Visible:Visibility.Collapsed;
+    public bool Ranked=>ChartNumber>0;
     public string RankText=>$"{Rank:00}";
     public string Popularity=>$"{Likes:N0}    ·    {PagesText}";
     public SolidColorBrush Tint=>new(Rank switch {
@@ -87,13 +87,13 @@ public class Book : INotifyPropertyChanged
         $"{(Finished?"已读完":"继续阅读")} · 第 {LastPage} 页 · 最远 {Furthest} 页";
     public Visibility WebActions=>LocalPath==null?Visibility.Visible:Visibility.Collapsed;
     public double Progress=>Pages>0?LastPage*100d/Pages:0;
-    public Visibility Reading=>LastPage>0?Visibility.Visible:Visibility.Collapsed;
+    public bool Reading=>LastPage>0;
     public string PagesText=>$"{Pages} 页";
-    public Visibility Saved=>Favorite?Visibility.Visible:Visibility.Collapsed;
+    public bool Saved=>Favorite;
     public string Hint=>Favorite?"取消收藏":"加入收藏";
     public string Glyph=>Favorite?"\uEB52":"\uEB51";
     public SolidColorBrush Ink=>new(Favorite?Windows.UI.Color.FromArgb(255,220,39,74):Microsoft.UI.Colors.Black);
-    public bool Selected;
+    public bool Selected {get;set;}
     public SolidColorBrush Outline=>new(Selected?Windows.UI.Color.FromArgb(255,220,39,74):Microsoft.UI.Colors.Transparent);
     public Visibility Check=>Selected?Visibility.Visible:Visibility.Collapsed;
     public static double CardHeight=195;

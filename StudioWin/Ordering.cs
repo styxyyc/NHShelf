@@ -21,7 +21,7 @@ public sealed partial class Main
         foreach(var b in items){
             b.ChartNumber=ranks?.GetValueOrDefault(b.Id)??0;
             b.Update(nameof(Book.ChartNumber));
-            b.Update(nameof(Book.ChartVisibility));
+            b.Update(nameof(Book.Ranked));
         }
     }
     async Task EnrichList(List<Book> items,CancellationToken token){

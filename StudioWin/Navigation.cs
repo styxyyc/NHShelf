@@ -42,7 +42,7 @@ public sealed partial class Main
     {
         EndFlight();
         navigation++;
-        rangePending=false;
+        rangePending=scrollMoving=false;
         coverWindow.Reset();
         Failure.IsOpen=false;
         retryRequest=null;

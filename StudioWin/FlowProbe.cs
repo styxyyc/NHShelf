@@ -92,18 +92,37 @@ public sealed partial class Main
         var origin=Tile(Books,book);
         check(origin.Children.Count==1,"quick actions and edition picker deferred");
         var height=origin.ActualHeight;
+        var art=Picture(origin);
+        var box=(Grid)art.Parent;
+        var size=art.ActualSize;
+        int resting=box.Children.Count;
+        book.LastPage=2;book.Update(nameof(Book.Reading));book.Update(nameof(Book.Progress));
+        Mark(book,true);
+        await wait(()=>box.Children.Count==resting+2);
+        check(box.Children.OfType<ProgressBar>().Single().Value==book.Progress && art.ActualSize==size,"progress and selection appear without resizing");
+        Mark(book,false);
+        book.LastPage=0;book.Update(nameof(Book.Reading));book.Update(nameof(Book.Progress));
+        await wait(()=>box.Children.Count==resting);
+        check(art.ActualSize==size && origin.ActualHeight==height,"status controls released without resizing");
         EnterCardForDevice(origin,Microsoft.UI.Input.PointerDeviceType.Mouse);
         await wait(()=>origin.Children.Count==3 && ((Button)origin.Children[1]).ActualWidth>0);
         var heart=(Button)origin.Children[1];
         var download=(Button)origin.Children[2];
         check(heart.DataContext==book && download.DataContext==book && heart.IsTabStop && download.IsHitTestVisible &&
             origin.ActualHeight==height && ((FontIcon)heart.Content).Glyph==book.Glyph,"hover actions bound without changing layout");
+        await Shot("wall-actions",160);
         StopHover(origin,true);origin.Tag=null;
         Reveal(origin,false);
         check(!heart.IsTabStop && !download.IsHitTestVisible,"hidden actions leave focus order");
         Reveal(origin,true);
         check(origin.Children.Count==3 && origin.Children[1]==heart,"reuse actions on re-entry");
         Reveal(origin,false);
+        var neighbor=Tile(Books,results[3]);
+        Reveal(neighbor,true);
+        await wait(()=>heart.DataContext==results[3] && download.DataContext==results[3]);
+        check(origin.Children.Count==1 && neighbor.Children[1]==heart && neighbor.Children[2]==download &&
+            origin.ActualHeight==height,"shared actions follow the bound book without resizing");
+        Reveal(neighbor,false);
         await Shot("grid",100);
         await Film("open",()=>Open(book,origin:origin),680);
         await wait(()=>current==book && flightSource==null);

@@ -101,6 +101,7 @@ public sealed partial class Main
         StopHover(tile,true);
         tile.Tag=null;
         Reveal(tile,false);
+        ReleaseActions(tile);
         if(Picture(tile) is Image cover)cover.Source=null;
         if(sender!=Books)PlanImages();
     }

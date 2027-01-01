@@ -18,20 +18,19 @@
 <Grid DataContext="{x:Bind}" Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
 <Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
 <StackPanel Spacing="4">
-<Border CornerRadius="8" BorderThickness="2" BorderBrush="{x:Bind Outline, Mode=OneWay}" Background="{ThemeResource LayerFillColorDefaultBrush}">
-<Grid Height="{x:Bind Height, Mode=OneWay}" CornerRadius="7" Background="Transparent" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
+<Grid Height="{x:Bind Height, Mode=OneWay}" Margin="2" CornerRadius="7" Background="{ThemeResource LayerFillColorDefaultBrush}" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
 <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="7" CornerRadius="3" Background="#DF17171E" ToolTipService.ToolTip="{x:Bind Lang, Mode=OneWay}">
 <Grid><TextBlock Text="{x:Bind Mark, Mode=OneWay}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7" CornerRadius="4" Background="#CA131317" Padding="6,2"><TextBlock Text="{x:Bind PagesText, Mode=OneWay}" Foreground="White" FontSize="11"/></Border>
-<Border Margin="7" Background="#E01B1B20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{x:Bind ChartVisibility, Mode=OneWay}" Padding="7,3"><TextBlock Text="{Binding ChartNumber}" Foreground="White" FontWeight="SemiBold"/></Border>
-<ProgressBar VerticalAlignment="Bottom" Height="4" Foreground="{StaticResource Ruby}" Value="{x:Bind Progress, Mode=OneWay}" Visibility="{x:Bind Reading, Mode=OneWay}"/>
-<Border Background="#45000000" Visibility="{x:Bind Check, Mode=OneWay}" CornerRadius="6"><FontIcon Glyph="&#xE73E;" Foreground="White" FontSize="32"/></Border>
-</Grid></Border>
+<Border Margin="7" Background="#E01B1B20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top" x:Name="RankBadge" x:Load="{x:Bind Ranked, Mode=OneWay}" Padding="7,3"><TextBlock Text="{Binding ChartNumber}" Foreground="White" FontWeight="SemiBold"/></Border>
+<ProgressBar VerticalAlignment="Bottom" Height="4" Foreground="{StaticResource Ruby}" Value="{x:Bind Progress, Mode=OneWay}" x:Name="PageProgress" x:Load="{x:Bind Reading, Mode=OneWay}"/>
+<Border Background="#45000000" BorderBrush="{StaticResource Ruby}" BorderThickness="2" x:Name="SelectedCover" x:Load="{x:Bind Selected, Mode=OneWay}" CornerRadius="6"><FontIcon Glyph="&#xE73E;" Foreground="White" FontSize="32"/></Border>
+</Grid>
 <Grid ColumnDefinitions="*,Auto" Margin="3,3,3,0">
 <TextBlock ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
-<FontIcon Grid.Column="1" FontSize="13" Margin="4,0,0,0" Foreground="{StaticResource Ruby}" Glyph="&#xEB52;" Visibility="{x:Bind Saved, Mode=OneWay}"/>
+<FontIcon Grid.Column="1" FontSize="13" Margin="4,0,0,0" Foreground="{StaticResource Ruby}" Glyph="&#xEB52;" x:Name="SavedHeart" x:Load="{x:Bind Saved, Mode=OneWay}"/>
 </Grid>
 <TextBlock Text="{x:Bind Caption, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Caption, Mode=OneWay}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>

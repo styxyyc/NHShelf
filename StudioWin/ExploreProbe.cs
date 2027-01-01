@@ -110,6 +110,13 @@ public sealed partial class Main
         var items=Enumerable.Range(2000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
         ShowList(prepared:items);
         await wait(()=>Scroll.ScrollableHeight>2000 && coverQueue.Running==0);
+        static int Nodes(DependencyObject node){
+            int n=1;
+            for(int i=0;i<Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(node);i++)
+                n+=Nodes(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(node,i));
+            return n;
+        }
+        check(realized.Count>0,$"card tree tiles={realized.Count} nodes={realized.Keys.Sum(Nodes)} first={Nodes(Tile(Books,items[0]))} size={Tile(Books,items[0]).ActualSize}");
         for(int pass=0;pass<2;pass++){
             var clock=System.Diagnostics.Stopwatch.StartNew();
             var times=new List<double>();

@@ -545,6 +545,7 @@ public sealed partial class Main : Window
         if(value)selection.Add(b);else selection.Remove(b);
         b.Selected=value;
         b.Update(nameof(Book.Check));
+        b.Update(nameof(Book.Selected));
         b.Update(nameof(Book.Outline));
     }
     void Clear(bool reset=true)
