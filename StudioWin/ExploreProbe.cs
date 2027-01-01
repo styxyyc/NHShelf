@@ -227,9 +227,9 @@ public sealed partial class Main
                 await Wait(()=>page=="发现" && results.Count>=20 && Still.Source==null);
                 for(int i=0;i<4;i++){
                     SelectPage("探索");
-                    await Wait(()=>Offered!=null && !flowing && Still.Source==null);
+                    await Wait(()=>Offered!=null && !deckMotion.Running && Still.Source==null);
                     await MoveOffer(1);
-                    await Wait(()=>!flowing && CentralImage.Source!=null);
+                    await Wait(()=>!deckMotion.Running && CentralImage.Source!=null);
                     var selected=Offered;
                     OfferDetail(null,null);
                     await Wait(()=>current==selected && current.Data!=null && flightSource==null);
@@ -254,22 +254,57 @@ public sealed partial class Main
             }
             if(Environment.GetCommandLineArgs().Contains("--glide")){
                 await Browse(new(),"探索",replace:true);
-                await Wait(()=>Offered!=null && CentralImage?.Source!=null && !flowing && Still.Source==null);
+                await Wait(()=>Offered!=null && CentralImage?.Source!=null && !deckMotion.Running && Still.Source==null);
                 await MoveOffer(1);
-                await Wait(()=>focusIndex==1 && !flowing && slots.Count(s=>s.Art.Source!=null)>=4);
+                await Wait(()=>focusIndex==1 && !deckMotion.Running && slots.Count(s=>s.Art.Source!=null)>=4);
                 File.WriteAllText(Path.Combine(output,"timing.txt"),"");
+                if(Environment.GetCommandLineArgs().Contains("--stall")){
+                    // The synthetic target is the only purple cover. Sample its center
+                    // without yielding to the UI queue between the two captures.
+                    var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
+                    var size=AppWindow.Size;
+                    double Center(){
+                        var pixels=Capture(hwnd,size.Width,size.Height);
+                        long x=0,count=0;
+                        for(int i=0;i<pixels.Length;i+=16){
+                            int b=pixels[i],g=pixels[i+1],r=pixels[i+2];
+                            if(b>r+12 && r>g+10){x+=i/4%size.Width;count++;}
+                        }
+                        if(count<100)throw new InvalidOperationException("missing purple target");
+                        return (double)x/count;
+                    }
+                    await MoveOffer(1);
+                    await Task.Delay(60);
+                    var before=Center();
+                    Thread.Sleep(120);
+                    var after=Center();
+                    await Wait(()=>!deckMotion.Running);
+                    var end=Center();
+                    Check(focusIndex==2 && before>end+10,$"stall x={before:F1}->{after:F1} settled={end:F1}");
+                    Check(Math.Abs(after-end)<Math.Abs(before-end)*.5,"compositor advances during UI stall");
+                    return;
+                }
                 foreach(int step in new[]{1,1,-1,-1}){
                     int target=focusIndex+step;
                     await MeasureFrames("slide"+target,()=>_=MoveOffer(step),370);
-                    Check(!flowing && focusIndex==target && CentralImage?.DataContext==results[target] && CentralImage.Source!=null,"settled "+target);
+                    Check(!deckMotion.Running && focusIndex==target && CentralImage?.DataContext==results[target] && CentralImage.Source!=null,"settled "+target);
                 }
                 bool reversed=false;
                 await Film("reverse",()=>_=MoveOffer(1),530,t=>{
                     if(!reversed && t>=95){reversed=true;_=MoveOffer(-1);}
                 });
-                Check(reversed && focusIndex==1 && !flowing && offsetFlow==0 && Offered==results[1],"reversal returns to original center");
+                Check(reversed && focusIndex==1 && !deckMotion.Running && deckMotion.Offset==0 && Offered==results[1],"reversal returns to original center");
                 await Film("slide",()=>_=MoveOffer(1),420);
-                Check(focusIndex==2 && !flowing && CentralImage.Source!=null,"forward slide keeps center");
+                Check(focusIndex==2 && !deckMotion.Running && CentralImage.Source!=null,"forward slide keeps center");
+                await MoveOffer(-1);
+                await Task.Delay(60);
+                double held=deckMotion.TakeOver();
+                await Task.Delay(325);
+                Check(held<0 && held>-1 && !deckMotion.Running && deckMotion.Offset==held,"drag takeover survives canceled completion");
+                SettleFlow();
+                SelectPage("发现");
+                await Wait(()=>page=="发现" && Still.Source==null);
+                Check(!deckMotion.Running && deckMotion.Offset==0 && flowDeck==null,"leaving mid-slide releases deck");
                 return;
             }
             if(Environment.GetCommandLineArgs().Contains("--layers")){await Layers(Check,Wait);return;}
@@ -359,10 +394,10 @@ public sealed partial class Main
             await Deck(ExploreMode.Daily);
             if(Environment.GetCommandLineArgs().Contains("--wide-switch")){
                 AppWindow.ResizeClient(new((int)(2560*Scale),(int)(1400*Scale)));
-                await Wait(()=>Root.ActualWidth>=2559 && !flowing);
+                await Wait(()=>Root.ActualWidth>=2559 && !deckMotion.Running);
                 await MoveOffer(1);
                 await MoveOffer(1);
-                await Wait(()=>focusIndex==3 && CentralImage.Source!=null && !flowing);
+                await Wait(()=>focusIndex==3 && CentralImage.Source!=null && !deckMotion.Running);
                 await Shot("wide-four",80);
                 Check(Root.KeyboardAcceleratorPlacementMode==Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden &&
                     Root.KeyboardAccelerators.Any(k=>k.Key==Windows.System.VirtualKey.F5),"root shortcut tooltip hidden and F5 retained");
@@ -372,7 +407,7 @@ public sealed partial class Main
                     await Wait(()=>page=="发现" && Still.Source==null && Books.Visibility==Visibility.Visible);
                     Check(watch.ElapsedMilliseconds<3000 && results.SequenceEqual(rows),"4K discovery responsive "+watch.ElapsedMilliseconds+" ms including settle");
                     SelectPage("探索");
-                    await Wait(()=>page=="探索" && Still.Source==null && !flowing);
+                    await Wait(()=>page=="探索" && Still.Source==null && !deckMotion.Running);
                     Check(focusIndex==3 && Offered==results[3],"4K restore fourth cover");
                 }
                 await Film("wide-switch",()=>SelectPage("发现"),420,t=>{
@@ -383,7 +418,7 @@ public sealed partial class Main
             }
             if(Environment.GetCommandLineArgs().Contains("--prototype")){
                 await waitCards();
-                async Task waitCards()=>await Wait(()=>CentralImage?.Source!=null && !flowing);
+                async Task waitCards()=>await Wait(()=>CentralImage?.Source!=null && !deckMotion.Running);
                 var deckSize=AppWindow.Size;
                 AppWindow.ResizeClient(new((int)(1920*Scale),(int)(1080*Scale)));
                 await Shot("explore-wide",350);
@@ -406,7 +441,7 @@ public sealed partial class Main
                 await MoveOffer(1);
                 await MoveOffer(-1);
                 await waitCards();
-                Check(focusIndex==1 && offsetFlow==0,"reverse interruption settles");
+                Check(focusIndex==1 && deckMotion.Offset==0,"reverse interruption settles");
                 await Film("detail",()=>OfferDetail(null,null),650);
                 await Wait(()=>current!=null && flightSource==null);
                 Back();await Wait(()=>current==null && flightSource==null);

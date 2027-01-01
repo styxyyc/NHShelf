@@ -11,16 +11,15 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    sealed record Slot(Grid Card,Image Art,Border Shade,TextBlock Hint){
-        internal readonly Visual Face=Layer(Card),Dim=Layer(Shade);
-    }
+    sealed record Slot(Grid Card,Image Art,TextBlock Hint);
     readonly List<Slot> slots=[];
     Image CentralImage=>slots.FirstOrDefault(s=>s.Art.DataContext==Offered)?.Art;
     ExploreDeck flowDeck;
-    double offsetFlow,flowGap,coverWidth,angleFlow=22,gapFactor=1.06;
-    bool flowing,dragFlow;
+    DeckMotion deckMotion;
+    double flowGap,coverWidth,angleFlow=22,gapFactor=1.06;
+    bool dragFlow;
     long wheelTime;
-    double flowTime,dragTime;
+    double dragTime;
     static double FlowMilliseconds=>System.Diagnostics.Stopwatch.GetTimestamp()*(1000d/System.Diagnostics.Stopwatch.Frequency);
     double downX,lastX,velocity,downOffset,wheelSum;
     readonly Dictionary<Book,Color> colors=[];
@@ -36,6 +35,7 @@ public sealed partial class Main
         Closed+=(_,_)=>ClearFlow();
         Offer.SizeChanged+=(_,e)=>{if(e.NewSize.Width!=e.PreviousSize.Width && flowDeck!=null)SizeFlow();};
         CreateGlow();
+        deckMotion=new(Layer(Offer).Compositor);
         for(int i=0;i<5;i++){
             var card=new Grid{CornerRadius=new(12),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,
                 Background=new SolidColorBrush(Color.FromArgb(24,128,128,128)),IsHitTestVisible=false,Shadow=new ThemeShadow()};
@@ -46,7 +46,9 @@ public sealed partial class Main
             card.Children.Add(hint);
             card.Children.Add(art);card.Children.Add(shade);
             Offer.Children.Add(card);
-            slots.Add(new(card,art,shade,hint));
+            ElementCompositionPreview.SetIsTranslationEnabled(card,true);
+            deckMotion.Connect(i,Layer(card),Layer(shade));
+            slots.Add(new(card,art,hint));
             art.RegisterPropertyChangedCallback(Image.SourceProperty,(_,_)=>{
                 hint.Visibility=art.Source==null?Visibility.Visible:Visibility.Collapsed;
                 if(art.Source!=null && art.DataContext is Book b && b==Offered && !colors.ContainsKey(b))
@@ -99,7 +101,7 @@ public sealed partial class Main
         coverWidth=height*.707;
         flowGap=Math.Min(coverWidth*gapFactor,(width-coverWidth*.52)/2);
         foreach(var s in slots){s.Card.Width=coverWidth;s.Card.Height=height;}
-        PoseFlow();
+        deckMotion.Size(coverWidth,height,flowGap,angleFlow);
     }
     void ClearFlow(){
         // The shared transition batch also waits for the longer shelf slide.
@@ -111,7 +113,7 @@ public sealed partial class Main
                 if(Still.Source==snapshot)DropStill();
             });
         }
-        StopFlow();flowDeck=null;dragFlow=false;offsetFlow=wheelSum=0;
+        flowDeck=null;dragFlow=false;deckMotion.Offset=wheelSum=0;
         Offer.ReleasePointerCaptures();
         flowStatus.Stop();
         colors.Clear();lastTint=default;Halo.Visibility=Visibility.Collapsed;
@@ -126,8 +128,9 @@ public sealed partial class Main
         // Retry a failed neighbor once when it becomes the selected cover.
         if(!same || focusIndex!=deck.Position)failedImages.Remove(Offered);
         if(dragFlow){dragFlow=false;Offer.ReleasePointerCaptures();}
-        offsetFlow=same?Math.Clamp(offsetFlow+deck.Position-focusIndex,-1,1):0;
+        deckMotion.Offset=same?Math.Clamp(deckMotion.Offset+deck.Position-focusIndex,-1,1):0;
         focusIndex=deck.Position;
+        deckMotion.Position(focusIndex);
         flowDeck=deck;
         for(int d=-2;d<=2;d++){
             int i=focusIndex+d;
@@ -148,42 +151,11 @@ public sealed partial class Main
         if(same && MotionEnabled)Appear(OfferText,.42f,175);
         SettleFlow();
     }
-    void PoseFlow(){
-        if(flowDeck==null)return;
-        var center=new Vector3((float)coverWidth/2,(float)slots[0].Card.Height/2,0);
-        var perspective=Matrix4x4.Identity;
-        perspective.M34=-1f/(float)(slots[0].Card.Height*3.2);
-        for(int d=-2;d<=2;d++){
-            var s=slots[(focusIndex+d+5)%5];
-            var x=d+offsetFlow;
-            var side=(float)Math.Min(1,Math.Abs(x));
-            s.Face.TransformMatrix=Matrix4x4.CreateTranslation(-center)
-                *Matrix4x4.CreateScale(1-.15f*side)
-                *Matrix4x4.CreateRotationY((float)(-Math.Sign(x)*side*angleFlow*Math.PI/180))
-                *perspective*Matrix4x4.CreateTranslation(center+new Vector3((float)(flowGap*x),0,0));
-            s.Face.Opacity=(float)Math.Clamp((1.65-Math.Abs(x))/.65,0,1);
-            s.Dim.Opacity=.24f*side;
-            s.Card.Translation=new(0,0,28-18*side);
-        }
-    }
-    void StopFlow(){
-        if(flowing)CompositionTarget.Rendering-=FlowTick;
-        flowing=false;
-    }
-    void SnapFlow(){StopFlow();offsetFlow=0;PoseFlow();}
+    void SnapFlow()=>deckMotion.Offset=0;
     void SettleFlow(){
-        if(!MotionEnabled || Math.Abs(offsetFlow)<.002){SnapFlow();return;}
-        PoseFlow();
-        flowTime=FlowMilliseconds;
+        if(!MotionEnabled || Math.Abs(deckMotion.Offset)<.002){SnapFlow();return;}
         interaction.Pulse();
-        if(!flowing)CompositionTarget.Rendering+=FlowTick;
-        flowing=true;
-    }
-    void FlowTick(object sender,object args){
-        double now=FlowMilliseconds;
-        offsetFlow*=Math.Exp(-(now-flowTime)/56d);
-        flowTime=now;
-        if(Math.Abs(offsetFlow)<.004)SnapFlow();else PoseFlow();
+        deckMotion.Settle();
     }
     void CancelDrag(object sender,PointerRoutedEventArgs e){
         if(!dragFlow || e.Pointer.PointerId!=dragId)return;
@@ -192,7 +164,8 @@ public sealed partial class Main
     void FlowDown(object sender,PointerRoutedEventArgs e){
         var p=e.GetCurrentPoint(Offer);
         if(flowDeck==null || flowGap<=0 || !p.Properties.IsLeftButtonPressed || dragFlow || !Offer.CapturePointer(e.Pointer))return;
-        StopFlow();dragFlow=true;dragId=e.Pointer.PointerId;downOffset=offsetFlow;
+        downOffset=deckMotion.TakeOver();
+        dragFlow=true;dragId=e.Pointer.PointerId;
         downX=lastX=p.Position.X;downY=p.Position.Y;travel=0;
         interaction.Pulse();dragTime=FlowMilliseconds;velocity=0;e.Handled=true;
     }
@@ -205,9 +178,9 @@ public sealed partial class Main
         double speed=(x-lastX)/Math.Max(1,now-dragTime);
         velocity=speed*velocity<0 || now-dragTime>90?speed:.55*velocity+.45*speed;
         lastX=x;dragTime=now;
-        offsetFlow=Math.Clamp(downOffset+(x-downX)/flowGap,-1,1);
-        if(!CanSlide(-Math.Sign(offsetFlow)))offsetFlow*=.16;
-        PoseFlow();e.Handled=true;
+        double shift=Math.Clamp(downOffset+(x-downX)/flowGap,-1,1);
+        deckMotion.Offset=CanSlide(-Math.Sign(shift))?shift:shift*.16;
+        e.Handled=true;
     }
     async void FlowUp(object sender,PointerRoutedEventArgs e){
         if(!dragFlow || dragId!=e.Pointer.PointerId)return;
@@ -216,7 +189,7 @@ public sealed partial class Main
         double dx=pos.X-downX;
         int step=0;
         if(travel<6 && Math.Abs(dx)<6 && Math.Abs(pos.Y-downY)<6){
-            double slot=(pos.X-Offer.ActualWidth/2)/flowGap-offsetFlow;
+            double slot=(pos.X-Offer.ActualWidth/2)/flowGap-deckMotion.Offset;
             int hit=(int)Math.Round(slot);
             if(Math.Abs(hit)<=1 && Math.Abs(slot-hit)*flowGap<coverWidth*(hit==0?.5:.40)
                 && Math.Abs(pos.Y-Offer.ActualHeight/2)<slots[0].Card.Height*(hit==0?.5:.425)){
@@ -229,7 +202,7 @@ public sealed partial class Main
             else if(fling || Math.Abs(dx)>flowGap*.23)step=-Math.Sign(dx);
         }
         if(step!=0 && CanSlide(step))await MoveOffer(step);
-        if(!flowing && !dragFlow && flowDeck!=null)SettleFlow();
+        if(!deckMotion.Running && !dragFlow && flowDeck!=null)SettleFlow();
     }
     async Task CachedHalo(Book book,Image image){
         await Task.Yield();
