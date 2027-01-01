@@ -64,6 +64,7 @@ internal sealed class ListWheel
     }
     double target;
     int direction;
+    bool landing;
     internal bool Active=>direction!=0;
 
     internal ListWheel(ScrollViewer view,UIElement host){
@@ -101,7 +102,7 @@ internal sealed class ListWheel
             visual.StartAnimation("Translation",correction);
         }
         if(direction!=0 && direction!=sign){
-            // Reverse from both live visual values, not the native offset
+            // Reverse from the live visual values, not the native offset
             // which can already be ahead of the image on screen.
             double delta=(next-target)/parts.Length;
             for(int i=0;i<parts.Length;i++)Animate(keys[i],ref parts[i],now,delta);
@@ -109,6 +110,7 @@ internal sealed class ListWheel
             Animate(keys[cursor],ref parts[cursor],now,next-start);
             cursor=(cursor+1)%parts.Length;
         }
+        landing=false;
         lastInput=now;
         target=next;
         direction=sign;
@@ -116,11 +118,16 @@ internal sealed class ListWheel
     }
     void Advance(object sender,object args){
         long now=Stopwatch.GetTimestamp();
+        // Keep the compositor correction through the final ChangeView commit.
+        if(landing){
+            Stop();
+            return;
+        }
         double offset=0;
         foreach(var part in parts)offset+=part.At(now);
         bool done=Math.Abs(offset-target)<.001;
         view.ChangeView(null,done?target:offset,null,true);
-        if(done)Stop();
+        landing=done;
     }
     void Animate(string key,ref Impulse part,long now,double delta){
         part.Start=part.At(now);
@@ -132,6 +139,7 @@ internal sealed class ListWheel
     }
     internal void Stop(){
         if(direction==0)return;
+        landing=false;
         direction=0;
         CompositionTarget.Rendering-=Advance;
         visual.StopAnimation("Translation");

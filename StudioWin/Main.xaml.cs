@@ -456,7 +456,11 @@ public sealed partial class Main : Window
         // A distant jump can leave a focused recycled row as the repeater anchor.
         if(page!="探索" && Scroll.VerticalOffset==0 && prior>Scroll.ViewportHeight && results.Count>0 && Books.TryGetElement(0)==null){
             Scroll.Focus(FocusState.Programmatic);
-            Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
+            // Let the repeater realize the new viewport before requesting an anchor.
+            Frame(()=>{
+                if(Scroll.VerticalOffset==0 && current==null && results.Count>0 && Books.TryGetElement(0)==null)
+                    Books.GetOrCreateElement(0).StartBringIntoView(new BringIntoViewOptions{AnimationDesired=false});
+            });
         }
         StopHover();
         if(Scroll.VerticalOffset!=prior)interaction.Pulse();

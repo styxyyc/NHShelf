@@ -188,6 +188,27 @@ public sealed partial class Main
         StepList(120);
         StepList(-120);
         check(!listWheel.Active && Scroll.VerticalOffset<1,"immediate reversal at top cancels pending travel");
+        foreach(var ticks in new[]{1,5,-3}){
+            double dest=Scroll.VerticalOffset+ticks*120;
+            var offsets=new List<double>();
+            void Capture(object sender,object args){
+                if(!listWheel.Active)offsets.Add(Scroll.VerticalOffset);
+            }
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering+=Capture;
+            try{
+                StepList(Math.Sign(ticks)*120,Math.Abs(ticks));
+                await Task.Delay(380);
+            }finally{Microsoft.UI.Xaml.Media.CompositionTarget.Rendering-=Capture;}
+            check(offsets.Count>0 && offsets.All(y=>Math.Abs(y-dest)<1),
+                $"wheel handoff ticks={ticks} target={dest:F1} native={string.Join(",",offsets.Select(y=>y.ToString("F1")))}");
+        }
+        Scroll.ChangeView(null,0,null,true);
+        await wait(()=>Scroll.VerticalOffset<1);
+        StepList(120,18);
+        await wait(()=>!listWheel.Active && Math.Abs(Scroll.VerticalOffset-2160)<1);
+        Scroll.ChangeView(null,0,null,true);
+        await wait(()=>Scroll.VerticalOffset<1);
+        check(Scroll.VerticalOffset<1 && Books.TryGetElement(0)!=null,"distant return stays at top with first row realized");
         var scheduler=new CoverQueue();
         var testTargets=new CoverTargets();
         var launched=new Dictionary<Book,CancellationToken>();
