@@ -58,6 +58,13 @@ Open a CBZ or image ZIP, browse by cover and resume at your last page. On Window
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">Full gallery</a></p>
 
+| Explore | Book details |
+| --- | --- |
+| [![Explore](docs/images/showcase-windows-explore.jpg)](docs/images/showcase-windows-explore.jpg) | [![Book details](docs/images/showcase-windows-detail.png)](docs/images/showcase-windows-detail.png) |
+| Browse recommendations one at a time in Explore and start reading when a cover catches your eye. | Check the author and tags, then select a preview to start reading from that page. |
+
+*The Windows 6.1.0 Discover and Explore screenshots use sample data. The detail view shows an actual listing.*
+
 Back up your library and original files before upgrading. Keep recovery codes separate and retain the mobile app ID and compatible signing identity.
 
 ## What the software does and where content comes from

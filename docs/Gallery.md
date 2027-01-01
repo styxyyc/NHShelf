@@ -8,13 +8,15 @@ Adults only. Select a scene below or open `docs/gallery.html` in a local checkou
 
 [![Windows · iPad · iPhone](images/showcase-devices.png)](images/showcase-devices.png)
 
-Windows 5.6.2 的「最新上架」使用 12 部真实作品的缓存数据。移动端展示图取自 iPhone 和 iPad 截图，部分封面、文字、榜单和进度已调整，仅用于说明界面。作品与商标归各自权利人所有。
+Windows 6.1.0 的发现和探索截图使用示例数据，作品详情为实机截图。移动端展示图取自 iPhone 和 iPad 截图，部分封面、文字、榜单和进度已调整，仅用于说明界面。作品与商标归各自权利人所有。
 
-Windows 5.6.2 shows twelve cached titles in New Arrivals. Mobile examples use iPhone and iPad screenshots with selected artwork, text, rankings and progress adapted for illustration. Rights remain with their respective owners.
+The Windows 6.1.0 Discover and Explore screenshots use sample data. The detail view shows an actual listing. Mobile examples use iPhone and iPad screenshots with selected artwork, text, rankings and progress adapted for illustration. Rights remain with their respective owners.
 
 ## Windows
 
 - [发现 / Discover](images/showcase-discover.jpg)
+- [探索 / Explore](images/showcase-windows-explore.jpg)
+- [作品详情 / Book details](images/showcase-windows-detail.png)
 
 ## iPhone
 

@@ -58,6 +58,13 @@ Android 14 及以上通常安装上表的标准 APK。1.3.13 的历史兼容包�
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">完整图册</a></p>
 
+| 探索 | 作品详情 |
+| --- | --- |
+| [![探索](docs/images/showcase-windows-explore.jpg)](docs/images/showcase-windows-explore.jpg) | [![作品详情](docs/images/showcase-windows-detail.png)](docs/images/showcase-windows-detail.png) |
+| 在「探索」里左右切换推荐，遇到感兴趣的作品就能直接阅读。 | 打开作品详情，查看作者和标签，点击预览页即可从那一页开始读。 |
+
+*Windows 6.1.0 的发现和探索截图使用示例数据，作品详情为实机截图。*
+
 升级前备份书库和原文件，单独保存恢复码。移动端覆盖安装请沿用原应用标识和兼容签名。
 
 ## 工具用途与内容来源

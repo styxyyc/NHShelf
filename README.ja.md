@@ -58,6 +58,13 @@ CBZ や画像 ZIP を開き、表紙から探して前回のページに戻れ�
 
 <p align="center"><a href="docs/images/showcase-discover.jpg">Windows</a> · <a href="docs/images/showcase-sidebar.jpg">iPad</a> · <a href="docs/images/showcase-detail.jpg">iPhone</a> · <a href="docs/Gallery.md">スクリーンショット一覧</a></p>
 
+| 探索 | 作品詳細 |
+| --- | --- |
+| [![探索](docs/images/showcase-windows-explore.jpg)](docs/images/showcase-windows-explore.jpg) | [![作品詳細](docs/images/showcase-windows-detail.png)](docs/images/showcase-windows-detail.png) |
+| 「探索」でおすすめを左右に切り替え、気になる作品があればそのまま読み始められます。 | 作者やタグを確認し、プレビューを選ぶとそのページから読めます。 |
+
+*Windows 6.1.0 の発見と探索にはサンプルデータを使用しています。作品詳細は実際の画面です。*
+
 更新前に本棚と原本を保存し、復旧コードは別に保管してください。モバイル版の上書きには同じアプリ ID と互換性のある署名が必要です。
 
 ## コンテンツの提供元と利用上の注意
