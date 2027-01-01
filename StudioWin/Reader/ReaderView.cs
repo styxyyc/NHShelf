@@ -491,8 +491,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
     {
         if (disposed) return;
         disposed=true;revision++;
-        Closed?.Invoke();
-        try{StopMotion();CloseOverview();Save();}
+        try{Closed?.Invoke();StopMotion();CloseOverview();Save();}
         finally{
             try{
                 foreach(var image in visible.Values)image.Source=null;

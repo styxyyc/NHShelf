@@ -162,8 +162,8 @@ public sealed partial class Main
     {
         var view=readingView;
         if(view==null)return;
-        bool restoreOffset=openedPage!=0;
-        EndPageFlight();
+        var restoreOffset=pageTransition?.Offset;
+        pageTransition=null;
         var closing=readerSession;
         readerSession=null;
         closing.Dispose();
@@ -174,10 +174,10 @@ public sealed partial class Main
         SetTitleBar(Bar);
         foreach(var k in Root.KeyboardAccelerators)k.IsEnabled=true;
         if(current!=null){Details();MarkPages();if(Mini.Visibility!=Visibility.Visible)PrimaryRead.Focus(FocusState.Programmatic);}
-        if(restoreOffset){
+        if(restoreOffset is double offset){
             // Title bar and progress visibility both change the detail extent on return.
             Root.UpdateLayout();
-            Detail.ChangeView(null,pageOffset,null,true);
+            Detail.ChangeView(null,offset,null,true);
         }
         if(current==null && page is "历史" or "书库")ShowList(Scroll.VerticalOffset);
         PlanImages();

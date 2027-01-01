@@ -12,16 +12,11 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    Image pageOverlay,hiddenThumb;
-    int openedPage;
-    double pageOffset,priorAnchor;
-    bool leavingPage;
-
-    Rect PageRect(FrameworkElement element)=>element.TransformToVisual(Root)
-        .TransformBounds(new(0,0,element.ActualWidth,element.ActualHeight));
+    PageTransition pageTransition;
 
     Image PreviewAt(int number)
     {
+        Rect PageRect(FrameworkElement element)=>PageTransition.Bounds(element,Root);
         int index=number-stripStart;
         var tile=AllPages.Visibility==Visibility.Visible?AllPages.TryGetElement(number-1) as Button:
             index>=0 && index<Pages.Children.Count?Pages.Children[index] as Button:null;
@@ -33,6 +28,39 @@ public sealed partial class Main
         if(Mini.Visibility==Visibility.Visible)viewport.Intersect(new Rect(0,PageRect(Mini).Bottom,Root.ActualWidth,Root.ActualHeight));
         return viewport.Contains(new(r.X+r.Width/2,r.Y+r.Height/2))?image:null;
     }
+
+    void EnterPage(ReaderView view,Image thumb,int number)
+    {
+        var size=AppWindow.ClientSize;
+        double dpi=Root.XamlRoot.RasterizationScale;
+        pageTransition=new(view,Root,Detail,Nav,Bar,number);
+        pageTransition.Start(thumb,size.Width/dpi,size.Height/dpi);
+    }
+
+    void ReturnPage()
+    {
+        if(readingView==null || pageTransition?.Returning==true)return;
+        if(pageTransition==null || !MotionEnabled){CloseReader();return;}
+        ExtendsContentIntoTitleBar=true;
+        SetTitleBar(Bar);
+        Details();
+        pageTransition.Return(PreviewAt,CloseReader);
+    }
+}
+
+internal sealed class PageTransition(ReaderView view,Grid root,ScrollViewer detail,
+    UIElement nav,UIElement bar,int number) : IDisposable
+{
+    readonly double priorAnchor=detail.VerticalAnchorRatio;
+    internal double Offset {get;}=detail.VerticalOffset;
+    internal Image Overlay {get;private set;}
+    internal Image Thumbnail {get;private set;}
+    internal bool Returning {get;private set;}
+    bool disposed;
+    Action onPresented;
+
+    internal static Rect Bounds(FrameworkElement element,UIElement root)=>element.TransformToVisual(root)
+        .TransformBounds(new(0,0,element.ActualWidth,element.ActualHeight));
 
     void PageZoom(Image image,Rect full,Rect thumb,bool reverse)
     {
@@ -85,33 +113,30 @@ public sealed partial class Main
             HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,IsHitTestVisible=false};
         Grid.SetRowSpan(image,2);
         ElementCompositionPreview.SetIsTranslationEnabled(image,true);
-        Root.Children.Add(image);
-        return pageOverlay=image;
+        root.Children.Add(image);
+        Overlay=image;
+        return image;
     }
 
-    void EnterPage(ReaderView view,Image thumb,int number)
+    internal void Start(Image thumb,double width,double height)
     {
-        openedPage=number;
-        pageOffset=Detail.VerticalOffset;
-        priorAnchor=Detail.VerticalAnchorRatio;
-        Detail.VerticalAnchorRatio=double.NaN;
+        view.Closed+=Dispose;
+        detail.VerticalAnchorRatio=double.NaN;
         var bitmap=(BitmapImage)thumb.Source;
-        var client=AppWindow.ClientSize;
-        double dpi=Root.XamlRoot.RasterizationScale;
-        var full=view.OpeningBounds(client.Width/dpi,client.Height/dpi,(double)bitmap.PixelHeight/bitmap.PixelWidth);
+        var full=view.OpeningBounds(width,height,(double)bitmap.PixelHeight/bitmap.PixelWidth);
         var image=FloatPage(bitmap,full);
-        hiddenThumb=thumb;
+        Thumbnail=thumb;
         thumb.Opacity=0;
-        Nav.IsHitTestVisible=Bar.IsHitTestVisible=false;
+        nav.IsHitTestVisible=bar.IsHitTestVisible=false;
         FadePart(view,0,1,100,200);
-        foreach(var bar in view.Toolbars)FadePart(bar,0,1,260,120);
+        foreach(var toolbar in view.Toolbars)FadePart(toolbar,0,1,260,120);
         Layer(view.PageSurface).Opacity=0;
         bool settled=false,ready=false;
         void Reveal(){
-            if(!ready || !settled || leavingPage || image!=pageOverlay)return;
+            if(!ready || !settled || Returning || image!=Overlay)return;
             var cross=Layer(view).Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
             if(view.DisplayedPage is { ActualWidth:>0 } page && view.Current==number){
-                var target=PageRect(page);
+                var target=Bounds(page,root);
                 var visual=Layer(image);
                 var move=visual.Compositor.CreateVector3KeyFrameAnimation();
                 move.Duration=TimeSpan.FromMilliseconds(90);
@@ -125,86 +150,83 @@ public sealed partial class Main
             Layer(view.PageSurface).Opacity=1;
             FadePart(image,1,0,0,110);
             cross.Completed+=(_,_)=>{
-                if(leavingPage || image!=pageOverlay)return;
+                if(Returning || image!=Overlay)return;
                 RemovePageOverlay();
-                Bar.Visibility=Nav.Visibility=Visibility.Collapsed;
+                bar.Visibility=nav.Visibility=Visibility.Collapsed;
             };
             cross.End();
         }
         void Presented(){
             view.PagePresented-=Presented;
+            onPresented=null;
             ready=true;
             Reveal();
         }
-        view.PagePresented+=Presented;
+        onPresented=Presented;
+        view.PagePresented+=onPresented;
         var batch=Layer(view).Compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        try{PageZoom(image,full,PageRect(thumb),false);}
+        try{PageZoom(image,full,Bounds(thumb,root),false);}
         catch{batch.End();throw;}
         batch.Completed+=(_,_)=>{settled=true;Reveal();};
         batch.End();
     }
 
-    void ReturnPage()
+    internal void Return(Func<int,Image> previewAt,Action complete)
     {
-        var view=readingView;
-        if(leavingPage || view==null)return;
-        if(openedPage==0 || !MotionEnabled){CloseReader();return;}
-        leavingPage=true;
+        Returning=true;
         view.IsHitTestVisible=false;
-        Bar.Visibility=Nav.Visibility=Visibility.Visible;
-        ExtendsContentIntoTitleBar=true;
-        SetTitleBar(Bar);
-        Details();
-        Root.UpdateLayout();
-        Detail.ChangeView(null,pageOffset,null,true);
-        Detail.UpdateLayout();
+        bar.Visibility=nav.Visibility=Visibility.Visible;
+        root.UpdateLayout();
+        detail.ChangeView(null,Offset,null,true);
+        detail.UpdateLayout();
         var actual=view.DisplayedPage;
         if(actual?.ActualHeight<=0)actual=null;
-        var thumb=PreviewAt(actual==null?openedPage:view.Current);
+        var thumb=previewAt(actual==null?number:view.Current);
         var visual=Layer(view);
         var c=visual.Compositor;
         var batch=c.CreateScopedBatch(CompositionBatchTypes.Animation);
-        if(thumb!=null && (pageOverlay!=null || actual?.Source!=null)){
-            var full=pageOverlay!=null?new Rect(0,0,pageOverlay.Width,pageOverlay.Height):PageRect(actual);
-            var image=pageOverlay??FloatPage(actual.Source,full);
-            if(hiddenThumb!=null && hiddenThumb!=thumb)hiddenThumb.Opacity=1;
-            hiddenThumb=thumb;
+        if(thumb!=null && (Overlay!=null || actual?.Source!=null)){
+            var full=Overlay!=null?new Rect(0,0,Overlay.Width,Overlay.Height):Bounds(actual,root);
+            var image=Overlay??FloatPage(actual.Source,full);
+            if(Thumbnail!=null && Thumbnail!=thumb)Thumbnail.Opacity=1;
+            Thumbnail=thumb;
             thumb.Opacity=0;
             if(actual!=null)actual.Opacity=0;
             Layer(image).StopAnimation("Opacity");
             image.Opacity=1;
             Layer(image).Opacity=1;
-            PageZoom(image,full,PageRect(thumb),true);
+            PageZoom(image,full,Bounds(thumb,root),true);
         }else{
             visual.CenterPoint=new(view.ActualSize/2,0);
             var shrink=c.CreateVector3KeyFrameAnimation();
             shrink.InsertKeyFrame(1,new(.96f,.96f,1));
             shrink.Duration=TimeSpan.FromMilliseconds(175);
             visual.StartAnimation("Scale",shrink);
-            if(pageOverlay!=null)FadePart(pageOverlay,1,0,0,150);
+            if(Overlay!=null)FadePart(Overlay,1,0,0,150);
         }
         var fade=c.CreateScalarKeyFrameAnimation();
         fade.InsertKeyFrame(1,0);
         fade.Duration=TimeSpan.FromMilliseconds(180);
         visual.StartAnimation("Opacity",fade);
-        batch.Completed+=(_,_)=>{if(readingView==view)CloseReader();};
+        batch.Completed+=(_,_)=>{if(!disposed)complete();};
         batch.End();
     }
     void RemovePageOverlay()
     {
-        if(hiddenThumb!=null){hiddenThumb.Opacity=1;hiddenThumb=null;}
-        if(pageOverlay==null)return;
-        Root.Children.Remove(pageOverlay);
-        pageOverlay.Source=null;
-        pageOverlay=null;
+        if(Thumbnail!=null){Thumbnail.Opacity=1;Thumbnail=null;}
+        if(Overlay==null)return;
+        root.Children.Remove(Overlay);
+        Overlay.Source=null;
+        Overlay=null;
     }
-    void EndPageFlight()
+    public void Dispose()
     {
-        if(openedPage==0)return;
+        if(disposed)return;
+        disposed=true;
+        view.Closed-=Dispose;
+        if(onPresented!=null)view.PagePresented-=onPresented;
         RemovePageOverlay();
-        Detail.VerticalAnchorRatio=priorAnchor;
-        openedPage=0;
-        leavingPage=false;
-        Nav.IsHitTestVisible=Bar.IsHitTestVisible=true;
+        detail.VerticalAnchorRatio=priorAnchor;
+        nav.IsHitTestVisible=bar.IsHitTestVisible=true;
     }
 }

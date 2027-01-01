@@ -1,3 +1,4 @@
+global using static Shelf.TransitionVisuals;
 using System.Numerics;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
@@ -7,13 +8,28 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Shelf;
 
+internal static class TransitionVisuals
+{
+    internal static Visual Layer(UIElement e)=>ElementCompositionPreview.GetElementVisual(e);
+    internal static void FadePart(UIElement part,float start,float end,int delay,int duration)
+    {
+        var v=Layer(part);
+        var a=v.Compositor.CreateScalarKeyFrameAnimation();
+        a.InsertKeyFrame(0,start);
+        a.InsertKeyFrame(1,end);
+        a.DelayTime=TimeSpan.FromMilliseconds(delay);
+        a.DelayBehavior=AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        a.Duration=TimeSpan.FromMilliseconds(duration);
+        v.StartAnimation("Opacity",a);
+    }
+}
+
 public sealed partial class Main
 {
     Image flightSource;
     Windows.Foundation.Point? relatedStart;
     int flightId;
     bool flyingBack;
-    static Visual Layer(UIElement e)=>ElementCompositionPreview.GetElementVisual(e);
     Image OriginImage(Grid tile)=>tile==Offer?CentralImage:Picture(tile);
 
     void EndFlight()
@@ -38,17 +54,6 @@ public sealed partial class Main
         card.StopAnimation("Translation");
         FlyingCard.Translation=default;
         card.Scale=Vector3.One;
-    }
-    void FadePart(UIElement part,float start,float end,int delay,int duration)
-    {
-        var v=Layer(part);
-        var a=v.Compositor.CreateScalarKeyFrameAnimation();
-        a.InsertKeyFrame(0,start);
-        a.InsertKeyFrame(1,end);
-        a.DelayTime=TimeSpan.FromMilliseconds(delay);
-        a.DelayBehavior=AnimationDelayBehavior.SetInitialValueBeforeDelay;
-        a.Duration=TimeSpan.FromMilliseconds(duration);
-        v.StartAnimation("Opacity",a);
     }
     bool Lift(Grid origin)
     {
