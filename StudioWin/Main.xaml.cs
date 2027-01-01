@@ -80,12 +80,15 @@ public sealed partial class Main : Window
         };
         Root.AddHandler(UIElement.PointerWheelChangedEvent,new PointerEventHandler((_,_)=>interaction.Pulse()),true);
         Root.AddHandler(UIElement.PointerPressedEvent,new PointerEventHandler((_,e)=>{
+            listWheel?.Stop();
             DismissPreview(true);
             if(readingView==null && e.GetCurrentPoint(Root).Properties.IsXButton1Pressed){Back();e.Handled=true;}
         }),true);
         Loading.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,LoadingChanged);
         WireFlow();
         WireSweep();
+        Books.PointerWheelChanged+=WheelCards;
+        Hot.PointerWheelChanged+=WheelCards;
         ShortcutKey(VirtualKey.F5,0,Refresh);
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>(settingsSearch??Search).Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
@@ -93,6 +96,7 @@ public sealed partial class Main : Window
         AppWindow.Closing+=ClosingWindow;
         Closed+=(_,_)=>{interaction.Stop();ResetPreviews();deviceClock.Stop();_=StopDevices();downloadClock.Stop();manager?.Dispose();session.Cancel();ReleaseLibrary();request.Cancel();readingView?.Dispose();store?.Dispose();http.Dispose();};
         Root.Loaded+=Loaded;
+        Root.KeyDown+=(_,_)=>listWheel?.Stop();
         Root.KeyDown+=ExploreKey;
         Root.Loaded+=(_,_)=>{Root.XamlRoot.Changed+=(_,_)=>PlanImages();DispatcherQueue.TryEnqueue(()=>Prefetch(false));};
         Caption();
@@ -115,6 +119,7 @@ public sealed partial class Main : Window
         GC.KeepAlive(titleInput);
     }
     async void ClosingWindow(AppWindow sender,AppWindowClosingEventArgs args){
+        listWheel?.Stop();
         if(store==null)return;
         args.Cancel=true;
         if(flushingClose)return;
@@ -312,6 +317,7 @@ public sealed partial class Main : Window
     }
     void ShowList(double offset=0,List<Book> prepared=null)
     {
+        listWheel?.Stop();
         Clear();
         SyncNav();
         Bar.IsBackButtonEnabled=trail.Count>0;
@@ -376,6 +382,7 @@ public sealed partial class Main : Window
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
+        listWheel?.Stop();
         bool finishBack=flyingBack;
         EndFlight();
         if(finishBack && trail.TryPeek(out var previous)){

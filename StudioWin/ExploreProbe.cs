@@ -142,6 +142,24 @@ public sealed partial class Main
                 $"scroll {pass} allocatedKiB={(GC.GetAllocatedBytesForCurrentThread()-startBytes)/1024} callbacks={times.Count} p50={gaps[gaps.Length/2]:F2} p95={gaps[(int)(gaps.Length*.95)]:F2} max={gaps.Last():F2} over33={gaps.Count(t=>t>33.33)} changeMs={elapsed:F1} decode={Book.Requests-reads} plans={plansMeasured} ranges={viewport.Ranges} transforms={viewport.Transforms}");
             plansMeasured=viewport.Ranges=viewport.Transforms=0;
         }
+        for(int i=0;i<5;i++){
+            interaction.Pulse();
+            if(!StepList(120))throw new InvalidOperationException("wheel declined");
+            await Task.Delay(60);
+        }
+        await wait(()=>Math.Abs(Scroll.VerticalOffset-600)<1);
+        check(Math.Abs(Scroll.VerticalOffset-600)<1,"wheel accumulates five notches");
+        StepList(120);
+        await Task.Delay(50);
+        double turn=Scroll.VerticalOffset;
+        StepList(-120);
+        await wait(()=>Math.Abs(Scroll.VerticalOffset-turn+120)<1);
+        check(Math.Abs(Scroll.VerticalOffset-turn+120)<1,"wheel reverses without carrying the old target");
+        StepList(120);
+        listWheel.Stop();
+        Scroll.ChangeView(null,0,null,true);
+        await wait(()=>Scroll.VerticalOffset<1);
+        check(!StepList(Scroll.ViewportHeight) && Scroll.VerticalOffset<1,"large scroll falls through after interruption");
         var scheduler=new CoverQueue();
         var testTargets=new CoverTargets();
         var launched=new Dictionary<Book,CancellationToken>();
@@ -194,7 +212,8 @@ public sealed partial class Main
                 !Inside(i,Detail) && Top(box,Scroll)<Scroll.ViewportHeight && Top(box,Scroll)+box.ActualHeight>0).ToHashSet();
             var actual=new List<CoverViewport.Target>();
             viewport.Collect(actual,false,false);
-            check(expected.Count>0 && expected.SetEquals(actual.Select(t=>t.Image)),$"visible covers match visual coordinates y={y} n={actual.Count}/{expected.Count}");
+            var inFrame=realized.Count(p=>Top(p.Key,Scroll)<Scroll.ViewportHeight && Top(p.Key,Scroll)+p.Key.ActualSize.Y>0);
+            check(inFrame>0 && expected.Count>0 && expected.SetEquals(actual.Select(t=>t.Image)),$"visible covers match visual coordinates y={y} n={actual.Count}/{expected.Count} realized={realized.Count} onScreen={inFrame} mounted={viewport.Images.Count()}");
             check(actual.All(Bound),$"visible covers bound to current book y={y}");
         }
         var files=Enumerable.Range(0,72).Select(i=>Path.Combine(checkRoot,$"Volume-{i:D3}.cbz")).ToArray();

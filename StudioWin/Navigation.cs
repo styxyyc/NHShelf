@@ -41,6 +41,7 @@ public sealed partial class Main
     void NextNavigation()
     {
         EndFlight();
+        listWheel?.Stop();
         navigation++;
         rangePending=scrollMoving=false;
         coverWindow.Reset();
