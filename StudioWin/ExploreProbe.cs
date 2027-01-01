@@ -19,8 +19,13 @@ public sealed partial class Main
             static Api.Card[] Cards(int first,int count)=>Enumerable.Range(first,count)
                 .Select(i=>new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5,TagIds:[17249])).ToArray();
             static HttpResponseMessage Reply<T>(T value)=>new(HttpStatusCode.OK){Content=new ByteArrayContent(Api.Codec.Write(value))};
+            if(path.EndsWith(".png") && int.TryParse(path.Split('/')[^2],out int artId))return new(HttpStatusCode.OK){Content=new ByteArrayContent(await SampleArt(artId))};
             if(path.EndsWith(".png"))
                 return new(HttpStatusCode.OK){Content=new ByteArrayContent(await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory,"Native.png"),ct))};
+            if(path.EndsWith("/search")){
+                bool second=req.RequestUri.Query.Contains("page=2");
+                return Reply(new Api.Listing(Cards(second?801:701,24),2,48));
+            }
             if(path.EndsWith("/popular"))return Reply(Cards(501,3));
             if(path.EndsWith("/related"))return Reply(new Api.Listing(Cards(601,5)));
             if(path.EndsWith("/galleries")){
@@ -97,6 +102,10 @@ public sealed partial class Main
             Check(RustCore.Available && AppWindow.Position.X<0 && !AppWindow.IsShownInSwitchers,"offscreen, native core");
             store=new(checkRoot);
             UseProfile(null,null);
+            if(Environment.GetCommandLineArgs().Contains("--flow")){
+                await CheckFlow(Check,Wait);
+                return;
+            }
             await Browse(new(),"发现",replace:true);
             await Wait(()=>results.Count==24 && Scroll.ScrollableHeight>0 && Core.Calls>0);
             _=Append();
@@ -116,6 +125,31 @@ public sealed partial class Main
             var offset=Scroll.VerticalOffset;
             SelectPage("探索");
             await Deck(ExploreMode.Daily);
+            if(Environment.GetCommandLineArgs().Contains("--prototype")){
+                await waitCards();
+                async Task waitCards()=>await Wait(()=>CentralImage?.Source!=null && !flowing);
+                Root.RequestedTheme=ElementTheme.Light;
+                angleFlow=18;gapFactor=1.12;Halo.Opacity=.13;SizeFlow();
+                await Shot("a-light",430);
+                Root.RequestedTheme=ElementTheme.Dark;
+                await Shot("a-dark",450);
+                angleFlow=24;gapFactor=1.01;Halo.Opacity=.27;SizeFlow();
+                await Shot("b-dark",430);
+                Root.RequestedTheme=ElementTheme.Light;
+                await Shot("b-light",430);
+                await Film("turn",()=>_=MoveOffer(1),480);
+                await waitCards();
+                Check(slots.Count==5 && focusIndex==2 && CentralImage.DataContext==results[2],"five reusable slots and matching center");
+                await MoveOffer(-1);
+                await MoveOffer(1);
+                await MoveOffer(-1);
+                await waitCards();
+                Check(focusIndex==1 && offsetFlow==0,"reverse interruption settles");
+                await Film("detail",()=>OfferDetail(null,null),650);
+                await Wait(()=>current!=null && flightSource==null);
+                Back();await Wait(()=>current==null && flightSource==null);
+                Check(Offered==results[1],"flow return");
+            }
             FavoriteExplore(null,null);
             await Deck(ExploreMode.Favorites);
             var favorite=Offered;

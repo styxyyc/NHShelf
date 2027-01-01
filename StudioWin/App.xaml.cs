@@ -56,6 +56,8 @@ public class Book : INotifyPropertyChanged
         "zh"=>Icon("cn"),"ja"=>Icon("jp"),"en"=>Icon("gb"),"ko"=>Icon("kr"),_=>null};
     static Uri Icon(string code)=>new(Path.Combine(AppContext.BaseDirectory,"Flags","flag_"+code+".png"));
     public int Rank;
+    public int ChartNumber {get;set;}
+    public Visibility ChartVisibility=>ChartNumber>0?Visibility.Visible:Visibility.Collapsed;
     public string RankText=>$"{Rank:00}";
     public string Popularity=>$"{Likes:N0}    ·    {PagesText}";
     public SolidColorBrush Tint=>new(Rank switch {

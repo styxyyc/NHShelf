@@ -40,7 +40,7 @@ public sealed partial class Main
             Search.Text=query="";
             ShowList();
             Tip($"已同步 {collected.Count} 本网站收藏");
-            await online.Enrich(collected,ct);
+            await EnrichList(collected,ct);
             ct.ThrowIfCancellationRequested();
             PersistLabels(collected);
         }catch(Exception ex){if(!source.IsCancellationRequested)Error(ex);}
@@ -68,7 +68,7 @@ public sealed partial class Main
     async Task<Feed> Favorites(Api.Route route,CancellationToken ct)
     {
         var revision=membershipRevision;
-        var data=await online.ApiClient.FavoritePage(route.Page,route.Query,"favorited",ct);
+        var data=await online.ApiClient.FavoritePage(route.Page,route.Query,route.Sort=="popular"?"popular":"favorited",ct);
         ct.ThrowIfCancellationRequested();
         if(revision!=membershipRevision || editingFavorites)throw new Api.UserError("收藏已变动，请刷新列表。");
         var listing=data.Deserialize<Api.Listing>(Api.Codec.Json).Validate();

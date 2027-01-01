@@ -40,11 +40,14 @@ public sealed partial class Main
         var groups=library.Editions();
         var matching=MatchingEditions(groups,term.Trim());
         var cards=new List<Book>();
+        var heat=all.Where(b=>b.Id>0).ToLookup(b=>b.Id,b=>b.Likes);
+        var downloads=manager?.Jobs.Where(j=>j.Metadata!=null).ToLookup(j=>j.Metadata.Id,j=>j.Metadata.NumFavorites);
         foreach(var editions in groups){
             var entry=editions.FirstOrDefault(e=>matching.Contains(e.LocalKey));
             if(entry==null)continue;
             visited.TryGetValue(entry.LocalKey,out var previous);
             cards.Add(new Book{Id=-1-cards.Count,Title=entry.Title,Author=entry.Author.Length==0?"本地漫画":entry.Author,
+                Likes=editions.Select(e=>heat[e.SiteId].Concat(downloads?[e.SiteId]??[]).DefaultIfEmpty(-1).Max()).Max(),
                 Versions=editions,LocalKey=entry.LocalKey,LocalPath=entry.Path,Tags=[],Language=entry.Language,Pages=entry.Pages,
                 LastPage=previous?.LastPage??0,Furthest=previous?.Furthest??0});
         }

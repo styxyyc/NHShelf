@@ -47,7 +47,7 @@ public sealed partial class Main
     }
     OnlineCatalog online;
     IDownloadSubmission downloads;
-    sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null,ExploreDeck Deck=null);
+    sealed record Feed(Api.Route Route,List<Book> Items,List<Book> Hot,int Last,Book Seed=null,ExploreDeck Deck=null,Dictionary<int,int> Places=null,int Received=0);
     Feed feed;
     CancellationTokenSource request=new();
     Feed appending;
@@ -74,7 +74,9 @@ public sealed partial class Main
         if(route.Area==Api.Area.Favorites)return await Favorites(route,token);
         var reply=(await online.ApiClient.List(route,refresh,token)).Value;
         token.ThrowIfCancellationRequested();
-        return new(route,reply.Result.Where(c=>!c.Blacklisted).Select(online.Map).DistinctBy(b=>b.Id).ToList(),[],reply.NumPages);
+        var places=route is {Area:Api.Area.Search,Query:"pages:>0"}?new Dictionary<int,int>():null;
+        if(places!=null)for(int i=0;i<reply.Result.Length;i++)places.TryAdd(reply.Result[i].Id,i+1);
+        return new(route,reply.Result.Where(c=>!c.Blacklisted).Select(online.Map).DistinctBy(b=>b.Id).ToList(),[],reply.NumPages,Places:places,Received:reply.Result.Length);
     }
     // Start the first row as soon as its metadata arrives, without waiting for the other feed.
     async Task Prime(Book book,CancellationToken ct)
@@ -101,8 +103,8 @@ public sealed partial class Main
             if(feed==null)_=online.Hosts(token);
             var hot=target is "发现" or "探索"?PopularItems(replace,token):null;
             var next=await FetchFeed(route,replace,token);
-            if(target=="发现" && feed==null)
-                foreach(var book in next.Items.Take(2))_=Prime(book,token);
+            if(target is "发现" or "排行榜" or "搜索结果")
+                foreach(var book in next.Items.Take(4))_=Prime(book,token);
             if(hot!=null)next.Hot.AddRange(await hot);
             if(target=="探索"){
                 next=await BuildExplore(next,seed,seed==null?mode:ExploreMode.Similar,token);
@@ -117,7 +119,7 @@ public sealed partial class Main
                 Search.Text=query=term;
                 ShowList();
                 if(returning)Frame(()=>Frame(()=>RevealList(direction:1)));
-                if(target!="探索")_=online.Enrich(next.Items.Concat(next.Hot).ToList(),token);
+                if(target!="探索")_=EnrichList(next.Items.Concat(next.Hot).ToList(),token);
             },target=="搜索结果"?14:0,target=="搜索结果"?0:12);
         }catch(Exception e){Failed(e,token,()=>_=Browse(route,target,term,replace,seed,mode));}
         finally{if(!token.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
@@ -130,7 +132,7 @@ public sealed partial class Main
     }
     async Task Append()
     {
-        if((page=="发现" && Loading.Visibility==Visibility.Visible) || syncFavorites!=null || appending!=null || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
+        if((Loading.Visibility==Visibility.Visible) || syncFavorites!=null || appending!=null || feed==null || !(feed.Route.CanAppend || feed.Route.Area==Api.Area.Favorites) || feed.Route.Page>=feed.Last || page=="探索")return;
         var owner=feed;
         var token=request.Token;
         appending=owner;
@@ -139,14 +141,18 @@ public sealed partial class Main
             var next=await FetchFeed(owner.Route with{Page=owner.Route.Page+1},false,token);
             if(owner!=feed || token.IsCancellationRequested)return;
             var added=next.Items.Except(owner.Items).ToList();
+            if(page=="排行榜" && owner.Places!=null && next.Places!=null){
+                foreach(var pair in next.Places)owner.Places.TryAdd(pair.Key,owner.Received+pair.Value);
+                SetPlaces(added,owner.Places);
+            }
             owner.Items.AddRange(added);
-            feed=owner with{Route=next.Route,Last=next.Last};
+            feed=owner with{Route=next.Route,Last=next.Last,Received=owner.Received+next.Received};
             if(page=="收藏" && query=="" && feed.Route.Page==feed.Last)Reconcile(feed.Items);
             var offset=Scroll.VerticalOffset;
             var updated=ResultsFor(page,query);
             // Append in place so the repeater keeps its anchor and mounted covers.
             bool incremental=false;
-            if(page=="发现" && Books.ItemsSource is System.Collections.ObjectModel.ObservableCollection<Book> rows &&
+            if(StreamPage && Books.ItemsSource is System.Collections.ObjectModel.ObservableCollection<Book> rows &&
                updated.Count>=rows.Count && rows.SequenceEqual(updated.Take(rows.Count))){
                 incremental=true;
                 if(updated.Count>rows.Count){
@@ -157,7 +163,7 @@ public sealed partial class Main
                 results=updated;
                 Books.ItemsSource=results;
             }
-            Heading.Text=page=="发现"?page:page=="收藏"?$"收藏 · {results.Count}":$"“{query}” · {results.Count}";
+            Heading.Text=page=="发现"?page:page is "收藏" or "排行榜"?$"{page} · {results.Count}":$"“{query}” · {results.Count}";
             UpdateMore();
             ChooseBooks.IsEnabled=results.Count>0;
             Empty.Visibility=results.Count>0?Visibility.Collapsed:Visibility.Visible;
@@ -168,7 +174,7 @@ public sealed partial class Main
                 if(!incremental || !plan.reverse)Prefetch(false);
                 PlanImages();
             });
-            _=online.Enrich(added,token);
+            _=EnrichList(added,token);
         }catch(Exception ex){Failed(ex,token,()=>_=Append());}
         finally{if(ReferenceEquals(appending,owner) && !token.IsCancellationRequested){appending=null;More.IsEnabled=true;}}
     }
@@ -176,12 +182,17 @@ public sealed partial class Main
     {
         var ct=BeginRequest();
         try{
+            Lift(origin);
             if(id==0)id=await online.ApiClient.Random(ct);
             var book=await online.Detail(id,ct);
             ct.ThrowIfCancellationRequested();
             if(account!=null && !editingFavorites && book.Data.IsFavorited is bool saved)SetFavorite(book,saved,true);
-            Open(book,true,origin,keyboard);
-        }catch(Exception e){Failed(e,ct,()=>_=OpenOnline(id,origin,keyboard));}
+            Loading.Visibility=Visibility.Collapsed;
+            if(flightSource!=null && origin?.DataContext==book){
+                var related=(book.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList();
+                ShowDetail(book,true,origin,keyboard,null,related);
+            }else Open(book,true,origin,keyboard);
+        }catch(Exception e){if(!ct.IsCancellationRequested)EndFlight();Failed(e,ct,()=>_=OpenOnline(id,origin,keyboard));}
         finally{if(!ct.IsCancellationRequested)Loading.Visibility=Visibility.Collapsed;}
     }
     void Explore(Book seed)

@@ -6,7 +6,7 @@ namespace Shelf;
 
 public sealed partial class Main
 {
-    record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null);
+    record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null,int LibraryOrder=0,int SavedOrder=0);
     Preferences desktopPrefs=new();
     TextBlock downloadHeading;
 
@@ -76,12 +76,15 @@ public sealed partial class Main
         Heading.Text="设置";
         ChooseBooks.Visibility=Language.Visibility=Visibility.Collapsed;
         if(page=="设备管理"){DevicePage();return;}
+        var jump=new TagPanel{Margin=new(0,0,0,4)};
+        PreferencesPane.Children.Add(jump);
+        Section("账户与身份");
         var manage=SettingButton(account==null?"登录账户":"管理账户");
         manage.Click+=async (_,_)=>await Accounts();
         PreferenceRow(account?.Username??"访客",manage,"更改自动保存到当前身份");
         var webLink=new HyperlinkButton{Content="WebDAV 备份与同步",Padding=new(0,4,0,4)};
         PreferencesPane.Children.Add(webLink);
-        Section("外观");
+        Section("外观","主题和封面尺寸仅影响浏览界面。");
         Choice("应用主题",["跟随系统","浅色","深色"],(int)desktopPrefs.Theme,i=>SavePreference(desktopPrefs with{Theme=(ElementTheme)i}));
         int[] sizes=[126,146,158,204];
         Choice("封面尺寸",["紧凑","默认","标准","大封面"],Array.IndexOf(sizes,size),i=>SavePreference(desktopPrefs with{Cover=sizes[i]}));
@@ -93,7 +96,7 @@ public sealed partial class Main
         SwitchSetting("从右向左翻页",Defaults().RTL,v=>Read(Defaults() with{RTL=v}));
         Choice("相邻预读",["不预读","1 页","2 页","3 页"],Defaults().Ahead,i=>Read(Defaults() with{Ahead=i}));
         if(manager!=null)DownloadSettings();
-        Section("封面缓存");
+        Section("封面缓存","仅用于加快浏览，与阅读器的相邻页预读、下载文件分开管理。");
         int[] mem=[32,48,96,192],disk=[64,128,256,512,1024];
         Choice("内存缓存上限",mem.Select(n=>n+" MiB").ToArray(),Array.IndexOf(mem,desktopPrefs.Memory),
             i=>SavePreference(desktopPrefs with{Memory=mem[i]}));
@@ -112,16 +115,22 @@ public sealed partial class Main
             };
             PreferenceRow("清理缩略图",clear,"仅清理当前身份的磁盘缩略图，保留下载文件和阅读记录");
         }
-        Section("数据与设备");
+        Section("旧版导入");
         var upgrade=SettingButton("预览导入");
         upgrade.IsEnabled=store!=null && library!=null;
         upgrade.Click+=(_,_)=>RunShelfAction(ShelfAction.Upgrade);
         PreferenceRow("从 NHShelf 5.8 导入",upgrade,"6.0 原有书架按身份保留。导入 5.8 请先退出旧版，核对目标并勾选文件。只补缺，原库只读。");
+        Section("备份与同步");
         var webButton=BackupRows();
         webLink.Click+=(_,_)=>{
             if(webButton.IsEnabled && webLink.FocusState==FocusState.Keyboard)webButton.Focus(FocusState.Keyboard);
             webButton.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=.3});
         };
         DeviceSettings();
+        foreach(var label in PreferencesPane.Children.OfType<TextBlock>().Where(t=>t.FontSize==17)){
+            var link=new Button{Content=label.Text,Style=(Style)Application.Current.Resources["Quiet"]};
+            link.Click+=(_,_)=>label.StartBringIntoView(new BringIntoViewOptions{VerticalAlignmentRatio=0});
+            jump.Children.Add(link);
+        }
     }
 }

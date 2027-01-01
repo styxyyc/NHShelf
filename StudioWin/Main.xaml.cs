@@ -68,6 +68,8 @@ public sealed partial class Main : Window
             DismissPreview(true);
             if(readingView==null && e.GetCurrentPoint(Root).Properties.IsXButton1Pressed){Back();e.Handled=true;}
         }),true);
+        WireFlow();
+        WireSweep();
         ShortcutKey(VirtualKey.F5,0,Refresh);
         ShortcutKey(VirtualKey.F,VirtualKeyModifiers.Control,()=>Search.Focus(FocusState.Keyboard));
         ShortcutKey(VirtualKey.Left,VirtualKeyModifiers.Menu,Back);
@@ -112,7 +114,7 @@ public sealed partial class Main : Window
     {
         if(dialogOpen)return;
         if(Loading.Visibility==Visibility.Visible){NextNavigation();SyncNav();return;}
-        if(!trail.TryPeek(out var state))return;
+        if(!trail.TryPeek(out var state) || ReturnCover(state))return;
         NextNavigation();
         if(current==null && state.Detail==null)SwitchList(()=>CommitBack(state),0,-12);
         else CommitBack(state);
@@ -150,7 +152,7 @@ public sealed partial class Main : Window
         if(target=="设置" && store==null){SyncNav();return;}
         if(target=="收藏"){
             if(account==null){SyncNav();_=Accounts();return;}
-            _=Browse(new(NativeShelf.Core.Area.Favorites,term),target,term);
+            _=Browse(new(NativeShelf.Core.Area.Favorites,term,Sort:desktopPrefs.SavedOrder==1?"popular":"favorited"),target,term);
             return;
         }
         if(target=="探索" && savedExplore!=null){ResumeExplore();return;}
@@ -203,7 +205,7 @@ public sealed partial class Main : Window
         else Move(name);
     }
     void SyncNav(){
-        Nav.SelectedItem=page is "设置" or "设备管理"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "搜索结果" or "关注作者"?"发现":page));
+        Nav.SelectedItem=page is "设置" or "设备管理"?SettingsItem:Nav.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(n=>n.Content.ToString()==(page is "今日热门" or "排行榜" or "搜索结果" or "关注作者"?"发现":page));
         foreach(var item in Nav.MenuItems.OfType<NavigationViewItem>()){
             if(ReferenceEquals(item,Nav.SelectedItem)){
                 item.Icon.Foreground=(SolidColorBrush)Application.Current.Resources["Ruby"];
@@ -240,7 +242,8 @@ public sealed partial class Main : Window
             Apply();
         }
     }
-    void Popular(object sender,RoutedEventArgs e)=>Move("今日热门");
+    void SeeHot(object sender,RoutedEventArgs e)=>Move("今日热门");
+    void Popular(object sender,RoutedEventArgs e)=>OpenChart();
     void Reload(object sender,RoutedEventArgs e)=>Refresh();
     void Refresh()
     {
@@ -257,13 +260,14 @@ public sealed partial class Main : Window
     List<Book> ResultsFor(string page,string query,int? filter=null)
     {
         if(page is "设置" or "设备管理")return [];
-        if(page=="书库")return LocalBooks(query);
+        if(page=="书库")return Ordered(LocalBooks(query),desktopPrefs.LibraryOrder);
         IEnumerable<Book> source=page switch{
             "收藏"=>all.Where(b=>b.Favorite),"历史"=>history.Where(b=>b.LastPage>0),"下载"=>queue,
             _=>Array.Empty<Book>()};
         if(feed!=null && page==this.page && query==this.query)source=feed.Items;
         var index=filter??Language.SelectedIndex;
-        return source.Where(b=>index==0||b.Language==Book.Codes[index]).ToList();
+        var filtered=source.Where(b=>index==0||b.Language==Book.Codes[index]).ToList();
+        return page=="收藏"?Ordered(filtered,desktopPrefs.SavedOrder):filtered;
     }
     void ShowList(double offset=0,List<Book> prepared=null)
     {
@@ -273,6 +277,7 @@ public sealed partial class Main : Window
         var next=prepared??ResultsFor(page,query);
         if(offset==0 && Scroll.VerticalOffset>0)Scroll.ChangeView(null,0,null,true);
         if(!results.SequenceEqual(next))results=next;
+        UpdateOrder();
         FitHeading();
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         LibraryTools.Visibility=page=="书库" && library!=null?Visibility.Visible:Visibility.Collapsed;
@@ -293,7 +298,7 @@ public sealed partial class Main : Window
         Empty.Text=page switch{"历史" when readingStates.Count==0=>"开始阅读后，进度会显示在这里。","书库" when query.Length>0=>"没有匹配的作品，试试其他书名、作者或编号。","书库" when activeShelf.Id!="all"=>"此书架暂无匹配作品，可切回“全部作品”。","书库"=>"添加 CBZ、ZIP 文件或文件夹，开始阅读。下载完成的作品也会出现在这里。","关注作者"=>"在作品详情中关注作者后，可在这里查看新作","下载"=>"下载队列为空",_=>"没有符合条件的作品"};
         ShowExplore();
         var cards=page=="探索"?null:results;
-        if(page=="发现"){
+        if(StreamPage){
             if(Books.ItemsSource is not System.Collections.ObjectModel.ObservableCollection<Book> rows || !rows.SequenceEqual(results))
                 Books.ItemsSource=new System.Collections.ObjectModel.ObservableCollection<Book>(results);
         }else if(!ReferenceEquals(Books.ItemsSource,cards))Books.ItemsSource=cards;
@@ -310,7 +315,10 @@ public sealed partial class Main : Window
         ArrangeCards();
         Frame(()=>Restore(state,null));
     }
-    void FitHeading()=>Heading.MaxWidth=Math.Clamp(Scroll.ActualWidth-(page=="书库"?224:346),92,320);
+    void FitHeading(){
+        SortLabel.Visibility=Scroll.ActualWidth<640?Visibility.Collapsed:Visibility.Visible;
+        Heading.MaxWidth=Math.Clamp(Scroll.ActualWidth-(page=="书库"?280:SortButton.Visibility==Visibility.Visible?430:346),48,320);
+    }
     void SearchHint(){
         bool brief=Search.Width<285;
         Search.PlaceholderText=page switch{
@@ -322,6 +330,7 @@ public sealed partial class Main : Window
     void Resize(object sender,SizeChangedEventArgs e)
     {
         if(all==null)return;
+        EndFlight();
         DismissPreview(true);
         bool narrow=Root.ActualWidth<720;
         var slot=narrow?NarrowSearch:WideSearch;
@@ -409,7 +418,7 @@ public sealed partial class Main : Window
         if(last>=0 && last<results.Count){
             var window=Core.WindowPlan(first,last,results.Count,reverse);
             ahead=window.indices;
-            if(page=="发现" && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
+            if(StreamPage && !reverse && window.more && Loading.Visibility!=Visibility.Visible && !Failure.IsOpen)
                 _=Append();
         }
         PlanImages();
@@ -434,6 +443,7 @@ public sealed partial class Main : Window
     static bool Down(VirtualKey key)=>InputKeyboardSource.GetKeyStateForCurrentThread(key).HasFlag(CoreVirtualKeyStates.Down);
     void Pick(object sender,RoutedEventArgs e)
     {
+        if(swept)return;
         var b=(Book)((Button)sender).DataContext;
         var button=(Button)sender;
         if(b.LocalPath!=null){
@@ -483,6 +493,7 @@ public sealed partial class Main : Window
     }
     void Clear(bool reset=true)
     {
+        sweepStart=null;
         batchEdits?.Cancel();
         foreach(var b in selection.ToArray())Mark(b,false);
         if(reset)anchor=null;
@@ -541,11 +552,12 @@ public sealed partial class Main : Window
         if(b.Data==null){_=OpenOnline(b.Id,origin,keyboard);return;}
         var related=(b.Data.Related??[]).Where(c=>!c.Blacklisted).Select(online.Map).Take(Math.Max(6,columns)).ToList();
         if(origin?.DataContext!=b)origin=null;
+        if(push)Lift(origin);
         ShowDetail(b,push,origin,keyboard,restore,related);
     }
     void ShowDetail(Book b,bool push,Grid origin,bool keyboard,State restore,List<Book> related)
     {
-        var cover=(origin?.DataContext==b?Picture(origin)?.Source:null)??cache.GetValueOrDefault(b)?.Image;
+        var cover=(origin?.DataContext==b?OriginImage(origin)?.Source:null)??cache.GetValueOrDefault(b)?.Image;
         if(push)trail.Push(Snapshot(b,origin?.Name=="Ranked",keyboard));
         Clear();
         current=b;
@@ -562,8 +574,10 @@ public sealed partial class Main : Window
 
         Details();
         Tags.Children.Clear();
-        foreach(var tag in b.Tags){
-            var button=new Button{Content=tag,FontSize=13,Padding=new Thickness(11,4,11,4),
+        foreach(var label in b.Labels.Where(t=>t.Type is "parody" or "character" or "group" or "tag")
+            .DistinctBy(t=>t.Id).OrderBy(t=>t.Type switch{"parody"=>0,"character"=>1,"group"=>2,_=>3})){
+            var kind=label.Type switch{"parody"=>"原作","character"=>"角色","group"=>"社团",_=>"标签"};
+            var button=new Button{Tag=label,Content=kind+" · "+label.Name,FontSize=13,Padding=new Thickness(11,4,11,4),
                 CornerRadius=new CornerRadius(6),MinHeight=30,HorizontalContentAlignment=HorizontalAlignment.Center,
                 VerticalContentAlignment=VerticalAlignment.Center,FocusVisualMargin=new Thickness(-1)};
             button.Loaded+=PressReady;
@@ -578,7 +592,11 @@ public sealed partial class Main : Window
         _=online.Enrich(related,request.Token);
         Detail.IsHitTestVisible=true;
         Detail.Visibility=Visibility.Visible;
-        if(push || restore!=null)Slide(DetailContent,restore!=null?-14:16,0,165);
+        if(flightSource!=null){
+            Poster.Opacity=0;
+            Layer(Detail).Opacity=0;
+            Frame(()=>ExpandCover(false));
+        }
         Detail.ChangeView(null,restore?.DetailOffset??0,null,true);
         if(keyboard)PrimaryRead.Focus(FocusState.Keyboard);
         Frame(()=>{
@@ -622,8 +640,7 @@ public sealed partial class Main : Window
         Tip("已复制");
     }
     void TagClicked(object sender,RoutedEventArgs e){
-        var text=(string)((Button)sender).Content;
-        SearchTag(current.Labels.FirstOrDefault(t=>t.Name==text),text);
+        if(((Button)sender).Tag is NativeShelf.Core.Tag label)SearchTag(label,label.Name);
     }
     void ApplyBrand()
     {

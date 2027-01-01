@@ -1,0 +1,95 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using System.Collections.ObjectModel;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+using Api=NativeShelf.Core;
+namespace Shelf;
+
+public sealed partial class Main
+{
+    static async Task<byte[]> SampleArt(int id){
+        const int w=240,h=340;
+        var pixels=new byte[w*h*4];
+        var palette=new (int R,int G,int B)[]{(47,91,122),(170,75,52),(42,113,98),(102,75,134),(196,141,62)};
+        var color=palette[id%palette.Length];
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            int k=4*(w*y+x);
+            double t=.75+.45*y/h;
+            bool sun=Math.Pow(x-60-id%5*26,2)+Math.Pow(y-115,2)<2400;
+            if(y>210+38*Math.Sin(x*.026+id))t*=.57;
+            if(y>260+26*Math.Cos(x*.031+id))t*=.45;
+            if(y>300 && y<306 && x>24 && x<82+id%5*24)sun=true;
+            pixels[k]=(byte)(sun?249:t*color.R);pixels[k+1]=(byte)(sun?226:t*color.G);
+            pixels[k+2]=(byte)(sun?168:t*color.B);pixels[k+3]=255;
+        }
+        using var file=new MemoryStream();
+        using var stream=file.AsRandomAccessStream();
+        var enc=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
+        enc.SetPixelData(BitmapPixelFormat.Rgba8,BitmapAlphaMode.Ignore,w,h,96,96,pixels);
+        await enc.FlushAsync();
+        return file.ToArray();
+    }
+    async Task Film(string name,Action start,int ms){
+        var hwnd=WinRT.Interop.WindowNative.GetWindowHandle(this);
+        int w=AppWindow.Size.Width,h=AppWindow.Size.Height;
+        var frames=new List<(long Time,byte[] Data)>();
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        start();
+        do{
+            await Task.Delay(20);
+            frames.Add((watch.ElapsedMilliseconds,Capture(hwnd,w,h)));
+        }while(watch.ElapsedMilliseconds<ms && frames.Count<28);
+        foreach(var frame in frames){
+            using var file=File.Create(Path.Combine(output,$"{name}-{frame.Time:0000}.png"));
+            using var stream=file.AsRandomAccessStream();
+            var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)w,(uint)h,96,96,frame.Data);
+            await encoder.FlushAsync();
+        }
+    }
+    async Task CheckFlow(Action<bool,string> check,Func<Func<bool>,Task> wait){
+        OpenChart();
+        await wait(()=>page=="排行榜" && Still.Source==null && results.Count>=24 && Tile(Books,results[2])!=null);
+        check(results[2].ChartNumber==3 && SortLabel.Text=="日榜","daily ranks");
+        ApplyOrder(2);
+        await wait(()=>feed.Route.Sort=="popular-month" && Still.Source==null);
+        check(feed.Route.Endpoint().Contains("popular-month"),"monthly route");
+        var rows=(ObservableCollection<Book>)Books.ItemsSource;
+        await Append();
+        await wait(()=>results.Count==48);
+        check(rows==Books.ItemsSource && results[24].ChartNumber==25,"rank continuation without remount");
+        await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
+        await wait(()=>page=="搜索结果" && Still.Source==null);
+        ApplyOrder(2);
+        await wait(()=>feed.Route.Sort=="popular-week" && Still.Source==null);
+        check(feed.Route.Query=="sample" && SortLabel.Text=="每周热度" && results[0].ChartNumber==0,"search ordering and rank removal");
+        var a=new Book{Title="A",Author="B",Likes=10};
+        var b=new Book{Title="B",Author="A",Likes=20};
+        check(Ordered([a,b],0)[0]==a && Ordered([a,b],1)[0]==b && Ordered([b,a],2)[0]==a && Ordered([a,b],3)[0]==b,"four collection orders");
+        StartSelect(null,null);
+        sweepStart=results[0];sweepValue=true;
+        Sweep(results[1]);Sweep(results[2]);Sweep(results[1]);
+        check(selection.Count==3,"sweep revisit idempotent");
+        Clear();swept=false;
+        var book=results[2];
+        await wait(()=>Picture(Tile(Books,book))?.Source!=null);
+        var origin=Tile(Books,book);
+        await Shot("grid",100);
+        await Film("open",()=>Open(book,origin:origin),680);
+        await wait(()=>current==book && flightSource==null);
+        check(Poster.Opacity==1 && FlightLayer.Visibility==Visibility.Collapsed,"detail settles");
+        await Film("back",Back,525);
+        await wait(()=>current==null && flightSource==null);
+        check(Detail.Visibility==Visibility.Collapsed && Picture(origin).Opacity==1 && SortLabel.Text=="每周热度","back restores cover and sort");
+        Open(book,origin:origin);
+        await Task.Delay(85);
+        Back();
+        await wait(()=>current==null && flightSource==null);
+        check(Detail.Visibility==Visibility.Collapsed && Picture(origin).Opacity==1,"interrupted transition");
+        Move("设置");
+        await wait(()=>page=="设置" && Still.Source==null);
+        await Shot("preferences",160);
+        check(PreferencesPane.Children.OfType<TagPanel>().Any(),"settings section navigation");
+    }
+}

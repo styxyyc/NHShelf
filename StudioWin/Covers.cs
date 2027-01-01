@@ -105,12 +105,12 @@ public sealed partial class Main
             foreach(var item in visible.OrderBy(v=>v.Point.Y).ThenBy(v=>v.Point.X))
                 Want(item.Book,Band(item.Width),item.Target);
             if(current==null && page=="探索" && Offered!=null){
-                foreach(var upcoming in results.Skip(feed.Deck.Position+1).Take(2))
+                foreach(var upcoming in results.Skip(Math.Max(0,feed.Deck.Position-3)).Take(7).Where(b=>b!=Offered))
                     Want(upcoming,Band(316),null);
             }
-            if(current==null && page=="发现")Prefetch(plan.reverse);
+            if(current==null && StreamPage)Prefetch(plan.reverse);
             if(current==null && page!="探索" && plan.list==results)
-                foreach(int i in ahead.Take(page=="发现"?24:6))
+                foreach(int i in ahead.Take(StreamPage?24:6))
                     if(i<results.Count && !targets.ContainsKey(results[i]))
                         Want(results[i],Band(Book.CardHeight/1.39),null);
             missedAhead.RemoveWhere(b=>!demand.ContainsKey(b) || targets.ContainsKey(b));
@@ -152,12 +152,12 @@ public sealed partial class Main
             if(failedImages.Contains(book) || decoding.ContainsKey(book))continue;
             bool speculative=!targets.ContainsKey(book);
             if(speculative){
-                bool discovery=current==null && page=="发现";
+                bool discovery=current==null && StreamPage;
                 if(discovery && Loading.Visibility==Visibility.Visible)continue;
                 if(missedAhead.Contains(book) || preloading.Count>=(discovery?2:1) || decoding.Count>=(discovery?3:2))continue;
                 preloading.Add(book);
             }
-            var job=speculative && current==null && page=="发现"
+            var job=speculative && current==null && StreamPage
                 ?CancellationTokenSource.CreateLinkedTokenSource(session.Token,request.Token)
                 :CancellationTokenSource.CreateLinkedTokenSource(session.Token);
             decoding[book]=job;
@@ -184,6 +184,7 @@ public sealed partial class Main
             token.ThrowIfCancellationRequested();
             if(!demand.TryGetValue(b,out var size)){discarded++;return;}
             width=full?420:Math.Max(width,size);
+            if(page=="探索")_=SampleHalo(b,bytes);
             using var file=new MemoryStream(bytes);
             using var stream=file.AsRandomAccessStream();
             var image=new BitmapImage{DecodePixelWidth=width};

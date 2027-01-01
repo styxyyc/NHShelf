@@ -85,7 +85,7 @@ public sealed partial class Main
         visual.CenterPoint = new Vector3(target.ActualSize / 2, 0);
         var motion = visual.Compositor.CreateVector3KeyFrameAnimation();
         var ease = visual.Compositor.CreateCubicBezierEasingFunction(new(.18f,.72f), new(.34f,1));
-        motion.Duration = TimeSpan.FromMilliseconds(85);
+        motion.Duration = TimeSpan.FromMilliseconds(pressed?65:105);
         motion.InsertKeyFrame(1, pressed ? new Vector3(depth,depth,1) : Vector3.One, ease);
         visual.StartAnimation("Scale", motion);
     }

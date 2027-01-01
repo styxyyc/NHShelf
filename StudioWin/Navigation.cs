@@ -38,6 +38,7 @@ public sealed partial class Main
 
     void NextNavigation()
     {
+        EndFlight();
         navigation++;
         Failure.IsOpen=false;
         retryRequest=null;
@@ -83,14 +84,19 @@ public sealed partial class Main
         }
         commit();
         Frame(()=>Frame(()=>{
-            DropStill();
-            Slide(ShelfContent,x,y);
-            Slide(Heading,x,y);
+            if(!preferences.AnimationsEnabled){DropStill();return;}
+            var batch=Layer(Still).Compositor.CreateScopedBatch(Microsoft.UI.Composition.CompositionBatchTypes.Animation);
+            FadePart(Still,1,0,0,135);
+            Slide(ShelfContent,x*.45f,y*.55f,205);
+            batch.Completed+=(_,_)=>{if(version==navigation)DropStill();};
+            batch.End();
         }));
     }
     void DropStill()
     {
         PreviousList.Visibility=Visibility.Collapsed;
+        Layer(Still).StopAnimation("Opacity");
+        Layer(Still).Opacity=1;
         Still.Source=null;
     }
 
@@ -157,8 +163,7 @@ public sealed partial class Main
         if(current!=null)return;
         if(Detail.Visibility==Visibility.Visible){
             Detail.Visibility=Visibility.Collapsed;
-            Slide(ShelfContent,direction*14,0);
-            Slide(Heading,direction*14,0);
+
             Detail.DataContext=null;
             Poster.Source=Art.ImageSource=null;
             Related.ItemsSource=null;

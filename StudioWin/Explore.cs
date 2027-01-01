@@ -78,12 +78,8 @@ public sealed partial class Main
     }
 
     void ArrangeOffer(){
-        bool slim=Scroll.ActualWidth<610;
-        Grid.SetColumnSpan(Offer,slim?2:1);
-        Grid.SetRow(OfferMeta,slim?1:0);
-        Grid.SetColumn(OfferMeta,slim?0:1);
-        Grid.SetColumnSpan(OfferMeta,slim?2:1);
-        Offer.Height=slim?244:392;
+        if(page!="探索")return;
+        SizeFlow();
     }
 
     void ShowExplore()
@@ -91,7 +87,7 @@ public sealed partial class Main
         bool active=page=="探索" && feed?.Deck!=null;
         ExplorePanel.Visibility=active?Visibility.Visible:Visibility.Collapsed;
         Books.Visibility=active?Visibility.Collapsed:Visibility.Visible;
-        if(!active){Offer.DataContext=null;return;}
+        if(!active){Offer.DataContext=null;ClearFlow();return;}
         ArrangeOffer();
         savedExplore=feed;
         ChooseBooks.Visibility=Visibility.Collapsed;
@@ -118,9 +114,10 @@ public sealed partial class Main
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ForwardOffer,next);
         Empty.Visibility=visible?Visibility.Collapsed:Visibility.Visible;
         Empty.Text=deck.Finished?"本轮探索完成，可回看上一本或换一批。":"本批没有符合条件的作品，可更换语言或换一批。";
+        BindFlow();
         if(Offered is not Book book)return;
         OfferPosition.Text=$"第 {deck.Position+1} 本  /  {results.Count}    ·    #{book.Id}";
-        OfferInfo.Text=$"{book.Author}   ·   {book.PagesText}";
+        OfferInfo.Text=$"{book.Author}   ·   {book.PagesText}   ·   {book.Lang}";
         OfferTags.Text=string.Join("  ·  ",book.Tags.Take(12));
         UndoOffer.IsEnabled=votes.ContainsKey(book.Id);
         PlanImages();
@@ -192,7 +189,7 @@ public sealed partial class Main
         Scroll.ChangeView(null,0,null,true);
     }
 
-    void OfferDetail(object sender,RoutedEventArgs e){if(Offered is Book b)Open(b);}
+    void OfferDetail(object sender,RoutedEventArgs e){if(Offered is Book b){SnapFlow();Open(b,origin:Offer);}}
     void SeedOffer(object sender,RoutedEventArgs e){if(Offered is Book b)Explore(b);}
     void OfferVote(object sender,RoutedEventArgs e)
     {

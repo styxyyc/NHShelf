@@ -19,6 +19,7 @@
 <Grid><TextBlock Text="{Binding Mark}" FontSize="11" Foreground="White" HorizontalAlignment="Center"/><Image Width="24" Height="16" Source="{Binding Flag}" Stretch="Fill"/></Grid>
 </Border>
 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="7" CornerRadius="4" Background="#CA131317" Padding="6,2"><TextBlock Text="{Binding PagesText}" Foreground="White" FontSize="11"/></Border>
+<Border Margin="7" Background="#E01B1B20" CornerRadius="5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ChartVisibility}" Padding="7,3"><TextBlock Text="{Binding ChartNumber}" Foreground="White" FontWeight="SemiBold"/></Border>
 <ProgressBar VerticalAlignment="Bottom" Height="4" Foreground="{StaticResource Ruby}" Value="{Binding Progress}" Visibility="{Binding Reading}"/>
 <Border Background="#45000000" Visibility="{Binding Check}" CornerRadius="6"><FontIcon Glyph="&#xE73E;" Foreground="White" FontSize="32"/></Border>
 </Grid></Border>
@@ -97,6 +98,7 @@
 </StackPanel>
 <TextBlock x:Name="Heading" MaxWidth="285" TextWrapping="NoWrap" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
 <StackPanel x:Name="Shortcuts" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE8EC;"/><TextBlock Text="标签浏览"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE716;"/><TextBlock Text="关注作者"/></StackPanel></Button><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Shortcut"><StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" Glyph="&#xE8B1;"/><TextBlock Text="随机一本"/></StackPanel></Button></StackPanel>
+<Button Grid.Column="1" HorizontalAlignment="Right" x:Name="SortButton" Visibility="Collapsed" Style="{StaticResource Quiet}" Click="ChooseOrder" AutomationProperties.Name="排序"><StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8CB;" FontSize="15"/><TextBlock x:Name="SortLabel"/></StackPanel></Button>
 <Button x:Name="ChooseBooks" Grid.Column="2" Loaded="PressReady" Style="{StaticResource Quiet}" Click="StartSelect" Content="选择"/>
 <Button Grid.Column="3" x:Name="RefreshButton" Loaded="PressReady" Style="{StaticResource Quiet}" Click="Reload" ToolTipService.ToolTip="刷新 (F5)"><FontIcon Glyph="&#xE72C;" FontSize="15"/></Button>
 <ComboBox Loaded="PressReady" x:Name="Language" Grid.Column="4" MinWidth="116" SelectionChanged="Filter"/>
@@ -123,7 +125,7 @@
 </StackPanel></Grid>
 <StackPanel x:Name="ShelfContent" Margin="17,0,17,80">
 <StackPanel x:Name="ExplorePanel" Visibility="Collapsed" Margin="11,0" Spacing="16">
-<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="910" HorizontalAlignment="Stretch">
+<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" MaxWidth="784" HorizontalAlignment="Stretch">
 <DropDownButton x:Name="ExploreSource" HorizontalAlignment="Left" Loaded="PressReady" Content="今日推荐" AutomationProperties.Name="探索来源">
 <DropDownButton.Flyout><MenuFlyout>
 <MenuFlyoutItem Text="今日推荐" Click="DailyExplore"/>
@@ -142,21 +144,18 @@
 <MenuFlyoutItem x:Name="UndoOffer" Text="撤销推荐反馈" Tag="0" Click="OfferVote"/>
 </MenuFlyout></Button.Flyout></Button>
 </Grid>
-<Grid x:Name="ExploreBody" ColumnSpacing="28" RowSpacing="12" MaxWidth="910" HorizontalAlignment="Stretch">
-<Grid.ColumnDefinitions><ColumnDefinition Width="2*" MaxWidth="316"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
-<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<Grid x:Name="Offer" Height="392" CornerRadius="10" VerticalAlignment="Top" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-<Image Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="Uniform"/>
-<Button HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" BorderThickness="0" AutomationProperties.Name="查看详情" ToolTipService.ToolTip="查看详情" Click="OfferDetail"/>
+<Grid x:Name="ExploreBody" RowDefinitions="Auto,Auto" MaxWidth="1120" HorizontalAlignment="Stretch">
+<Grid x:Name="Offer" Height="350" Background="Transparent" CornerRadius="14" AutomationProperties.Name="浏览推荐封面">
+<Border x:Name="Halo" IsHitTestVisible="False" Opacity=".18"/>
 </Grid>
-<Grid x:Name="OfferMeta" SizeChanged="SizeOfferControls" Grid.Column="1" RowDefinitions="Auto,60" VerticalAlignment="Center" DataContext="{Binding DataContext, ElementName=Offer}">
-<Grid x:Name="OfferText" RowDefinitions="32,88,38,74">
-<TextBlock x:Name="OfferPosition" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
-<TextBlock Grid.Row="1" x:Name="OfferTitle" Text="{Binding Title}" ToolTipService.ToolTip="{Binding Title}" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
-<TextBlock Grid.Row="2" x:Name="OfferInfo" TextTrimming="CharacterEllipsis"/>
-<TextBlock Grid.Row="3" x:Name="OfferTags" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<Grid x:Name="OfferMeta" Grid.Row="1" SizeChanged="SizeOfferControls" RowDefinitions="Auto,60,26" MaxWidth="680" DataContext="{Binding DataContext, ElementName=Offer}">
+<Grid x:Name="OfferText" RowDefinitions="54,26,42">
+<TextBlock x:Name="OfferTitle" VerticalAlignment="Top" TextAlignment="Center" Text="{Binding Title}" ToolTipService.ToolTip="{Binding Title}" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+<TextBlock Grid.Row="1" TextAlignment="Center" x:Name="OfferInfo" TextTrimming="CharacterEllipsis"/>
+<TextBlock Grid.Row="2" x:Name="OfferTags" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </Grid>
-<Grid x:Name="ExploreActions" Grid.Row="1" ColumnDefinitions="48,*,48,48" HorizontalAlignment="Left" ColumnSpacing="12" VerticalAlignment="Center">
+<TextBlock Grid.Row="2" x:Name="OfferPosition" FontSize="12" VerticalAlignment="Center" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+<Grid x:Name="ExploreActions" Grid.Row="1" ColumnDefinitions="48,*,48,48" HorizontalAlignment="Center" ColumnSpacing="12" VerticalAlignment="Center">
 <Button x:Name="BackOffer" Width="48" Height="48" CornerRadius="24" Padding="0" Loaded="PressReady" AutomationProperties.Name="上一本" ToolTipService.ToolTip="上一本 (←)" Click="PrevOffer"><FontIcon Glyph="&#xE76B;" FontSize="19"/></Button>
 <Button x:Name="OfferRead" FontSize="17" FontWeight="SemiBold" CornerRadius="24" Grid.Column="1" Height="48" HorizontalAlignment="Stretch" Loaded="PressReady" Content="阅读" Click="ReadOffer" Background="{StaticResource Ruby}" Foreground="White"/>
 <Button x:Name="OfferHeart" Grid.Column="2" Width="48" Height="48" CornerRadius="24" Padding="0" Loaded="PressReady" ToolTipService.ToolTip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}" Click="Love"><FontIcon FontSize="22" Glyph="{Binding Glyph}" Foreground="{StaticResource Ruby}"/></Button>
@@ -165,7 +164,7 @@
 </Grid>
 </Grid></StackPanel>
 <StackPanel x:Name="Home">
-<Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><Button Loaded="PressReady" HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Popular">查看全部  ›</Button></Grid>
+<Grid Margin="11,0,11,6"><TextBlock Text="今日热门" Style="{ThemeResource SubtitleTextBlockStyle}"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Loaded="PressReady" Style="{StaticResource Quiet}" Click="Popular">排行榜</Button><Button Style="{StaticResource Quiet}" Click="SeeHot">查看全部  ›</Button></StackPanel></Grid>
 <ItemsRepeater x:Name="Hot" ItemTemplate="{StaticResource Trending}"><ItemsRepeater.Layout><UniformGridLayout x:Name="TopLayout" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 <TextBlock Margin="11,16,0,8" Text="最新上架" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 </StackPanel>
@@ -259,7 +258,7 @@
 <StackPanel Orientation="Horizontal" Spacing="9"><Image Source="{Binding Flag}" Width="23" Height="15" Stretch="Fill" x:Name="DetailFlag"/><TextBlock x:Name="Stats" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/></StackPanel>
 <local:TagPanel x:Name="Tags" XYFocusKeyboardNavigation="Enabled"/>
 </StackPanel></Grid></Grid>
-<Grid Margin="28,20,28,12" ColumnDefinitions="Auto,*">
+<Grid x:Name="PageHeading" Margin="28,20,28,12" ColumnDefinitions="Auto,*">
 <TextBlock Text="页面预览" Style="{ThemeResource SubtitleTextBlockStyle}"/>
 <TextBlock Grid.Column="1" Margin="12,0,0,2" x:Name="PreviewHint" FontSize="12" VerticalAlignment="Bottom" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 <Button Grid.Column="1" HorizontalAlignment="Right" x:Name="ExpandPages" Content="展开全部" Click="TogglePages" Loaded="PressReady"/>
@@ -280,7 +279,11 @@
 <Button Grid.Column="1" Loaded="PressReady" Style="{StaticResource Quiet}" Click="Similar">以此探索  ›</Button></Grid>
 <ItemsRepeater Margin="17,0" x:Name="Related" ItemTemplate="{StaticResource Card}"><ItemsRepeater.Layout><UniformGridLayout x:Name="SimilarLayout" MinItemWidth="146" ItemsStretch="Fill"/></ItemsRepeater.Layout></ItemsRepeater>
 </StackPanel></ScrollViewer>
-<ProgressBar IsIndeterminate="True" x:Name="Loading" Height="3" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
+<Grid x:Name="FlightLayer" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
+<Border x:Name="Veil" Background="#44000000"/>
+<Grid x:Name="FlyingCard" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="9" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+<Image x:Name="FlyingImage" Stretch="UniformToFill"/></Grid></Grid>
+<ProgressRing IsActive="True" x:Name="Loading" Grid.Row="1" Height="23" Width="23" VerticalAlignment="Bottom" Margin="0,0,0,22" Visibility="Collapsed" IsHitTestVisible="False"/>
 <InfoBar Grid.RowSpan="2" x:Name="Failure" Severity="Warning" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20" MaxWidth="680">
 <InfoBar.ActionButton><Button Click="RetryRequest" Content="重试" Loaded="PressReady"/></InfoBar.ActionButton></InfoBar>
 <Border Grid.RowSpan="2" x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" CornerRadius="16" Background="#ED24242B" Padding="18,8" IsHitTestVisible="False"><TextBlock x:Name="Notice" Foreground="White" AutomationProperties.LiveSetting="Polite"/></Border>
