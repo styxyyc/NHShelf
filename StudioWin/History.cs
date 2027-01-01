@@ -52,7 +52,7 @@ public sealed partial class Main
         NotifyProgress(book);
         history.Remove(book);
         history.Insert(0,book);
-        store?.Put(Owner,"history",book.Edition,SavedBook.From(book));
+        store?.QueueVisit(Owner,SavedBook.From(book));
         TrackReading(book.Edition,p.Page,p.Furthest,book.Pages);
     }
     static void NotifyProgress(Book b)

@@ -56,6 +56,10 @@ public sealed partial class Main
             store=new(checkRoot);
             void Login(int id){UseProfile(new(id,"Test "+id),"test");page="书库";ShowList();}
             Login(12);
+            if(Environment.GetCommandLineArgs().Contains("--health")){
+                await CheckHealth(Check,Until);
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--detail-pages")){
                 await CheckDetailPages(Check,Until);
                 return;
@@ -227,10 +231,16 @@ public sealed partial class Main
             Check(LocalBooks("").Count==3,"same files isolated by profile");
             Login(12);
             Check(results.Single().LocalPath==paths[1],"group and default survive reload");
-            await OpenArchive(results.Single().LocalPath);
-            await Task.Delay(400);
-            Check(readingView.Current==3,"reader opens selected default at its own page");
-            CloseReader();
+            var selected=results.Single();
+            var progressFile=ProgressPath(selected.LocalKey);
+            for(int pass=0;pass<4;pass++){
+                var stored=System.Text.Json.JsonSerializer.Deserialize<Reading.Position>(File.ReadAllText(progressFile));
+                Check(selected.LastPage==3 && stored.Page==3,"selected edition and saved page agree "+pass);
+                await OpenArchive(selected.LocalPath);
+                await Task.Delay(400);
+                Check(readingView.Current==3 && readingView.ReadyPage(3),"reader opens selected default at its own page");
+                CloseReader();
+            }
             CheckDuplicates(null,null);
             await Until(()=>duplicateDialog?.CloseButtonText=="关闭");
             var duplicates=((StackPanel)duplicateDialog.Content).Children.OfType<ListView>().Single();
@@ -344,6 +354,6 @@ public sealed partial class Main
                 }
             }
         }catch(Exception e){Environment.ExitCode=1;File.AppendAllText(trace,"FAIL "+e);}
-        finally{manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
+        finally{readingView?.Dispose();manager?.Dispose();session.Cancel();ReleaseLibrary();store?.Dispose();Application.Current.Exit();}
     }
 }

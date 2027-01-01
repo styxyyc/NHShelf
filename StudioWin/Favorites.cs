@@ -54,6 +54,7 @@ public sealed partial class Main
     void SetFavorite(Book b,bool value,bool confirmed=false)
     {
         b.Favorite=value;
+        if(value && !all.Contains(b))all.Add(b);
         if(confirmed)b.WebConfirmed=true;
         if(current==b)HeartState();
         b.Update(nameof(Book.Glyph));

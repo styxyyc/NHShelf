@@ -183,7 +183,8 @@
 <Button x:Name="ImportFolder" Click="ImportLocal" Loaded="PressReady">添加文件夹</Button>
 <DropDownButton Content="更多" Loaded="PressReady" AutomationProperties.Name="书库更多操作">
 <DropDownButton.Flyout><MenuFlyout>
-<MenuFlyoutItem Text="按 NH 编号匹配缺失信息（联网）" Click="MatchLocal"/>
+<ToggleMenuFlyoutItem x:Name="AutoLink" Text="自动匹配 NH 编号（联网）" Click="ToggleMatch"/>
+<MenuFlyoutItem x:Name="MatchCommand" Text="按 NH 编号匹配缺失信息（联网）" Click="MatchLocal"/>
 <MenuFlyoutItem Text="系列整理" Click="BrowseSeries"/>
 <MenuFlyoutItem Text="查找翻译版本" Click="FindTranslations"/>
 <MenuFlyoutItem Text="检查重复文件" Click="CheckDuplicates"/>

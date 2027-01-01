@@ -7,7 +7,7 @@ namespace Shelf;
 public sealed partial class Main
 {
     record Preferences(ElementTheme Theme=ElementTheme.Default,int Cover=146,int Memory=48,int Disk=256,Position Reader=null,int LibraryOrder=0,int SavedOrder=0,
-        int LanguageIndex=0,int SearchOrder=0,int ChartPeriod=0,bool ShowHot=true,bool AutoPage=true,bool Hover=true,bool ReduceMotion=false,int CacheMode=-1){
+        int LanguageIndex=0,int SearchOrder=0,int ChartPeriod=0,bool ShowHot=true,bool AutoPage=true,bool Hover=true,bool ReduceMotion=false,int CacheMode=-1,bool AutoMatch=true){
         internal int Policy=>CacheMode<0?(Memory==48 && Disk==256?0:3):CacheMode;
         internal int MemoryLimit=>Policy switch{1=>32,2=>96,3=>Memory,_=>48};
         internal int DiskLimit=>Policy switch{1=>64,2=>512,3=>Disk,_=>256};

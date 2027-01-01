@@ -235,8 +235,9 @@ internal sealed class LocalLibrary : IDisposable
     internal static int[] Candidates(string path){
         string stem=Path.GetFileNameWithoutExtension(path);
         string folder=Path.GetFileName(Path.GetDirectoryName(path));
-        var matches=System.Text.RegularExpressions.Regex.Matches(stem+" / "+folder,@"(?i)(?:\bNH[-_ ]?|#|^\s*(?=\d+\s+-\s)|^\s*(?=\d+ / ))([1-9]\d{0,8})(?!\d)");
-        return matches.Select(m=>int.Parse(m.Groups[1].Value)).Distinct().ToArray();
+        const string pattern=@"(?i)(?:(?<![a-z0-9])NH[-_ #]?|#|^\s*(?=\d+\s+-\s)|^\s*(?=\d+\s*$))([1-9]\d{0,8})(?!\d)";
+        return new[]{stem,folder??""}.SelectMany(part=>System.Text.RegularExpressions.Regex.Matches(part,pattern))
+            .Select(m=>int.Parse(m.Groups[1].Value)).Distinct().ToArray();
     }
     internal static Api.Book Embedded(string path,int count)=>Embedded(path,count,out _);
     internal static Api.Book Embedded(string path,int count,out bool present){
@@ -258,14 +259,30 @@ internal sealed class LocalLibrary : IDisposable
         db.Get("SELECT 1 FROM books WHERE local_key=? AND site_id=? AND pages=? LIMIT 1",r=>true,key,id,pages).Count!=0;
     internal Api.Book Cached(string key)=>db.Get("SELECT data FROM site_details WHERE local_key=?",
         r=>System.Text.Json.JsonSerializer.Deserialize<Api.Book>(r.Bytes()),key).SingleOrDefault();
-    internal void Associate(LibraryEntry entry,Api.Book data){
+    internal static (Api.Book Info,bool Present) ReadUnmatched(LibraryEntry entry){
+        try{
+            if(Archive.FileKey(entry.Path)!=entry.LocalKey)return (null,true);
+            var info=Embedded(entry.Path,entry.Pages,out var present);
+            return (info,present);
+        }catch(Exception e) when(e is IOException or UnauthorizedAccessException){return (null,true);}
+    }
+    internal bool TryAssociateMissing(LibraryEntry entry,Api.Book data){
+        bool linked=false;
+        db.Transaction(()=>{
+            if(db.Get("SELECT 1 FROM books WHERE local_key=? AND path=? AND NOT EXISTS(SELECT 1 FROM site_details WHERE local_key=?)",
+                r=>true,entry.LocalKey,entry.Path,entry.LocalKey).Count==0)return;
+            UpdateDetails(entry,data);
+            linked=true;
+        });
+        return linked;
+    }
+    internal void Associate(LibraryEntry entry,Api.Book data)=>db.Transaction(()=>UpdateDetails(entry,data));
+    void UpdateDetails(LibraryEntry entry,Api.Book data){
         if(entry.Pages!=data.NumPages || entry.SiteId>0 && entry.SiteId!=data.Id)throw new InvalidDataException("编号或页数不一致");
         var artist=string.Join("、",data.Tags.Where(t=>t.Type=="artist").Select(t=>t.Name));
-        db.Transaction(()=>{
-            db.Run("UPDATE books SET site_id=?,title=?,author=? WHERE local_key=?",data.Id,data.Summary.EnglishTitle,artist,entry.LocalKey);
-            db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",entry.LocalKey,LanguageCode(data.Tags));
-            SaveDetails(entry.LocalKey,data);
-        });
+        db.Run("UPDATE books SET site_id=?,title=?,author=? WHERE local_key=?",data.Id,data.Summary.EnglishTitle,artist,entry.LocalKey);
+        db.Run("INSERT OR REPLACE INTO book_languages VALUES(?,?)",entry.LocalKey,LanguageCode(data.Tags));
+        SaveDetails(entry.LocalKey,data);
     }
     public void Dispose() => db.Dispose();
 }

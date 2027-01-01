@@ -73,7 +73,22 @@ internal sealed partial class ReaderView : Grid, IDisposable
     {
         save.Tick += (_, _) => Save(); this.window = window; this.source = source; file = progressFile;
         accountDefaults = (defaults ?? new Position()) with { FollowAccount=true, Zoom=1 };
-        var saved = File.Exists(file) ? JsonSerializer.Deserialize<Position>(File.ReadAllText(file)) : null;
+        Position saved=null;
+        try{
+            if(File.Exists(file)){
+                saved=JsonSerializer.Deserialize<Position>(File.ReadAllText(file));
+                if(saved==null || saved.Mode is <0 or >2 || saved.Ahead is <0 or >3 || saved.Zoom is <.4 or >5 ||
+                   saved.Page<1 || saved.Page>source.Count || saved.Furthest>source.Count || saved.Furthest<0)
+                    throw new JsonException();
+            }
+        }catch(JsonException){
+            saved=null;
+            damaged=true;
+            SaveError="进度文件损坏，已使用默认设置，原文件将在保存时备份";
+        }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){
+            unreadable=true;
+            SaveError="无法读取进度，本次不覆盖原进度文件";
+        }
         state = saved is { FollowAccount:false } ? saved : accountDefaults with { Page=saved?.Page??1, Furthest=saved?.Furthest??1 };
         zoom = state.Zoom;
         target = state.Page;
@@ -102,7 +117,8 @@ internal sealed partial class ReaderView : Grid, IDisposable
         mode.Click += (_, _) => Mode((state.Mode + 1) % 3);
         full.Click += (_, _) => Fullscreen();
         progress.Maximum = source.Count;
-        progress.ValueChanged += (_, e) => { if (!updating) Jump((int)Math.Round(e.NewValue)); };
+        progress.Value = state.Page;
+        progress.ValueChanged += (_, e) => { if (!updating && !disposed && e.NewValue==progress.Value && Math.Round(e.NewValue)!=target) Jump((int)Math.Round(e.NewValue)); };
         number.KeyDown += (_, e) => { if (e.Key == VirtualKey.Enter) { if (int.TryParse(number.Text, out int n)) Jump(n); Focus(FocusState.Programmatic); e.Handled = true; } };
         Loaded += (_, _) => { Focus(FocusState.Programmatic); DispatcherQueue.TryEnqueue(() => _ = Show(target)); };
         view.SizeChanged += (_, _) => { if (view.ActualHeight > 0) _ = Show(target, tops[2] > 0 || visible.Count > 0); };
@@ -237,7 +253,19 @@ internal sealed partial class ReaderView : Grid, IDisposable
         }
         return true;
     }
-    readonly System.Runtime.CompilerServices.ConditionalWeakTable<SoftwareBitmapSource, Windows.Graphics.Imaging.SoftwareBitmap> bitmaps = new();
+    // Budget decoded BGRA pages, never discard the visible spread to meet the warm-cache target.
+    const long PixelLimit=96L<<20;
+    readonly Dictionary<int,long> pixelBytes=new();
+    long ResidentPixels=>pixelBytes.Values.Sum();
+    int requiredFirst,requiredLast;
+    void LimitWarmPages(){
+        foreach(var p in pixelBytes.Keys.Where(i=>i<requiredFirst || i>requiredLast)
+            .OrderByDescending(i=>Math.Abs(i-target)).ToArray()){
+            if(ResidentPixels<=PixelLimit)break;
+            cache.Remove(p);
+            pixelBytes.Remove(p);
+        }
+    }
     readonly Dictionary<int,CancellationTokenSource> pending=new();
     int direction=1,stripLast;
     bool geometryDirty=true;
@@ -247,6 +275,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
     void Trim(int first,int last){
         foreach(int n in cache.Keys.Where(n=>n<first || n>last).ToArray()){
             cache.Remove(n);
+            pixelBytes.Remove(n);
             if(pending.Remove(n,out var stop))stop.Cancel();
         }
     }
@@ -261,17 +290,16 @@ internal sealed partial class ReaderView : Grid, IDisposable
             await decoding.WaitAsync(ct);
             try{
                 var data=await source.ReadAsync(p,ct);
-                var pixels=await Task.Run(()=>Pixels.Decode(data),ct);
-                try{
-                    ct.ThrowIfCancellationRequested();
-                    var image=new SoftwareBitmapSource();
-                    await image.SetBitmapAsync(pixels);
-                    ct.ThrowIfCancellationRequested();
-                    var ratio=(double)pixels.PixelHeight/pixels.PixelWidth;
-                    if(ratios[p]!=ratio){ratios[p]=ratio;geometryDirty=true;}
-                    bitmaps.Add(image,pixels);
-                    return image;
-                }catch{pixels.Dispose();throw;}
+                using var pixels=await Task.Run(()=>Pixels.Decode(data),ct);
+                ct.ThrowIfCancellationRequested();
+                var image=new SoftwareBitmapSource();
+                await image.SetBitmapAsync(pixels);
+                ct.ThrowIfCancellationRequested();
+                var ratio=(double)pixels.PixelHeight/pixels.PixelWidth;
+                if(ratios[p]!=ratio){ratios[p]=ratio;geometryDirty=true;}
+                pixelBytes[p]=(long)pixels.PixelHeight*pixels.PixelWidth*4;
+                LimitWarmPages();
+                return image;
             }finally{decoding.Release();}
         }finally{
             if(pending.GetValueOrDefault(p)==stop)pending.Remove(p);
@@ -280,6 +308,8 @@ internal sealed partial class ReaderView : Grid, IDisposable
     }
     async Task Warm(int p){
         if(p<1 || p>source.Count)return;
+        if(!cache.ContainsKey(p) && pixelBytes.TryGetValue(target,out long cost) &&
+            ResidentPixels+(pending.Count+1)*cost>PixelLimit && pixelBytes.Count+pending.Count>requiredLast-requiredFirst+1)return;
         try{await Fetch(p);}
         catch(Exception){ /* A visible request retries a failed speculative page. */ }
     }
@@ -312,6 +342,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
         int before=direction<0?state.Ahead:trailing;
         int after=direction>0?state.Ahead:trailing;
         int first=p,last=Math.Min(source.Count,p+Step-1);
+        requiredFirst=p;requiredLast=last;
         Trim(p-before,Strip?p+8+after:last+after);
         try{
             var required=new List<Task>();
@@ -324,7 +355,7 @@ internal sealed partial class ReaderView : Grid, IDisposable
                 double y=Math.Max(0,tops[p]+offset);
                 last=Math.Min(p+8,PageAt(y+view.ActualHeight));
                 last=Math.Max(p,last);
-                stripLast=last;
+                stripLast=requiredLast=last;
                 for(int i=p+1;i<=last;i++){
                     var next=Fetch(i);
                     if(!next.IsCompletedSuccessfully)required.Add(next);
@@ -358,11 +389,13 @@ internal sealed partial class ReaderView : Grid, IDisposable
             number.Text=p.ToString();progress.Value=p;status.Text="";
             mode.Content=new[]{"单页","双页","连续"}[state.Mode]+"  ·  M";
             updating=false;
-            if(!scrolling || changed){
+            if((!scrolling || changed) && state!=notified){
+                notified=state;
                 ProgressChanged?.Invoke(state);
                 save.Stop();save.Start();
             }
             Trim(p-before,last+after);
+            LimitWarmPages();
             var warm=new List<Task>();
             for(int distance=1;distance<=state.Ahead;distance++)
                 warm.Add(Warm(direction>0?last+distance:p-distance));
@@ -395,16 +428,31 @@ internal sealed partial class ReaderView : Grid, IDisposable
         }
     }
     readonly DispatcherTimer save = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    Position notified,persisted;
+    bool damaged,unreadable;
+    internal string SaveError {get;private set;}
     void Save()
     {
         save.Stop();
-        try { File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(state)); File.Move(file + ".tmp", file, true); }
-        catch (IOException) { status.Text = "无法保存阅读进度"; }
+        if(unreadable || persisted==state)return;
+        try{
+            File.WriteAllText(file+".tmp",JsonSerializer.Serialize(state));
+            if(damaged){
+                File.Replace(file+".tmp",file,file+"."+Guid.NewGuid().ToString("N")+".invalid");
+                damaged=false;
+            }else File.Move(file+".tmp",file,true);
+            persisted=state;
+            SaveError=null;
+        }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){
+            SaveError=status.Text="无法保存阅读进度，请检查目录权限和可用空间";
+        }
     }
-    internal string Stats => $"furthest={state.Furthest} cache={cache.Count} offset={view.HorizontalOffset:F0},{view.VerticalOffset:F0} reads={(source as Archive)?.Reads} error={status.Text}";
+    internal string Stats => $"furthest={state.Furthest} cache={cache.Count} pixelsMiB={ResidentPixels>>20} offset={view.HorizontalOffset:F0},{view.VerticalOffset:F0} reads={(source as Archive)?.Reads} error={status.Text}";
     public void Dispose()
     {
         if (disposed) return;
-        disposed = true; StopMotion(); CloseOverview(); revision++; Save(); Trim(1,0); visible.Clear(); sheet.Children.Clear(); source.Dispose();
+        disposed=true;revision++;
+        try{StopMotion();CloseOverview();Save();}
+        finally{Trim(1,0);visible.Clear();sheet.Children.Clear();source.Dispose();}
     }
 }

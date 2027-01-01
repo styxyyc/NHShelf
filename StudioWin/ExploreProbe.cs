@@ -103,6 +103,28 @@ public sealed partial class Main
             Check(RustCore.Available && AppWindow.Position.X<0 && !AppWindow.IsShownInSwitchers,"offscreen, native core");
             store=new(checkRoot);
             UseProfile(null,null);
+            if(Environment.GetCommandLineArgs().Contains("--browse-health")){
+                await Browse(new(Api.Area.Search,"sample"),"搜索结果","sample");
+                await Wait(()=>page=="搜索结果" && Still.Source==null && results.Count>=20);
+                var books=results.Take(20).ToArray();
+                using var process=System.Diagnostics.Process.GetCurrentProcess();
+                var size=AppWindow.Size;
+                for(int i=0;i<books.Length;i++){
+                    if(i%5==0)AppWindow.ResizeClient(new((int)((i%10==0?1600:680)*Scale),(int)(850*Scale)));
+                    Scroll.ChangeView(null,i%2==0?Scroll.ScrollableHeight:0,null,true);
+                    await Task.Delay(90);
+                    Open(books[i]);
+                    await Wait(()=>current==books[i] && current.Data!=null && Poster.Source!=null);
+                    Back();
+                    await Wait(()=>current==null && Detail.Visibility==Visibility.Collapsed);
+                    process.Refresh();
+                    File.AppendAllText(trace,$"cycle={i+1} privateMiB={process.PrivateMemorySize64>>20} workingMiB={process.WorkingSet64>>20} handles={process.HandleCount} coversMiB={resident>>20} decoding={decoding.Count} managedMiB={GC.GetTotalMemory(false)>>20}\n");
+                }
+                AppWindow.Resize(size);
+                await Wait(()=>decoding.Count==0);
+                Check(page=="搜索结果" && books.All(b=>b.Data!=null) && resident<=PixelBudget,"20 details returned, decoders drained, covers within budget");
+                return;
+            }
             if(Environment.GetCommandLineArgs().Contains("--nav-flow")){
                 await CheckNavFlow(Check,Wait);
                 return;

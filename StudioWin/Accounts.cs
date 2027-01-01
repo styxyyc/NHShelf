@@ -17,11 +17,14 @@ public sealed partial class Main
     readonly Dictionary<int,SavedBook> votes=[];
     void UseProfile(Api.Account identity,string key)
     {
+        if(readingView!=null)CloseReader();
         NextNavigation();
         demand.Clear();targets.Clear();
         _=StopDevices();
         DisconnectDownloads();
         session.Cancel();
+        matchingBooks=null;matchAgain=false;scannedBooks=false;
+        MatchCommand.Text="按 NH 编号匹配缺失信息（联网）";
         ReleaseLibrary();
         Toast.Visibility=Visibility.Collapsed;
         session=new();
@@ -71,6 +74,7 @@ public sealed partial class Main
         }
         RestoreHistory();
         library=new(ProfileRoot);
+        AutoLink.IsChecked=desktopPrefs.AutoMatch;
         LoadSmartShelves();
         downloads=ConnectDownloads();
         library.RestoreDownloadLanguages(manager.Jobs.Where(j=>j.State==Phase.Completed && j.Indexed)
@@ -90,6 +94,10 @@ public sealed partial class Main
     async Task StartSession(string[] args)
     {
         store=new(DataRoot);
+        var dispatcher=DispatcherQueue;
+        store.HistoryWriteFailed+=id=>dispatcher.TryEnqueue(()=>{
+            if(id==Owner)Tip("历史记录未写入，请检查磁盘和数据库占用");
+        });
         int saved=store.Active;
         authenticating=true;
         Loading.Visibility=Visibility.Visible;

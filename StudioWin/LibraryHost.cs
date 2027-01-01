@@ -56,23 +56,39 @@ public sealed partial class Main
         return cards;
     }
     CancellationTokenSource matchingBooks;
-    async void MatchLocal(object sender,RoutedEventArgs args){
-        if(matchingBooks!=null){matchingBooks.Cancel();return;}
+    bool scannedBooks,matchAgain;
+    void ToggleMatch(object sender,RoutedEventArgs args){
+        SavePreference(desktopPrefs with{AutoMatch=AutoLink.IsChecked});
+        if(AutoLink.IsChecked)AutoMatchLibrary();
+        else{matchAgain=false;matchingBooks?.Cancel();}
+    }
+    void AutoMatchLibrary(){
+        if(!desktopPrefs.AutoMatch)return;
+        scannedBooks=true;
+        if(matchingBooks!=null){matchAgain=true;return;}
+        _=MatchMissing(true);
+    }
+    void MatchLocal(object sender,RoutedEventArgs args){
+        if(matchingBooks!=null){matchAgain=false;matchingBooks.Cancel();return;}
+        _=MatchMissing(false);
+    }
+    async Task MatchMissing(bool automatic){
         var source=library;
-        var button=(MenuFlyoutItem)sender;
+        var button=MatchCommand;
         using var run=CancellationTokenSource.CreateLinkedTokenSource(session.Token);
         matchingBooks=run;
         button.Text="停止匹配";
         int matched=0,skipped=0;
         try{
-            foreach(var entry in source.Search()){
+            var entries=await Track(Task.Run(()=>source.Search(),run.Token));
+            foreach(var entry in entries){
                 run.Token.ThrowIfCancellationRequested();
                 if(entry.Likes>=0)continue;
-                if(!File.Exists(entry.Path)){skipped++;continue;}
-                var (info,present)=await Task.Run(()=>{var value=LocalLibrary.Embedded(entry.Path,entry.Pages,out var exists);return (value,exists);},run.Token);
+
+                var (info,present)=await Task.Run(()=>LocalLibrary.ReadUnmatched(entry),run.Token);
                 run.Token.ThrowIfCancellationRequested();
                 var ids=LocalLibrary.Candidates(entry.Path);
-                if(info==null && !present && (entry.SiteId>0 || ids.Length==1 && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(entry.Path)+" / "+Path.GetFileName(Path.GetDirectoryName(entry.Path)),@"(?i)\bNH[-_ ]?\d+"))){
+                if(info==null && !present && (entry.SiteId>0 || ids.Length==1)){
                     int id=entry.SiteId>0?entry.SiteId:ids[0];
                     if(ids.Any(n=>n!=id)){skipped++;continue;}
                     try{info=(await online.ApiClient.Details(id,false,run.Token)).Value;}
@@ -81,11 +97,20 @@ public sealed partial class Main
                     if(info.Id!=id){skipped++;continue;}
                 }
                 if(info==null || info.NumPages!=entry.Pages || entry.SiteId>0 && info.Id!=entry.SiteId){skipped++;continue;}
-                source.Associate(entry,info);matched++;
+                if(await Track(Task.Run(()=>source.TryAssociateMissing(entry,info),run.Token)))matched++;
+                run.Token.ThrowIfCancellationRequested();
             }
-            Tip($"已匹配 {matched} 本，跳过 {skipped} 本。可右键按编号复核。");
+            if(!automatic || matched>0)Tip($"已匹配 {matched} 本，跳过 {skipped} 本。可右键按编号复核。");
         }catch(Exception ex){if(!run.IsCancellationRequested)Tip(ex.Message);}
-        finally{matchingBooks=null;button.Text="按 NH 编号匹配缺失信息（联网）";if(source==library)RefreshLibrary();}
+        finally{
+            if(matchingBooks==run){
+                matchingBooks=null;button.Text="按 NH 编号匹配缺失信息（联网）";
+                if(source==library && !session.IsCancellationRequested){
+                    if(matched>0)RefreshLibrary();
+                    if(matchAgain){matchAgain=false;AutoMatchLibrary();}
+                }
+            }
+        }
     }
     async void ReviewLocal(LibraryEntry entry,bool open=false){
         if(dialogOpen)return;
@@ -113,7 +138,12 @@ public sealed partial class Main
         var data=library.Cached(b.LocalKey);
         if(data==null){
             var entry=b.Versions.Single(v=>v.LocalKey==b.LocalKey);
-            if(review || entry.SiteId>0 || LocalLibrary.Candidates(entry.Path).Length>0)ReviewLocal(entry,open:true);
+            if(review)ReviewLocal(entry,open:true);
+            else if(matchingBooks!=null){
+                Tip("正在自动匹配，本次先打开本地文件");
+                _=OpenArchive(b.LocalPath,local:b);
+            }
+            else if(entry.SiteId>0 || LocalLibrary.Candidates(entry.Path).Length>0)ReviewLocal(entry,open:true);
             else _=OpenArchive(b.LocalPath,local:b);
             return;
         }
@@ -146,6 +176,7 @@ public sealed partial class Main
             if(token.IsCancellationRequested || paths.Length==0)return;
             var result=await Track(library.ImportAsync(paths,token));
             if(token.IsCancellationRequested)return;
+            if(result.Entries.Count>0)AutoMatchLibrary();
             RefreshLibrary();
             Tip($"已收录 {result.Entries.Count} 本"+(result.Issues.Count==0?"":$"，未导入 {result.Issues.Count} 项"));
         }catch(Exception e){if(!token.IsCancellationRequested)Tip("无法导入 · "+e.Message);}

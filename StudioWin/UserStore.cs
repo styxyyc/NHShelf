@@ -43,10 +43,44 @@ internal sealed class UserStore : IDisposable
     public void Forget(int id)=>db.Run("DELETE FROM accounts WHERE id=?",id);
     public void Put<T>(int owner,string kind,string edition,T record)=>
         db.Run("INSERT OR REPLACE INTO shelf VALUES(?,?,?,?)",owner,kind,edition,Api.Codec.Write(record));
-    public List<T> Read<T>(int owner,string kind)=>db.Get("SELECT data FROM shelf WHERE owner=? AND kind=? ORDER BY rowid DESC",
-        r=>Api.Codec.Read<T>(r.Bytes()),owner,kind);
-    public void Remove(int owner,string kind,string edition)=>db.Run("DELETE FROM shelf WHERE owner=? AND kind=? AND edition=?",owner,kind,edition);
-    public void Dispose()=>db.Dispose();
+    readonly Dictionary<(int Owner,string Edition),SavedBook> visits=new();
+    Task writing=Task.CompletedTask;
+    bool draining;
+    public event Action<int> HistoryWriteFailed;
+    public void QueueVisit(int owner,SavedBook visit){
+        lock(visits){
+            visits[(owner,visit.Edition)]=visit;
+            if(draining)return;
+            draining=true;
+            writing=Task.Run(DrainVisits);
+        }
+    }
+    void DrainVisits(){
+        while(true){
+            KeyValuePair<(int Owner,string Edition),SavedBook> item;
+            lock(visits){
+                if(visits.Count==0){draining=false;return;}
+                item=visits.First();
+                visits.Remove(item.Key);
+            }
+            try{Put(item.Key.Owner,"history",item.Key.Edition,item.Value);}
+            catch(IOException){HistoryWriteFailed?.Invoke(item.Key.Owner);}
+        }
+    }
+    // No UI dispatch is needed by the writer. Finish older saves before restoring or deleting history.
+    public List<T> Read<T>(int owner,string kind){
+        if(kind=="history")writing.GetAwaiter().GetResult();
+        return db.Get("SELECT data FROM shelf WHERE owner=? AND kind=? ORDER BY rowid DESC",
+            r=>Api.Codec.Read<T>(r.Bytes()),owner,kind);
+    }
+    public void Remove(int owner,string kind,string edition){
+        if(kind=="history")writing.GetAwaiter().GetResult();
+        db.Run("DELETE FROM shelf WHERE owner=? AND kind=? AND edition=?",owner,kind,edition);
+    }
+    public void Dispose(){
+        try{writing.GetAwaiter().GetResult();}
+        finally{db.Dispose();}
+    }
 }
 
 internal record SavedBook(Api.Card Card,Api.Tag[] Labels,DateTimeOffset At,int Value=0,int Page=0,int Furthest=0,string LocalPath=null,string Edition=null)

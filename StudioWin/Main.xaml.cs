@@ -296,7 +296,10 @@ public sealed partial class Main : Window
         FitHeading();
         Heading.Text=page=="发现"?page:page=="搜索结果"?$"“{query}” · {results.Count}":$"{page}  ·  {results.Count}";
         LibraryTools.Visibility=page=="书库" && library!=null?Visibility.Visible:Visibility.Collapsed;
-        if(page=="书库")Search.ItemsSource=null;
+        if(page=="书库"){
+            Search.ItemsSource=null;
+            if(!scannedBooks && library!=null && results.Count>0)AutoMatchLibrary();
+        }
         SearchHint();
         ShowDownloads();
         ShowPreferences();
@@ -404,7 +407,8 @@ public sealed partial class Main : Window
         var height=Math.Round((width/columns-22)*1.39);
         if(Book.CardHeight!=height){
             Book.CardHeight=height;
-            foreach(var b in all)b.Update(nameof(Book.Height));
+            foreach(var image in mounted)
+                if(image.DataContext is Book b)b.Update(nameof(Book.Height));
         }
         IEnumerable<Book> popular=feed!=null?feed.Hot.Where(b=>Language.SelectedIndex==0||b.Language==Book.Codes[Language.SelectedIndex]):Enumerable.Empty<Book>();
         var hot=page=="发现" && desktopPrefs.ShowHot?popular.Take(Math.Max(1,(int)(width/292))).ToList():null;

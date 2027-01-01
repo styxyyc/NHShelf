@@ -37,10 +37,10 @@ public sealed partial class Main{
         File.Copy(match,ambiguous);
         var original=await File.ReadAllBytesAsync(match);
         await library.ImportAsync([local,match,ambiguous]);
-        MatchLocal(new MenuFlyoutItem(),null);
+        ShowList();
         await until(()=>matchingBooks==null);
         var ranked=Ordered(LocalBooks(""),1);
-        check(ranked.Select(b=>b.Likes).SequenceEqual(new[]{120,71,-1}) && ranked[0].Author=="北川","network match, popularity order and ambiguous last");
+        check(ranked.Select(b=>b.Likes).SequenceEqual(new[]{120,71,-1}) && ranked[0].Author=="北川","automatic library match, popularity order and ambiguous last");
         var after=await File.ReadAllBytesAsync(match);
         check(original.SequenceEqual(after) && library.Cached(ranked[0].LocalKey).Id==902,"matched archive unchanged and offline data cached");
         var linked=results.Single(b=>b.LocalPath==match);

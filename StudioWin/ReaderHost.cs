@@ -68,19 +68,22 @@ public sealed partial class Main
     {
         if(openingArchive)return;
         openingArchive=true;
+        Archive archive=null;
         var token=session.Token;
+        int version=navigation;
         try{
             path=Api.LocalBooks.Normalize(path);
-            var archive=await Task.Run(()=>new Archive(path));
-            if(token.IsCancellationRequested){archive.Dispose();return;}
+            archive=await Task.Run(()=>new Archive(path));
+            if(token.IsCancellationRequested || version!=navigation)return;
             if(readingView!=null)CloseReader();
-            if(local!=null && archive.Key!=local.LocalKey){archive.Dispose();Tip("文件已变化，请重新导入");return;}
+            if(local!=null && archive.Key!=local.LocalKey){Tip("文件已变化，请重新导入");return;}
             var owner=history.FirstOrDefault(b=>b.LocalKey==archive.Key)??local??new Book{
                 Id=-1-history.Count,LocalPath=path,LocalKey=archive.Key,Title=archive.Title,Pages=archive.Count,
                 Author="本地漫画",Language="und",Tags=[]};
             AttachReader(archive,archive.Key,start,owner);
+            archive=null;
         }catch(Exception ex){if(!token.IsCancellationRequested)Tip(ex.Message);}
-        finally{openingArchive=false;}
+        finally{archive?.Dispose();openingArchive=false;}
     }
     Job MatchingDownload()=>DetailJob is {State:Phase.Completed,Indexed:true,Metadata:{} data} job &&
         current.Data!=null && data.Id==current.Id && data.NumPages==current.Pages &&
@@ -124,6 +127,7 @@ public sealed partial class Main
             Directory.CreateDirectory(folder);
             var view=new ReaderView(AppWindow,source,Path.Combine(folder,key+".json"),desktopPrefs.Reader);
             readingView=view;
+            if(view.SaveError!=null)Tip(view.SaveError);
             view.ReturnRequested+=CloseReader;
             view.ProgressChanged+=p=>{
                 RecordVisit(owner,p);
@@ -145,6 +149,7 @@ public sealed partial class Main
         var view=readingView;
         if(view==null)return;
         view.Dispose();
+        if(view.SaveError!=null)Tip(view.SaveError);
         Root.Children.Remove(view);
         readingView=null;
         Bar.Visibility=Nav.Visibility=Visibility.Visible;

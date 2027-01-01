@@ -6,7 +6,17 @@ internal sealed class OnlineCatalog : Api.ICache
 {
     readonly System.Collections.Concurrent.ConcurrentDictionary<string,Api.CacheItem> responses=new();
     readonly Dictionary<int,Api.Tag> tags=[];
-    readonly Dictionary<int,Book> byId=[];
+    readonly Dictionary<int,WeakReference<Book>> byId=[];
+    int mapped;
+    // Views, history and downloads keep their own live cards. Keep identity without pinning every page.
+    void TrimCatalog(){
+        int discard=all.Count-512;
+        if(discard>0)all.RemoveAll(b=>!b.Favorite && discard-- > 0);
+        foreach(var id in byId.Where(pair=>!pair.Value.TryGetTarget(out _)).Select(pair=>pair.Key).ToArray())
+            byId.Remove(id);
+        if(tags.Count>8192)
+            foreach(var id in tags.Keys.Take(tags.Count-8192).ToArray())tags.Remove(id);
+    }
     readonly List<Book> all;
     readonly string[] kinds=["tag","character","parody","artist","group"];
     internal ThumbnailCache Thumbnails;
@@ -58,8 +68,10 @@ internal sealed class OnlineCatalog : Api.ICache
     }
     public Book Map(Api.Card c)
     {
-        if(!byId.TryGetValue(c.Id,out var b)){
-            byId[c.Id]=b=new Book{Id=c.Id,Tags=[],Language="und"};
+        if(!byId.TryGetValue(c.Id,out var weak) || !weak.TryGetTarget(out var b)){
+            if(++mapped%256==0)TrimCatalog();
+            b=new Book{Id=c.Id,Tags=[],Language="und"};
+            byId[c.Id]=new(b);
             all.Add(b);
         }
         if(b.Data==null){
@@ -76,7 +88,7 @@ internal sealed class OnlineCatalog : Api.ICache
     }
     void Labels(Book b)
     {
-        b.Labels=b.TagIds.Where(tags.ContainsKey).Select(i=>tags[i]).ToArray();
+        b.Labels=b.TagIds.Select(i=>tags.GetValueOrDefault(i)??b.Labels.FirstOrDefault(t=>t.Id==i)).OfType<Api.Tag>().ToArray();
         b.Tags=b.Labels.Where(t=>t.Type is "tag" or "character" or "parody").Select(t=>t.Name).Distinct().ToArray();
         b.Author=string.Join("、",b.Labels.Where(t=>t.Type=="artist").Select(t=>t.Name));
         if(b.Author.Length==0)b.Author=b.Labels.FirstOrDefault(t=>t.Type=="group")?.Name??"未知作者";
@@ -126,8 +138,8 @@ internal sealed class OnlineCatalog : Api.ICache
             limit=candidates.Count,origin=seed?.Id.ToString()??"",day=DateTimeOffset.UtcNow.ToUnixTimeSeconds()/86400,
             favorites=favorites.Select(b=>new{id=b.Id.ToString(),terms=Terms(b)}).ToArray(),
             reading=visits.Select(b=>new{terms=Terms(b),pages=b.Pages,coverage=(double)b.LastPage/b.Pages,days=(now-b.Visited).TotalDays}).ToArray(),
-            votes=votes.Take(80).Where(x=>byId.ContainsKey(x.Card.Id)).Select(x=>new{
-                terms=Terms(byId[x.Card.Id]),weight=x.Value,days=(now-x.At).TotalDays}).ToArray(),
+            votes=votes.Take(80).Select(x=>new{
+                terms=kinds.Select(k=>x.Labels.Where(t=>t.Type==k).Select(t=>t.Name).ToArray()).ToArray(),weight=x.Value,days=(now-x.At).TotalDays}).ToArray(),
             rows=candidates.Select(b=>new{id=b.Id.ToString(),pages=b.Pages,likes=b.Likes,terms=Terms(b),
                 related=related?.Contains(b.Id)==true,ranks=new[]{b.Rank,0,0}}).ToArray()};
         var picks=await Task.Run(()=>Api.RustCore.Discovery<JsonElement[]>(input),token);
