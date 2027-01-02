@@ -1,9 +1,13 @@
-# NHshelf 1.7.0 · User guide
+# NHshelf 1.7.1 · User guide
 
-[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0)
+[Project](../README.en.md) · [简体中文](GUIDE.zh-CN.md) · [Build and test](BUILD.en.md) · [Releases](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1)
 
 > [!WARNING]
 > **18+ · Adults only.** Online mode may display adult material. Do not view, download, install or use this software if you are under 18 or below a higher local age requirement.
+
+## Book details on iPad
+
+Tap a cover to open details across the content area. Tap Back or swipe right from the left edge to return to your place in the list. If you set covers to open the reader directly, tapping a cover still starts reading.
 
 ## Install or upgrade
 
@@ -17,10 +21,10 @@ Install the update over the current app with the same effective bundle identifie
 
 ### If you have the IPA
 
-1. Open the [iOS 1.7.0 release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0). Download `NHshelf-1.7.0-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
+1. Open the [iOS 1.7.1 release](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1). Download `NHshelf-1.7.1-unsigned.ipa` and the checksum file from that release. In the download directory on your Mac, run the following command. Compare the SHA-256 value **before** signing. If it differs, stop and download a fresh copy.
 
    ```sh
-   shasum -a 256 NHshelf-1.7.0-unsigned.ipa
+   shasum -a 256 NHshelf-1.7.1-unsigned.ipa
    ```
 
 2. Import the original IPA into a local signing tool you trust. Select a signing identity you are authorized to use, an app identifier available to that team and a matching provisioning profile covering the intended device and distribution method. See [Apple’s Ad Hoc requirements](https://developer.apple.com/help/account/provisioning-profiles/create-an-ad-hoc-provisioning-profile/) for registered devices. Keep private keys, account passwords and recovery codes away from untrusted services.

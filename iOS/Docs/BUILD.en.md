@@ -1,4 +1,4 @@
-# Build and test NHshelf 1.7.0
+# Build and test NHshelf 1.7.1
 
 [Project](../README.en.md) · [Installation and upgrades](GUIDE.en.md#install-or-upgrade) · [简体中文](BUILD.zh-CN.md)
 

@@ -22,7 +22,7 @@
 | 系统 | 版本 | 在 Assets 中选择 | 使用说明 |
 | --- | --- | --- | --- |
 | **Windows x64** | [6.1.3](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.3) | `Setup.exe` / `Windows-x64.zip` | [使用说明](docs/Windows6.md) |
-| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
+| **iOS / iPadOS 27+** | [1.7.1](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1) | `unsigned.ipa` | [使用说明](iOS/Docs/GUIDE.zh-CN.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | 标准 APK（不含 `compat`） | [使用说明](Android/README.md) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [使用说明](HarmonyOS/README.md) |
 

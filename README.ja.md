@@ -22,7 +22,7 @@
 | 対応 OS | バージョン | Assets で選ぶファイル | ガイド |
 | --- | --- | --- | --- |
 | **Windows x64** | [6.1.3](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.3) | `Setup.exe` / `Windows-x64.zip` | [ガイド](docs/Windows6.md) |
-| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | [1.7.1](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1) | `unsigned.ipa` | [ガイド](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | `compat` のない APK | [ガイド](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [ガイド](HarmonyOS/README.md#english) |
 

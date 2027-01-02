@@ -2,15 +2,15 @@
 
 <h1 align="center">NHshelf · iOS 与 iPadOS</h1>
 <p align="center">把自己的漫画带在身边。点封面看详情，点书形键从上次那一页继续。</p>
-<p align="center"><a href="../README.md">全部平台</a> · <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0">下载与版本</a></p>
+<p align="center"><a href="../README.md">全部平台</a> · <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="Docs/GUIDE.zh-CN.md">使用说明</a> · <a href="Docs/GUIDE.en.md">User guide</a> · <a href="https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1">下载与版本</a></p>
 
 > [!WARNING]
 > **18+ · 仅限成年人。** 在线模式可能显示成人内容。未满 18 周岁或未达到所在地更高年龄要求的人，请勿查看、下载、安装或使用。
 
 > [!IMPORTANT]
-> **仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。** 本版为 **1.7.0**，应用界面为简体中文。
+> **仅支持 iOS 27.0 或 iPadOS 27.0 及以上版本。** 本版为 **1.7.1**，应用界面为简体中文。
 >
-> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.7.0/NHshelf-1.7.0-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.7.0/SHA256SUMS.txt)。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
+> **IPA 未签名，不能直接安装。你需要自行重签后侧载。** [下载未签名 IPA](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.7.1/NHshelf-1.7.1-unsigned.ipa) · [SHA-256](https://github.com/styxyyc/NHShelf/releases/download/ios-v1.7.1/SHA256SUMS.txt)。请先阅读[安装与升级步骤](Docs/GUIDE.zh-CN.md#安装与升级)，更新前备份当前书库并单独保存恢复码。
 
 ## 第一次打开
 
@@ -40,4 +40,4 @@ NHshelf 是独立开发的非官方阅读工具，与 nHentai 没有隶属、合
 
 请遵守所在地法律、网站条款及版权要求，只访问、保存或分享你有权使用的内容。软件按现状提供，无法保证第三方服务、识别和翻译结果、签名有效期或数据恢复结果。请自行妥善保管签名材料、账号和备份。项目不会要求你提交证书、私钥或恢复码。
 
-源码 1.7.0 构建前请在 iOS 目录运行 `bash Scripts/apple-core.sh`。已发布的 IPA 版本以下载链接为准。新版 Windows 配对支持可选的收藏和待读同步及指定作品进度，隐私模式暂停。
+源码 1.7.1 构建前请在 iOS 目录运行 `bash Scripts/apple-core.sh`。已发布的 IPA 版本以下载链接为准。新版 Windows 配对支持可选的收藏和待读同步及指定作品进度，隐私模式暂停。

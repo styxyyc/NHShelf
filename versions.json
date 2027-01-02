@@ -46,16 +46,16 @@
     },
     "ios": {
       "platform": "iOS / iPadOS",
-      "version": "1.7.0",
-      "tag": "ios-v1.7.0",
-      "commit": "831fcee72e929387c06db41bfdcef34ceb3a7ef3",
+      "version": "1.7.1",
+      "tag": "ios-v1.7.1",
+      "commit": "513bbac3a6d75f6fe9f89ce1fc1e4ec68af2225c",
       "system": "iOS / iPadOS 27+",
       "arch": "arm64",
       "internal": {
-        "CFBundleVersion": "8"
+        "CFBundleVersion": "9"
       },
       "packages": [
-        "NHshelf-1.7.0-unsigned.ipa"
+        "NHshelf-1.7.1-unsigned.ipa"
       ],
       "requiresSigning": true,
       "checksums": "SHA256SUMS.txt",

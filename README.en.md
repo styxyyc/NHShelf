@@ -22,7 +22,7 @@ Platforms ship independently. Select a version to open its release page and choo
 | System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
 | **Windows x64** | [6.1.3](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.3) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
-| **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
+| **iOS / iPadOS 27+** | [1.7.1](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | APK without `compat` | [Guide](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 

@@ -1,5 +1,9 @@
 # 更新记录 · Release notes
 
+## [iOS / iPadOS 1.7.1](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.1)
+
+iPad 点封面后整页打开详情，返回时保留浏览位置。使用系统转场并减少背景模糊处理。iPhone 和 iPad 在离线下载补全时保留可用的预览，减少页面闪空。
+
 ## [Windows 6.1.3](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.3)
 
 改进快速滚动、反向和回到顶部时的定位。卡片操作按钮按需显示，悬停可查看完整作者名单。修复部分预取封面进入视口后仍为空白的问题，调整阅读器退出和预览转场中断时的资源释放。
