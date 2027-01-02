@@ -21,14 +21,14 @@ Platforms ship independently. Select a version to open its release page and choo
 
 | System | Version | Choose in Assets | Guide |
 | --- | --- | --- | --- |
-| **Windows x64** | [6.1.1](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.1) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
+| **Windows x64** | [6.1.3](https://github.com/styxyyc/NHShelf/releases/tag/v6.1.3) | `Setup.exe` / `Windows-x64.zip` | [Guide](docs/Windows6.md) |
 | **iOS / iPadOS 27+** | [1.7.0](https://github.com/styxyyc/NHShelf/releases/tag/ios-v1.7.0) | `unsigned.ipa` | [Guide](iOS/Docs/GUIDE.en.md) |
 | **Android 14+** | [1.5.0](https://github.com/styxyyc/NHShelf/releases/tag/android-v1.5.0) | APK without `compat` | [Guide](Android/README.md#english) |
 | **HarmonyOS 7 ARM64** | [1.6.0](https://github.com/styxyyc/NHShelf/releases/tag/harmonyos-v1.6.0) | `unsigned.hap` | [Guide](HarmonyOS/README.md#english) |
 
 **Find your next read.** All four apps share a recommendation engine that uses favorites and recent interests to mix familiar creators with new themes. When your settings and connection allow, the apps prepare covers, the next results page and upcoming picks as you browse.
 
-Windows 6.1.1 fixes a crash risk from releasing preloaded images too early and repeated waits when turning pages in order with a full cache of large images. The first turn in reverse may still take time.
+Compared with 6.1.2, Windows 6.1.3 improves fast scrolling and wheel reversals. Card actions appear on demand. Hover over long author lists to see every name. This update fixes some blank prefetched covers and improves cleanup when leaving the reader or interrupting a preview transition.
 
 Windows 6.1.0 lets you save filters as smart shelves and track each edition separately. Sign in to sync your shelf manually over WebDAV from Settings. Back up your comic files separately.
 
