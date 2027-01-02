@@ -17,7 +17,7 @@
 </DataTemplate>
 <DataTemplate x:Key="Card" x:DataType="local:Book">
 <Grid DataContext="{x:Bind}" Margin="4,3,4,10" PointerEntered="EnterCard" PointerExited="LeaveCard" GotFocus="CardFocus" LostFocus="CardFocus" DataContextChanged="Recycled" Loaded="TileLoaded" RightTapped="Context">
-<Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
+<Button Loaded="PressReady" Style="{StaticResource Quiet}" Tag="Cover" VerticalContentAlignment="Top" Padding="5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Pick" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
 <StackPanel Spacing="4">
 <Grid Height="{x:Bind Height, Mode=OneWay}" Margin="2" CornerRadius="7" Background="{StaticResource CoverPlaceholder}" PointerEntered="CoverEnter" PointerMoved="CoverMove" PointerExited="CoverExit" Unloaded="CoverExit">
 <Image x:Name="CoverArt" Loaded="Mount" Unloaded="Unmount" DataContextChanged="Rebind" SizeChanged="CoverSized" Stretch="UniformToFill"/>
@@ -33,7 +33,7 @@
 <TextBlock ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
 <FontIcon Grid.Column="1" FontSize="13" Margin="4,0,0,0" Foreground="{StaticResource Ruby}" Glyph="&#xEB52;" x:Name="SavedHeart" x:Load="{x:Bind Saved, Mode=OneWay}"/>
 </Grid>
-<TextBlock Text="{x:Bind Caption, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Caption, Mode=OneWay}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+<TextBlock Text="{x:Bind Caption, Mode=OneWay}" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Caption, Mode=OneWay}" Margin="3,0" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </StackPanel></Button>
 <Button x:Name="EditionPicker" x:Load="{x:Bind HasVersions, Mode=OneWay}" Loaded="PressReady" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" Padding="8,4" MinHeight="28" FontSize="12" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="7" Content="{x:Bind VersionLabel, Mode=OneWay}" Click="EditionClick" ToolTipService.ToolTip="切换或管理版本"/>
 </Grid>

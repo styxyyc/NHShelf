@@ -108,8 +108,14 @@ public sealed partial class Main
         await wait(()=>page=="搜索结果" && Still.Source==null);
         desktopPrefs=desktopPrefs with{AutoPage=false};
         var items=Enumerable.Range(2000,144).Select(i=>online.Map(new Api.Card(i,"Synthetic "+i,Thumbnail:$"galleries/{i}/t.png",NumPages:5))).ToList();
+        items[0].Author=string.Join("、",Enumerable.Range(1,48).Select(i=>"Artist "+i));
         ShowList(prepared:items);
         await wait(()=>Scroll.ScrollableHeight>2000 && coverQueue.Running==0);
+        await Shot("mixed-authors",100);
+        var firstCover=Picture(Tile(Books,items[0]));
+        var secondCover=Picture(Tile(Books,items[1]));
+        check(Math.Abs(Top(firstCover,Scroll)-Top(secondCover,Scroll))<1 &&
+            Tile(Books,items[0]).ActualHeight<Book.CardHeight+100,"long author list preserves cover alignment and compact row");
         static int Nodes(DependencyObject node){
             int n=1;
             for(int i=0;i<Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(node);i++)
