@@ -87,7 +87,6 @@ struct LibraryScreen: View {
     }
     @Environment(BookNavigation.self) private var navigation
     private var selecting: Bool { navigation.selecting }
-    private var split: Bool { navigation.sideBySide && navigation.selected != nil }
     @State private var selection = Set<BookID>()
     @State private var confirmUnread = false
 
@@ -180,13 +179,12 @@ struct LibraryScreen: View {
                     }.tint(.primary).accessibilityIdentifier("select-books")
                 }
             }
-            if split { ToolbarSpacer(.fixed, placement: .navigation) }
-            ToolbarItem(placement: split ? .navigation : .automatic) {
+            ToolbarItem(placement: .automatic) {
                 if store.syncing || store.indexing {
                     ProgressView().controlSize(.small).accessibilityIdentifier("shelf-syncing")
                 }
             }
-            ToolbarItem(placement: split ? .navigation : .automatic) {
+            ToolbarItem(placement: .automatic) {
                 if selecting {
                     Button(selection.count == entries.count ? "取消全选" : "全选") {
                         selection = selection.count == entries.count ? [] : Set(entries.map(\.card.id))
@@ -234,7 +232,7 @@ struct LibraryScreen: View {
                     }.tint(.primary).accessibilityIdentifier("layout-options")
                 }
             }
-            ToolbarItem(placement: split ? .navigation : .automatic) { if !selecting { ImportMenu().tint(.primary) } }
+            ToolbarItem(placement: .automatic) { if !selecting { ImportMenu().tint(.primary) } }
             if selecting { batchActions(entries) }
         }
         .confirmationDialog("将所选作品标为未读？", isPresented: $confirmUnread, titleVisibility: .visible) {

@@ -480,13 +480,6 @@ struct BookGrid: View {
                         .bookActions(card, source: source)
                         .openSource("tile-" + card.id.key)
                         .hoverBook(card)
-                        .overlay {
-                            if navigation.selected?.id == card.id {
-                                RoundedRectangle(cornerRadius: 12).strokeBorder(store.options.accent.color,lineWidth: 2)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                        .accessibilityAddTraits(navigation.selected?.id == card.id ? .isSelected : [])
                         if store.options.showHeart { FavoriteButton(card: card, overCover: !list).buttonStyle(.plain) }
                     }
                 }

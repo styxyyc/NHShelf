@@ -41,7 +41,6 @@ struct TagFlow: Layout {
 }
 
 struct TagRows: View {
-    @Environment(BookNavigation.self) private var navigation
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 38
     let card: Card
@@ -192,15 +191,7 @@ struct TagRows: View {
         .padding(.vertical, detail || inline ? 0 : 2)
         .frame(minWidth: inline ? 44 : nil, minHeight: inline ? 44 : nil)
         .contentShape(Rectangle())
-        return Group {
-            if inline, let detail = navigation.selected?.detail {
-                // The tag strip and the adjacent detail can show the same
-                // author. Keep Explore in place when either link is tapped.
-                Button { detail.path = NavigationPath([Route.tag(tag)]) } label: { chip }
-            } else {
-                NavigationLink(value: Route.tag(tag)) { chip }
-            }
-        }
+        return NavigationLink(value: Route.tag(tag)) { chip }
         .buttonStyle(.plain).accessibilityLabel("\(category)，\(title)")
         .accessibilityIdentifier(inline ? "explore-tag-\(tag.id)" : "detail-tag-\(tag.id)")
         .accessibilityHint("查看相关作品")

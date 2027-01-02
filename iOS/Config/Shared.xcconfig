@@ -16,8 +16,8 @@ STRIP_PNG_TEXT = NO
 CLANG_ENABLE_MODULES = YES
 CLANG_ENABLE_OBJC_ARC = YES
 CODE_SIGN_STYLE = Automatic
-MARKETING_VERSION = 1.7.0
-CURRENT_PROJECT_VERSION = 8
+MARKETING_VERSION = 1.7.1
+CURRENT_PROJECT_VERSION = 9
 NHSHELF_BUNDLE_ID = dev.nhshelf.reader
 #include? "Local.xcconfig"
 #include? "../../Core/target/apple/Core.xcconfig"

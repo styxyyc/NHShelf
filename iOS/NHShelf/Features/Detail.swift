@@ -79,23 +79,36 @@ struct DetailHero: View {
         .padding(.top, horizontal ? 16 : 10)
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
-            ArtworkView(source: store.artwork(for: card), pixels: 360)
-                .frame(height: short ? nil : (horizontal ? 348 : 310))
-                .scaleEffect(1.22)
-                .blur(radius: 40)
-                .opacity(0.28)
-                .mask {
-                    if short {
-                        // Fade inside all four edges of the inset scroll view.
-                        EllipticalGradient(colors: [.white, .white.opacity(0.6), .clear],
-                                           startRadiusFraction: 0.14, endRadiusFraction: 0.50)
-                    } else {
-                        LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom)
-                    }
-                }
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
+            #if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                // Avoid decoding a second cover and blurring the full tablet width during a push.
+                LinearGradient(colors: [.clear, store.options.accent.color.opacity(0.07), .clear],
+                               startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
+            } else { coverBackdrop(short: short, horizontal: horizontal) }
+            #else
+            coverBackdrop(short: short, horizontal: horizontal)
+            #endif
         }
+    }
+
+    private func coverBackdrop(short: Bool, horizontal: Bool) -> some View {
+        ArtworkView(source: store.artwork(for: card), pixels: 360)
+            .frame(height: short ? nil : (horizontal ? 348 : 310))
+            .scaleEffect(1.22)
+            .blur(radius: 40)
+            .opacity(0.28)
+            .mask {
+                if short {
+                    // Fade inside all four edges of the inset scroll view.
+                    EllipticalGradient(colors: [.white, .white.opacity(0.6), .clear],
+                                       startRadiusFraction: 0.14, endRadiusFraction: 0.50)
+                } else {
+                    LinearGradient(colors: [.clear, .white, .clear], startPoint: .top, endPoint: .bottom)
+                }
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 
@@ -108,7 +121,27 @@ struct DetailScreen: View {
     #endif
     let card: Card
     var source: ReadingSequence?
-    var returnToList: (() -> Void)? = nil
+    struct LoadKey: Equatable {
+        let id: BookID
+        let offline: OfflineCoverage?
+        let downloaded: Bool
+        let missing: Bool
+        let retry: Int
+
+        func canKeepPreview(from previous: Self?) -> Bool {
+            guard let previous, previous.id == id, !missing, !previous.missing else { return false }
+            if downloaded { return true }
+            if previous.downloaded { return false }
+            guard let old = previous.offline else { return true }
+            return offline?.total == old.total && offline?.saved.isSuperset(of: old.saved) == true
+        }
+    }
+    private var loadKey: LoadKey {
+        let entry = store.library[card.id]
+        return LoadKey(id: card.id, offline: entry?.offline, downloaded: entry?.downloaded == true,
+                       missing: entry?.sourceMissing == true, retry: attempts)
+    }
+    @State private var loadedKey: LoadKey?
     @State private var book: Book?
     @State private var error: String?
     @State private var attempts = 0
@@ -123,7 +156,7 @@ struct DetailScreen: View {
 
     private func open(_ item: Card, book: Book? = nil, at page: Int? = nil, privately: Bool = false, preview: Bool = false) {
         store.read(item, book: book, at: page, privately: privately, preview: preview, queue: source?.after(card),
-                   returnToList: { if let returnToList { returnToList() } else { dismiss() } })
+                   returnToList: { dismiss() })
     }
 
     var body: some View {
@@ -156,6 +189,7 @@ struct DetailScreen: View {
                 TagRows(card: shown, detail: true, expandByDefault: store.options.expandDetailTags)
                     .padding(.horizontal, 18)
                 if let book {
+                    if let error { Problem(title: error) { attempts += 1 } }
                     pagePreview(book)
                     if let entry = store.library[card.id], !entry.bookmarks.isEmpty {
                         bookmarks(entry, book: book)
@@ -255,18 +289,20 @@ struct DetailScreen: View {
                 .tint(.primary).accessibilityIdentifier("detail-more")
             }
         }
-        .onChange(of: store.library[card.id]?.offline) { _, _ in book = nil; attempts += 1 }
-        .onChange(of: store.library[card.id]?.downloaded == true) { _, _ in
-            book = nil
-            attempts += 1
-        }
         .task(id: store.canWarmBrowse ? book?.id : nil, priority: .utility) {
             guard store.canWarmBrowse, let book, !book.related.isEmpty else { return }
             do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
             let list = store.options.layout == .list || browseType.isAccessibilitySize
             await store.images.prefetch(store.upcomingThumbnails(book.related.prefix(6)), pixels: list ? 240 : 640)
         }
-        .task(id: attempts) {
+        .task(id: loadKey) {
+            let key = loadKey
+            guard loadedKey != key || book == nil else { return }
+            // Keep usable previews during an upgrade, never retain removed local files.
+            if !key.canKeepPreview(from: loadedKey) {
+                book = nil
+                loadedKey = nil
+            }
             if card.id.isImport && store.library[card.id]?.downloaded != true && store.library[card.id]?.offline == nil {
                 dismiss()
                 return
@@ -281,18 +317,20 @@ struct DetailScreen: View {
                 let current = store.library[card.id]?.card ?? card
                 let loaded = try await store.book(card.id, allowDownload: current.mountedSource?.cloudOnly != true)
                 try Task.checkCancellation()
+                guard key == loadKey else { return }
                 book = loaded
+                loadedKey = key
                 // A download started from a list may only have tag IDs. Present
                 // the offline book first, then fill the labels in the background.
                 if loaded.id.remote != nil, !loaded.card.tagsComplete,
                    let tags = try? await store.api.tags(Set(loaded.card.tagIDs)),
-                   !Task.isCancelled, store.active, !tags.isEmpty, store.library[loaded.id]?.downloaded == true {
+                   !Task.isCancelled, key == loadKey, store.active, !tags.isEmpty, store.library[loaded.id]?.downloaded == true {
                     book?.card.tags = tags
                     store.library[loaded.id]?.card.tags = tags
                     store.persist()
                 }
             }
-            catch { if !Task.isCancelled { self.error = ShelfError.message(error) } }
+            catch { if !Task.isCancelled, key == loadKey { self.error = ShelfError.message(error) } }
         }
         .sheet(isPresented: $following) { FollowEditor(extra: shown.tags) }
         .sheet(isPresented: $showingVersions, onDismiss: {

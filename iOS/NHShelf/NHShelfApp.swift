@@ -134,69 +134,37 @@ struct MainTabs: View {
 
 private struct Destination<Content: View>: View {
     @Environment(ShelfStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduced
     let tab: HomeTab
     @ViewBuilder let content: () -> Content
     @State private var navigation = BookNavigation()
     @State private var wide = false
-    @State private var total: CGFloat = 0
     @Namespace private var namespace
 
-    private var supportsColumns: Bool {
+    private var transitionScope: Namespace.ID? {
         #if os(iOS)
-        return UIDevice.current.userInterfaceIdiom == .pad && total >= (type.isAccessibilitySize ? 1140 : 888)
-        #else
-        return false
+        // Use the interactive system push on iPad without tracking every grid tile.
+        if UIDevice.current.userInterfaceIdiom == .pad { return nil }
         #endif
+        return reduced ? nil : namespace
     }
-    private var compactDetail: Bool { !supportsColumns && navigation.selected != nil }
-    private var detailWidth: CGFloat { min(565,max(435,total*0.445)) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            primary
-                .frame(maxWidth: .infinity)
-                .frame(width: compactDetail ? max(1,total) : nil)
-                .frame(width: compactDetail ? 0 : nil, alignment: .leading)
-                // The navigation stack paints its own scroll background through
-                // both safe areas. Clipping here exposes the tab host at the edges.
-                .opacity(compactDetail ? 0 : 1)
-                .accessibilityHidden(compactDetail)
-                .allowsHitTesting(!compactDetail)
-            if let choice = navigation.selected {
-                if supportsColumns { Divider() }
-                DetailColumn(choice: choice, narrow: !supportsColumns) { navigation.selected = nil }
-                    .id(choice.id)
-                    .frame(width: supportsColumns ? detailWidth : nil)
-                    .frame(maxWidth: supportsColumns ? detailWidth : .infinity)
-                    .transition(.opacity)
-            }
-        }
-        // The iPad tab strip occupies the middle of the top edge, exactly
-        // where two independent navigation stacks place their inner actions.
-        .padding(.top, supportsColumns && navigation.selected != nil &&
-                 ((tab != .discover && tab != .shelf) || !navigation.path.isEmpty) ? 48 : 0)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { total = $0 }
-        .onChange(of: supportsColumns,initial: true) { _, canSplit in navigation.sideBySide = canSplit }
-        .onChange(of: navigation.selecting) { _, selecting in if selecting { navigation.selected = nil } }
-        .onChange(of: navigation.path.count) { _,_ in navigation.selected = nil; navigation.hovered = nil }
+        primary
+        .onChange(of: navigation.path.count) { _,_ in navigation.hovered = nil }
         .onChange(of: store.repeatedTab) { _,_ in
             guard store.tabStatus.selected == tab.rawValue, navigation.path.isEmpty, !navigation.selecting else { return }
-            if navigation.selected != nil { navigation.selected = nil }
-            else { navigation.returnTop &+= 1 }
+            navigation.returnTop &+= 1
         }
         .onChange(of: store.request?.id,initial: true) { _,_ in
             guard let request = store.request, tab == request.tab, !navigation.selecting else { return }
             store.request = nil
-            navigation.selected = nil
             switch request.target {
             case .push(let route): navigation.path.append(route)
             case .preference(let pane): navigation.path.append(pane)
             }
         }
         .tabVisibility(collapsed: store.navigationCollapsed || navigation.selecting)
-        .animation(reduced ? nil : .easeInOut(duration: 0.18),value: navigation.selected?.id)
     }
 
     private var primary: some View {
@@ -211,37 +179,10 @@ private struct Destination<Content: View>: View {
         }
         #endif
         .environment(\.shelfWide, wide)
-        .environment(\.bookTransition, reduced ? nil : namespace)
+        .environment(\.bookTransition, transitionScope)
         .modifier(PointerPreview(navigation: navigation))
         .environment(navigation)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 680 } action: { wide = $0 }
-    }
-}
-
-private struct DetailColumn: View {
-    let choice: BookSelection
-    let narrow: Bool
-    let close: () -> Void
-    @Namespace private var namespace
-    @Environment(\.accessibilityReduceMotion) private var reduced
-
-    var body: some View {
-        @Bindable var navigation = choice.detail
-        NavigationStack(path: $navigation.path) {
-            DetailScreen(card: choice.card,source: choice.sequence,returnToList: close)
-                .navigationDestination(for: Route.self) { route in RouteDestination(route: route) }
-                .toolbar {
-                    ToolbarItem(placement: narrow ? .navigation : .primaryAction) {
-                        Button(action: close) {
-                            Label(narrow ? "返回" : "收起详情",systemImage: narrow ? "chevron.backward" : "sidebar.right")
-                        }
-                        .tint(.primary).accessibilityIdentifier("close-detail")
-                    }
-                }
-        }
-        .environment(navigation)
-        .environment(\.bookTransition, reduced ? nil : namespace)
-        .background(Color.canvas)
     }
 }
 

@@ -3364,49 +3364,15 @@ extension NHShelfUITests {
         hit("continue-sample-0",in:app)
         let read = element("read-book",in:app)
         XCTAssertTrue(read.waitForExistence(timeout:8))
+        XCTAssertFalse(element("close-detail",in:app).exists)
+        XCTAssertFalse(element("resume-sample-0",in:app).isHittable)
+        capture("横屏 · 详情布局")
         if tablet {
-            let close = element("close-detail",in:app)
-            XCTAssertTrue(close.waitForExistence(timeout:6))
-            XCTAssertTrue(element("resume-sample-0",in:app).isHittable)
-            let second = element("book-sample-1",in:app)
-            XCTAssertTrue(second.waitForExistence(timeout:5))
-            let origin = second.frame
-            second.tap()
-            require(read,key:"label",equals:"阅读")
-            XCTAssertEqual(second.frame.minY,origin.minY,accuracy:3)
-            XCTAssertEqual(second.frame.minX,origin.minX,accuracy:3)
-            capture("横屏 · 详情布局")
-            XCTAssertTrue(close.wait(for: \.isHittable,toEqual:true,timeout:6))
-            XCTAssertTrue(element("search",in:app).wait(for: \.isHittable,toEqual:true,timeout:6))
-            for inner in [close,element("search",in:app)] {
-                for tab in ["发现","探索","书架","下载","我的"] {
-                    let barButton = app.buttons[tab].firstMatch
-                    XCTAssertFalse(inner.frame.intersects(barButton.frame), "Must not overlap the tab strip.")
-                }
-            }
-            let sidebar = app.buttons["ToggleSideBar"].firstMatch
-            XCTAssertTrue(sidebar.isHittable)
-            sidebar.tap()
-            require(read,key:"label",equals:"阅读")
-            capture("宽屏 · 原生侧栏")
-            let collapse = app.buttons["ToggleSidebar"].firstMatch
-            XCTAssertTrue(collapse.wait(for: \.isHittable,toEqual:true,timeout:8))
-            collapse.tap()
-            XCTAssertTrue(second.wait(for: \.isHittable,toEqual:true,timeout:8))
-            require(read,key:"label",equals:"阅读")
             device.orientation = .portrait
-            require(read,key:"label",equals:"阅读")
-            XCTAssertFalse(element("resume-sample-0",in:app).isHittable)
-            device.orientation = .landscapeLeft
-            XCTAssertTrue(second.waitForExistence(timeout:6))
-            hit("continue-sample-0",in:app)
             require(read,key:"label",equals:"继续阅读")
-        } else {
-            XCTAssertFalse(element("close-detail",in:app).exists)
-            XCTAssertFalse(element("resume-sample-0",in:app).isHittable)
-            capture("横屏 · 详情布局")
-            checkShortDetail(app)
-        }
+            device.orientation = .landscapeLeft
+            XCTAssertTrue(read.wait(for: \.isHittable,toEqual:true,timeout:8))
+        } else { checkShortDetail(app) }
         read.tap()
         let number = element("reader-page",in:app)
         require(number,key:"value",equals:"2–3 / 4")
@@ -3415,8 +3381,8 @@ extension NHShelfUITests {
         require(number,key:"value",equals:"2 / 4")
         hit("reader-close",in:app)
         if tablet {
-            hit("close-detail",in:app)
-            XCTAssertTrue(element("close-detail",in:app).waitForNonExistence(timeout:6))
+            XCTAssertTrue(read.wait(for: \.isHittable,toEqual:true,timeout:8))
+            app.navigationBars.firstMatch.buttons.firstMatch.tap()
             XCTAssertTrue(element("resume-sample-0",in:app).wait(for: \.isHittable,toEqual:true,timeout:6))
         }
     }
@@ -3559,24 +3525,12 @@ extension NHShelfUITests {
         first.tap()
         let read = element("read-book",in:app)
         XCTAssertTrue(read.waitForExistence(timeout:8))
-        let close = element("close-detail",in:app)
-        if pad {
-            XCTAssertTrue(close.wait(for: \.isHittable,toEqual:true,timeout:10))
-            XCTAssertTrue(second.wait(for: \.isHittable,toEqual:true,timeout:10))
-            let anchor = second.frame
-            require(element("detail-title",in:app),key:"label",equals:"潮汐来信")
-            capture("宽屏 · 书架详情")
-            second.tap()
-            require(element("detail-title",in:app),key:"label",equals:"赤色轨道")
-            XCTAssertEqual(second.frame.minY,anchor.minY,accuracy:3)
-            XCTAssertEqual(second.frame.minX,anchor.minX,accuracy:3)
-            XCTAssertTrue(element("layout-options",in:app).isHittable)
-            XCTAssertTrue(element("select-books",in:app).isHittable)
-            close.tap()
-        } else {
-            XCTAssertFalse(close.exists)
-            app.navigationBars.firstMatch.buttons.firstMatch.tap()
-        }
+        XCTAssertFalse(element("close-detail",in:app).exists)
+        XCTAssertFalse(second.isHittable)
+        XCTAssertFalse(element("select-books",in:app).isHittable)
+        require(element("detail-title",in:app),key:"label",equals:"潮汐来信")
+        capture("宽屏 · 书架详情")
+        app.navigationBars.firstMatch.buttons.firstMatch.tap()
         XCTAssertTrue(first.wait(for: \.isHittable,toEqual:true,timeout:10))
         XCTAssertEqual(first.frame.minY,before.minY,accuracy:4)
         XCTAssertEqual(first.frame.minX,before.minX,accuracy:4)

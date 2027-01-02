@@ -7,6 +7,26 @@ import UniformTypeIdentifiers
 @testable import NHShelf
 
 final class NHShelfTests: XCTestCase {
+    @MainActor func testDetailPreviewContinuity() {
+        typealias Key = DetailScreen.LoadKey
+        let online = Key(id: .site(1), offline: nil, downloaded: false, missing: false, retry: 0)
+        let partial = Key(id: .site(1), offline: OfflineCoverage(total: 4, saved: [2]),
+                          downloaded: false, missing: false, retry: 0)
+        let expanded = Key(id: .site(1), offline: OfflineCoverage(total: 4, saved: [2, 3]),
+                           downloaded: false, missing: false, retry: 0)
+        let complete = Key(id: .site(1), offline: nil, downloaded: true, missing: false, retry: 0)
+        XCTAssertTrue(partial.canKeepPreview(from: online))
+        XCTAssertTrue(expanded.canKeepPreview(from: partial))
+        XCTAssertTrue(complete.canKeepPreview(from: expanded))
+        XCTAssertFalse(partial.canKeepPreview(from: expanded))
+        XCTAssertFalse(online.canKeepPreview(from: complete))
+        XCTAssertFalse(online.canKeepPreview(from: partial))
+        XCTAssertFalse(Key(id: .site(2), offline: nil, downloaded: false, missing: false, retry: 0)
+            .canKeepPreview(from: online))
+        XCTAssertFalse(Key(id: .site(1), offline: nil, downloaded: false, missing: true, retry: 1)
+            .canKeepPreview(from: online))
+    }
+
     @MainActor func testFollowRaces() async throws { try await Checks.followRaces() }
     @MainActor func testSyncSnapshots() async throws { try await Checks.syncSnapshots() }
     @MainActor func testResumeSyncAfterPrivacy() async throws { try await Checks.resumeSyncAfterPrivacy() }

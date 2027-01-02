@@ -331,11 +331,10 @@ final class Results {
 struct DiscoverScreen: View {
     @Environment(ShelfStore.self) private var store
     @Environment(BookNavigation.self) private var navigation
-    private var split: Bool { navigation.sideBySide && navigation.selected != nil }
     // A root toolbar can remain alive below a pushed screen. Its shortcut
     // must not push another search over the field being edited.
     private var searchShortcut: KeyboardShortcut? {
-        guard navigation.path.isEmpty, navigation.selected == nil || navigation.sideBySide,
+        guard navigation.path.isEmpty,
               store.tabStatus.selected == HomeTab.discover.rawValue,
               store.reader == nil, !store.readingBlocked, store.notice == nil, store.removal == nil,
               store.editFiles == nil, store.listRequest == nil else { return nil }
@@ -395,14 +394,13 @@ struct DiscoverScreen: View {
                 NavigationLink(value: Route.rankings) { Label("排行榜", systemImage: "trophy.fill") }
                     .tint(.accentColor).accessibilityIdentifier("discover-rankings")
             }.keepVisible()
-            if split { ToolbarSpacer(.fixed, placement: .navigation) }
-            ToolbarItem(placement: split ? .navigation : .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 NavigationLink(value: Route.search) {
                     Label("搜索", systemImage: "magnifyingglass")
                 }.tint(.primary).accessibilityIdentifier("search")
                     .keyboardShortcut(searchShortcut)
             }.keepVisible()
-            ToolbarItem(placement: split ? .navigation : .automatic) {
+            ToolbarItem(placement: .automatic) {
                 if segment != .following { FilterButton(result: result) }
             }
         }

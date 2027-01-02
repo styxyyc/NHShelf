@@ -165,13 +165,6 @@ enum Route: Hashable {
     case search, directory, rankings, folders, folder(String), lists, fileReview
 }
 
-struct BookSelection: Identifiable {
-    let card: Card
-    let sequence: ReadingSequence?
-    let detail: BookNavigation
-    var id: BookID { card.id }
-}
-
 enum ShelfShortcut {
     case push(Route), preference(PreferencePane)
 }
@@ -186,8 +179,6 @@ struct TabRequest: Identifiable {
 final class BookNavigation {
     var path = NavigationPath()
     var selecting = false
-    var sideBySide = false
-    var selected: BookSelection?
     var hovered: Card?
     var returnTop = 0
     @ObservationIgnored private var lastPush: (BookID, ContinuousClock.Instant)?
@@ -196,10 +187,6 @@ final class BookNavigation {
         guard lastPush?.0 != card.id || path.isEmpty || now - (lastPush?.1 ?? now) > .milliseconds(500) else { return }
         lastPush = (card.id, now)
         hovered = nil
-        if sideBySide && !selecting {
-            selected = BookSelection(card: card,sequence: sequence,detail: BookNavigation())
-            return
-        }
         if let source { path.append(Route.linked(card,sequence,source)) }
         else if let sequence { path.append(Route.sequenced(card,sequence)) }
         else { path.append(Route.book(card)) }
